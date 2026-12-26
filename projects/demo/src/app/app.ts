@@ -20,6 +20,7 @@ import {
   JicDrawerModule,
   JicTreeViewModule,
   JicTabsModule,
+  JicDataGridModule,
   JicApariencia,
   JicAparienciaNombre,
   CustomStore,
@@ -53,6 +54,7 @@ import {
     JicDrawerModule,
     JicTreeViewModule,
     JicTabsModule,
+    JicDataGridModule,
     JsonPipe,
   ],
   templateUrl: './app.html',
@@ -73,6 +75,27 @@ export class App {
   protected readonly menuAbierto = signal(true);
   protected readonly alternarMenu = () => this.menuAbierto.update((v) => !v);
   protected readonly accionDeMenu = () => notify('Acción del menú', 'info', 1500);
+  protected readonly agruparGrilla = signal(false);
+  protected readonly documentosElegidos = signal<unknown[] | null | undefined>([]);
+  protected readonly documentos = Array.from({ length: 240 }, (_, i) => {
+    const proveedores = ['Farmacia Kielsa', 'Distribuidora Médica', 'Laboratorios Finlay', 'Simán Hospitalario', 'Ámbar Médica'];
+    const monto = Math.round(((i * 7919) % 50000) + 350) / 1;
+    const pagado = i % 4 === 0;
+    const dia = (n: number) => new Date(2026, 11 - (i % 6), 1 + (i % 27) + n);
+    return {
+      id: i + 1,
+      proveedor: proveedores[i % proveedores.length],
+      numero: `F-${String(1200 + i).padStart(6, '0')}`,
+      fecha: dia(0),
+      vence: dia(30),
+      monto,
+      saldo: pagado ? 0 : Math.round(monto * (i % 3 ? 1 : 0.4)),
+      estado: pagado ? 'Pagado' : i % 3 ? 'Pendiente' : 'Abonado',
+    };
+  });
+  protected readonly accionDocumento = (e: { row: { data: { numero: string } } }) =>
+    notify(`Acción sobre ${e.row.data.numero}`, 'info', 1500);
+  protected readonly conSaldo = (e: { row: { data: { saldo: number } } }) => e.row.data.saldo > 0;
   protected readonly menu = [
     { path: '/inicio', text: 'Inicio', icon: 'home' },
     {

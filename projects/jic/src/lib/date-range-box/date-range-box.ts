@@ -19,7 +19,8 @@ import { ESTILOS_CAMPO } from '../nucleo/estilos-campo';
 import { aFecha, formatearFecha, interpretarFecha } from '../nucleo/formato';
 import { JicIcono } from '../nucleo/icono';
 
-type Rango = [FechaValor, FechaValor];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: [inicio, fin] de fechas, números o textos.
+type Rango = any[];
 
 /**
  * «Desde / Hasta» en un solo control: dos campos que se teclean y un calendario de dos meses que marca el rango.

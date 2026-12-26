@@ -1,0 +1,1478 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  TemplateRef,
+  afterRenderEffect,
+  booleanAttribute,
+  computed,
+  contentChild,
+  contentChildren,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  model,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { JicButton } from '../button/button';
+import { leerCampo } from '../datos/consulta';
+import { DataSource, aDataSource } from '../datos/data-source';
+import { JIC_CONFIG } from '../nucleo/apariencia';
+import { Desplegable, ESTILOS_DESPLEGABLE } from '../nucleo/desplegable';
+import { JicIcono } from '../nucleo/icono';
+import { ItemDeBarra, JicItem } from '../nucleo/item';
+import { Medida, aCss, aplicarAtributos } from '../nucleo/medida';
+import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
+import { JicToolbar } from '../toolbar/toolbar';
+import { JicAlCrear } from './al-crear';
+import {
+  BotonDeColumna,
+  Columna,
+  FilaVisible,
+  JicColumn,
+  JicColumnButton,
+  JicLookup,
+  columnaDesdeDirectiva,
+  normalizar,
+  textoDe,
+  valorDe,
+} from './columna';
+import { Grupo, Renglon, agrupar, aplanar, calcularTotal, columnasDeGrupo, filtrar, ordenar, textoDeTotal } from './motor';
+import {
+  JicGridColumnChooser,
+  JicGridExport,
+  JicGridGroupPanel,
+  JicGridGrouping,
+  JicGridHeaderFilter,
+  JicGridLoadPanel,
+  JicGridPager,
+  JicGridPaging,
+  JicGridScrolling,
+  JicGridSearchPanel,
+  JicGridSelection,
+  JicGridSorting,
+  JicGridSummary,
+  JicGridToolbar,
+  JicGroupItem,
+  JicTotalItem,
+  Total,
+  leerTotal,
+} from './opciones';
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- como DevExtreme: filas, claves y eventos sin tipo. */
+
+/** Una columna tal como se pinta: las de datos y las propias de la grilla (selección, comandos, detalle oculto). */
+interface Pintada {
+  tipo: 'dato' | 'seleccion' | 'comandos' | 'adaptable';
+  col?: Columna;
+  clave: string;
+  /** Ancho CSS (px o calc); sin él, el navegador reparte. */
+  ancho: string | null;
+  minimo: number | null;
+  fija: 'left' | 'right' | null;
+}
+
+export interface DataGridEvent {
+  component: JicDataGrid;
+  element: HTMLElement;
+}
+export interface DataGridRowClickEvent extends DataGridEvent {
+  data: any;
+  key: any;
+  rowIndex: number;
+  rowType: 'data' | 'group';
+  values: any[];
+  isSelected: boolean;
+  column?: Columna;
+  columnIndex?: number;
+  event: Event;
+  groupIndex?: number;
+}
+export interface DataGridCellClickEvent extends DataGridEvent {
+  data: any;
+  key: any;
+  value: any;
+  displayValue: any;
+  text: string;
+  column: Columna;
+  columnIndex: number;
+  rowIndex: number;
+  rowType: 'data' | 'group';
+  event: Event;
+}
+export interface DataGridFocusedRowChangedEvent extends DataGridEvent {
+  row: FilaVisible | undefined;
+  rowIndex: number;
+  rowElement: HTMLElement | undefined;
+}
+export interface DataGridSelectionChangedEvent extends DataGridEvent {
+  selectedRowKeys: any[];
+  selectedRowsData: any[];
+  currentSelectedRowKeys: any[];
+  currentDeselectedRowKeys: any[];
+}
+export interface DataGridRowPreparedEvent extends DataGridEvent {
+  rowType: 'data' | 'group' | 'header' | 'totalFooter';
+  rowElement: HTMLElement;
+  data: any;
+  key: any;
+  rowIndex: number;
+  values: any[];
+  isSelected?: boolean;
+}
+export interface DataGridExportingEvent extends DataGridEvent {
+  format: string;
+  selectedRowsOnly: boolean;
+  cancel: boolean;
+  fileName?: string;
+}
+
+const NIVELES_DE_GRUPO = 6;
+
+/**
+ * `jic-data-grid`: la grilla de consulta con la API de dxDataGrid. Lo que en DevExtreme gasta pantalla está resuelto:
+ * - agrupar no agrega columnas de sangría: la fila de grupo cruza todo el ancho y sangra sólo su texto, y sus totales van en la misma
+ *   línea, bajo su columna;
+ * - la columna de comandos mide exactamente sus botones, va primera y fija al desplazar, y desde el tercer comando los demás van a un ⋮.
+ */
+@Component({
+  selector: 'jic-data-grid',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgTemplateOutlet, JicButton, JicIcono, JicToolbar, JicAlCrear],
+  host: {
+    '[class.bordes]': 'showBorders()',
+    '[class.lineas-fila]': 'showRowLines()',
+    '[class.lineas-columna]': 'showColumnLines()',
+    '[class.alternar]': 'rowAlternationEnabled()',
+    '[class.resaltar]': 'hoverStateEnabled()',
+    '[class.envolver]': 'wordWrapEnabled()',
+    '[class.deshabilitado]': 'disabled()',
+    '[style.height]': 'altoCss()',
+    '[style.width]': 'anchoCss()',
+    '[style.display]': 'visible() ? null : "none"',
+  },
+  styleUrls: ['./data-grid.css'],
+  styles: [ESTILOS_DESPLEGABLE],
+  templateUrl: './data-grid.html',
+})
+export class JicDataGrid {
+  // ---------- Opciones de dxDataGrid ----------
+  readonly dataSource = input<any>();
+  readonly keyExpr = input<string | string[] | undefined>();
+  readonly columns = input<(string | Record<string, any>)[] | undefined>();
+  readonly height = input<Medida>();
+  readonly width = input<Medida>();
+  readonly visible = input(true);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly showBorders = input(false, { transform: booleanAttribute });
+  readonly showRowLines = input(true);
+  readonly showColumnLines = input(false);
+  readonly showColumnHeaders = input(true);
+  readonly rowAlternationEnabled = input(false, { transform: booleanAttribute });
+  readonly hoverStateEnabled = input(false, { transform: booleanAttribute });
+  readonly columnAutoWidth = input(false, { transform: booleanAttribute });
+  readonly columnMinWidth = input<number | undefined>();
+  readonly allowColumnResizing = input(false, { transform: booleanAttribute });
+  readonly allowColumnReordering = input(false, { transform: booleanAttribute });
+  readonly wordWrapEnabled = input(false, { transform: booleanAttribute });
+  readonly columnHidingEnabled = input(false, { transform: booleanAttribute });
+  readonly noDataText = input('Sin datos');
+  readonly focusedRowEnabled = input(false, { transform: booleanAttribute });
+  readonly focusedRowKey = model<any>();
+  readonly focusedRowIndex = model<number>(-1);
+  readonly autoNavigateToFocusedRow = input(true);
+  readonly selectedRowKeys = model<any[] | null | undefined>([]);
+  readonly filterValue = input<unknown>();
+  readonly remoteOperations = input<boolean | Record<string, boolean> | 'auto'>('auto');
+  readonly repaintChangesOnly = input(false);
+  readonly errorRowEnabled = input(true);
+  readonly cacheEnabled = input(true);
+  readonly scrolling = input<{ mode?: string } | undefined>();
+  readonly elementAttr = input<any>();
+
+  readonly onRowClick = output<DataGridRowClickEvent>();
+  readonly onRowDblClick = output<DataGridRowClickEvent>();
+  readonly onCellClick = output<DataGridCellClickEvent>();
+  readonly onCellDblClick = output<DataGridCellClickEvent>();
+  readonly onFocusedRowChanged = output<DataGridFocusedRowChangedEvent>();
+  readonly onFocusedRowChanging = output<DataGridFocusedRowChangedEvent & { cancel: boolean }>();
+  readonly onSelectionChanged = output<DataGridSelectionChangedEvent>();
+  readonly onRowPrepared = output<DataGridRowPreparedEvent>();
+  readonly onContentReady = output<DataGridEvent>();
+  readonly onInitialized = output<DataGridEvent>();
+  readonly onExporting = output<DataGridExportingEvent>();
+  readonly onKeyDown = output<DataGridEvent & { event: KeyboardEvent; handled: boolean }>();
+  readonly onOptionChanged = output<DataGridEvent & { name: string; fullName: string; value: unknown }>();
+
+  // ---------- Hijos ----------
+  private readonly directivasColumna = contentChildren(JicColumn);
+  private readonly plantillas = contentChildren(JicTemplate);
+  protected readonly scrollingOpc = contentChild(JicGridScrolling);
+  protected readonly chooserOpc = contentChild(JicGridColumnChooser);
+  protected readonly searchOpc = contentChild(JicGridSearchPanel);
+  protected readonly exportOpc = contentChild(JicGridExport);
+  protected readonly headerFilterOpc = contentChild(JicGridHeaderFilter);
+  protected readonly sortingOpc = contentChild(JicGridSorting);
+  protected readonly groupingOpc = contentChild(JicGridGrouping);
+  protected readonly groupPanelOpc = contentChild(JicGridGroupPanel);
+  protected readonly toolbarOpc = contentChild(JicGridToolbar);
+  protected readonly loadPanelOpc = contentChild(JicGridLoadPanel);
+  protected readonly pagingOpc = contentChild(JicGridPaging);
+  protected readonly pagerOpc = contentChild(JicGridPager);
+  protected readonly selectionOpc = contentChild(JicGridSelection);
+  protected readonly summaryOpc = contentChild(JicGridSummary);
+
+  private readonly elemento: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly cuerpo = viewChild.required<ElementRef<HTMLElement>>('cuerpo');
+  private readonly plantillaBuscar = viewChild.required<TemplateRef<unknown>>('buscar');
+  private readonly plantillaFiltro = viewChild.required<TemplateRef<unknown>>('panelFiltro');
+  private readonly plantillaColumnas = viewChild.required<TemplateRef<unknown>>('panelColumnas');
+  private readonly plantillaComandos = viewChild.required<TemplateRef<unknown>>('panelComandos');
+  protected readonly altoCss = computed(() => aCss(this.height()));
+  protected readonly anchoCss = computed(() => aCss(this.width()));
+
+  // ---------- Estado ----------
+  /** Lo que el usuario o columnOption() cambió de cada columna. */
+  private readonly cambios = signal<ReadonlyMap<string, Partial<Columna>>>(new Map());
+  protected readonly datos = signal<any[]>([]);
+  protected readonly cargando = signal(false);
+  private readonly version = signal(0);
+  protected readonly busqueda = linkedSignal(() => this.searchOpc()?.text() ?? '');
+  protected readonly filtrosEncabezado = signal<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
+  private readonly filtro = linkedSignal(() => this.filterValue());
+  /** Grupos con el estado contrario al de autoExpandAll. */
+  private readonly alternados = signal<ReadonlySet<string>>(new Set());
+  protected readonly seleccion = computed(() => new Set(this.selectedRowKeys() ?? []));
+  protected readonly enfocada = linkedSignal(() => this.focusedRowKey());
+  protected readonly pagina = signal(0);
+  private readonly tamanoPagina = linkedSignal(() => this.pagingOpc()?.pageSize() ?? 20);
+  private readonly anchoDisponible = signal(0);
+  protected readonly detallesAbiertos = signal<ReadonlySet<any>>(new Set());
+  private readonly ventana = signal({ desde: 0, hasta: 80 });
+  private readonly altoFila = signal(36);
+  private readonly mapasLookup = signal<ReadonlyMap<string, ReadonlyMap<any, string>>>(new Map());
+  private fuente: DataSource | null = null;
+  private readonly config = inject(JIC_CONFIG);
+
+  // ---------- Columnas ----------
+  private readonly columnasBase = computed<Columna[]>(() => {
+    const dadas = this.columns();
+    if (dadas?.length) return dadas.map((c, i) => normalizar(c, i));
+    const directivas = this.directivasColumna();
+    if (directivas.length) return directivas.map((d, i) => columnaDesdeDirectiva(d, i));
+    // Sin columnas: una por campo de la primera fila, como DevExtreme.
+    const primera = this.datos()[0];
+    return primera && typeof primera === 'object' ? Object.keys(primera).map((k, i) => normalizar(k, i)) : [];
+  });
+  readonly columnas = computed<Columna[]>(() => {
+    const cambios = this.cambios();
+    return this.columnasBase().map((c) => ({ ...c, ...(cambios.get(c.clave) ?? {}) }));
+  });
+  protected readonly modoSeleccion = computed(() => this.selectionOpc()?.mode() ?? 'none');
+  protected readonly conCasillas = computed(
+    () => this.modoSeleccion() === 'multiple' && (this.selectionOpc()?.showCheckBoxesMode() ?? 'onClick') !== 'none',
+  );
+  protected readonly gruposActivos = computed(() => columnasDeGrupo(this.columnas()));
+  /** Columnas de datos que se muestran, en su orden, antes de ocultar por ancho. */
+  private readonly columnasDeDatos = computed(() =>
+    this.columnas()
+      .filter((c) => c.type !== 'buttons' && c.visible && (c.groupIndex == null || c.groupIndex < 0 || c.showWhenGrouped))
+      .sort((a, b) => (a.visibleIndex ?? a.indice) - (b.visibleIndex ?? b.indice)),
+  );
+  /** Las que hidingPriority saca cuando el ancho no alcanza; van al detalle de la fila. */
+  protected readonly ocultasPorAncho = computed<Columna[]>(() => {
+    const disponible = this.anchoDisponible();
+    const cols = this.columnasDeDatos();
+    if (!disponible || !cols.some((c) => c.hidingPriority != null || this.columnHidingEnabled())) return [];
+    const estimado = (c: Columna) => (typeof c.width === 'number' ? c.width : (c.minWidth ?? this.columnMinWidth() ?? 100));
+    let usado = cols.reduce((s, c) => s + estimado(c), 0) + this.anchoEspeciales();
+    const candidatas = cols
+      .filter((c) => c.hidingPriority != null || this.columnHidingEnabled())
+      .sort((a, b) => (a.hidingPriority ?? -1) - (b.hidingPriority ?? -1) || b.indice - a.indice);
+    const fuera: Columna[] = [];
+    for (const c of candidatas) {
+      if (usado <= disponible || fuera.length >= cols.length - 1) break;
+      fuera.push(c);
+      usado -= estimado(c);
+    }
+    return fuera;
+  });
+  protected readonly columnaComandos = computed(() => this.columnas().find((c) => c.type === 'buttons' && c.visible));
+  /** Comandos que se ven en la fila: hasta dos; desde el tercero, los demás van al ⋮. */
+  protected readonly ranurasComandos = computed(() => {
+    const n = (this.columnaComandos()?.buttons ?? []).filter((b) => b.visible !== false && !esPredefinido(b)).length;
+    return n > 2 ? 3 : n;
+  });
+  private anchoEspeciales(): number {
+    return (this.conCasillas() ? 40 : 0) + this.ranurasComandos() * 32 + 12;
+  }
+  protected readonly columnasPintadas = computed<Pintada[]>(() => {
+    const salida: Pintada[] = [];
+    if (this.conCasillas()) salida.push({ tipo: 'seleccion', clave: '#seleccion', ancho: '40px', minimo: null, fija: 'left' });
+    const cmd = this.columnaComandos();
+    if (cmd && this.ranurasComandos())
+      salida.push({
+        tipo: 'comandos',
+        col: cmd,
+        clave: cmd.clave,
+        ancho: `calc(var(--jic-alto) * ${this.ranurasComandos()} + 12px)`,
+        minimo: null,
+        fija: 'left',
+      });
+    if (this.ocultasPorAncho().length) salida.push({ tipo: 'adaptable', clave: '#adaptable', ancho: '32px', minimo: null, fija: 'left' });
+    const ocultas = new Set(this.ocultasPorAncho());
+    for (const c of this.columnasDeDatos()) {
+      if (ocultas.has(c)) continue;
+      const ancho = c.width === 'auto' ? '1px' : aCss(c.width as Medida);
+      salida.push({
+        tipo: 'dato',
+        col: c,
+        clave: c.clave,
+        ancho,
+        minimo: c.minWidth ?? this.columnMinWidth() ?? null,
+        fija: c.fixed ? (c.fixedPosition === 'right' ? 'right' : 'left') : null,
+      });
+    }
+    return salida;
+  });
+  protected readonly columnasDeCelda = computed(() => this.columnasPintadas().filter((p) => p.tipo === 'dato'));
+  /** Distancia de cada columna fija a su borde, medida después de pintar. */
+  protected readonly desplazamientos = signal<ReadonlyMap<string, number>>(new Map());
+
+  // ---------- Datos ----------
+  private readonly textoLookup = (c: Columna, v: any): string | undefined => this.mapasLookup().get(c.clave)?.get(v);
+  protected readonly filtrados = computed(() => {
+    this.version();
+    return filtrar(
+      this.datos(),
+      this.columnas(),
+      { filtro: this.filtro(), busqueda: this.busqueda(), filtrosDeEncabezado: this.filtrosEncabezado() },
+      this.textoLookup,
+    );
+  });
+  protected readonly ordenados = computed(() => ordenar(this.filtrados(), this.columnas()));
+  protected readonly grupos = computed<Grupo[]>(() =>
+    this.gruposActivos().length ? agrupar(this.ordenados(), this.columnas(), this.textoLookup) : [],
+  );
+  protected readonly renglones = computed<Renglon[]>(() => {
+    const auto = this.groupingOpc()?.autoExpandAll() ?? true;
+    const alternados = this.alternados();
+    return aplanar(
+      this.ordenados(),
+      this.grupos(),
+      (g) => alternados.has(g.clave) === auto,
+      (d) => this.claveDe(d),
+    );
+  });
+  protected readonly paginar = computed(() => {
+    const modo = this.scrolling()?.mode ?? this.scrollingOpc()?.mode() ?? 'standard';
+    return modo === 'standard' && (this.pagingOpc()?.enabled() ?? true);
+  });
+  protected readonly paginas = computed(() => (this.paginar() ? Math.max(1, Math.ceil(this.renglones().length / this.tamanoPagina())) : 1));
+  protected readonly enPagina = computed<Renglon[]>(() => {
+    const todos = this.renglones();
+    if (!this.paginar()) return todos;
+    const t = this.tamanoPagina();
+    const p = Math.min(this.pagina(), this.paginas() - 1);
+    return todos.slice(p * t, p * t + t);
+  });
+  /** Sólo lo que cabe en pantalla, con espacio arriba y abajo, cuando hay muchas filas. */
+  protected readonly virtual = computed(() => this.enPagina().length > 120);
+  protected readonly aPintar = computed(() => {
+    const todos = this.enPagina();
+    if (!this.virtual()) return todos;
+    const { desde, hasta } = this.ventana();
+    return todos.slice(desde, hasta);
+  });
+  protected readonly ventanaDesde = computed(() => (this.virtual() ? this.ventana().desde : 0));
+  /** Los números del paginador: todos si son pocos; si no, los extremos y los vecinos de la actual, con saltos (-1). */
+  protected readonly numerosDePagina = computed(() => {
+    const n = this.paginas();
+    const p = Math.min(this.pagina(), n - 1);
+    if (n <= 7) return Array.from({ length: n }, (_, i) => i);
+    const centro = [p - 1, p, p + 1].filter((x) => x > 0 && x < n - 1);
+    return [0, ...(centro[0] > 1 ? [-1] : []), ...centro, ...(centro.at(-1)! < n - 2 ? [-1] : []), n - 1];
+  });
+  protected readonly espacioArriba = computed(() => (this.virtual() ? this.ventana().desde * this.altoFila() : 0));
+  protected readonly espacioAbajo = computed(() =>
+    this.virtual() ? Math.max(0, this.enPagina().length - this.ventana().hasta) * this.altoFila() : 0,
+  );
+
+  // ---------- Totales ----------
+  private readonly totalesConfig = computed<Total[]>(() => (this.summaryOpc()?.totalItems() ?? []).map(leerTotal));
+  private readonly totalesGrupoConfig = computed<Total[]>(() => (this.summaryOpc()?.groupItems() ?? []).map(leerTotal));
+  /** Texto de cada total del pie, por columna donde va. */
+  protected readonly totales = computed(() => {
+    const cfg = this.totalesConfig();
+    if (!cfg.length) return null;
+    const filas = this.filtrados();
+    const columnas = this.columnas();
+    const custom = this.summaryOpc()?.calculateCustomSummary();
+    const porColumna = new Map<string, string[]>();
+    for (const t of cfg) {
+      const donde = this.columnaDondeVa(t);
+      const texto = textoDeTotal(t, calcularTotal(t, filas, columnas, custom), columnas);
+      porColumna.set(donde, [...(porColumna.get(donde) ?? []), texto]);
+    }
+    return porColumna;
+  });
+
+  // ---------- Barra ----------
+  protected readonly itemsDeBarra = computed<ItemDeBarra[]>(() => {
+    const propios = this.toolbarOpc()?.items() ?? [];
+    const predefinidos = this.predefinidos();
+    if (propios.length) {
+      return propios.flatMap((i) => {
+        const nombre = i.name();
+        if (!nombre || i.widget() || i.plantilla()) return [i];
+        const base = predefinidos.get(nombre);
+        if (base === undefined) return [i];
+        return base
+          ? [{ ...base, location: () => i.location() ?? base.location(), locateInMenu: () => i.locateInMenu(), visible: () => i.visible() }]
+          : [];
+      });
+    }
+    return [...predefinidos.values()].filter((x): x is ItemDeBarra => !!x);
+  });
+  protected readonly barraVisible = computed(() => {
+    const v = this.toolbarOpc()?.visible();
+    return v ?? this.itemsDeBarra().length > 0;
+  });
+  private readonly predefinidos = computed(() => {
+    const m = new Map<string, ItemDeBarra | null>();
+    m.set('groupPanel', null);
+    m.set(
+      'exportButton',
+      this.exportOpc()?.enabled()
+        ? itemBoton('after', { icon: 'exportxlsx', hint: 'Exportar', text: 'Exportar', onClick: () => this.exportar() })
+        : null,
+    );
+    m.set(
+      'columnChooserButton',
+      this.chooserOpc()?.enabled()
+        ? itemBoton('after', { icon: 'columnchooser', hint: 'Columnas', text: 'Columnas', onClick: () => this.showColumnChooser() })
+        : null,
+    );
+    m.set('searchPanel', this.searchOpc()?.visible() ? itemPlantilla('after', () => this.plantillaBuscar()) : null);
+    return m;
+  });
+
+  // ---------- Paneles ----------
+  protected readonly filtroAbierto = signal<Columna | null>(null);
+  protected readonly elegidosEnFiltro = signal<Set<string>>(new Set());
+  protected readonly buscarEnFiltro = signal('');
+  private anclaFiltro: HTMLElement = this.elemento;
+  protected readonly desplegableFiltro = new Desplegable(
+    () => this.plantillaFiltro(),
+    () => this.anclaFiltro,
+    { ancho: () => 260, altoMaximo: () => 380 },
+  );
+  private anclaColumnas: HTMLElement = this.elemento;
+  protected readonly desplegableColumnas = new Desplegable(
+    () => this.plantillaColumnas(),
+    () => this.anclaColumnas,
+    { ancho: () => 240, altoMaximo: () => 420 },
+  );
+  protected readonly comandosAbiertos = signal<{ fila: Renglon & { tipo: 'dato' }; botones: BotonDeColumna[] } | null>(null);
+  private anclaComandos: HTMLElement = this.elemento;
+  protected readonly desplegableComandos = new Desplegable(
+    () => this.plantillaComandos(),
+    () => this.anclaComandos,
+    { ancho: () => 200 },
+  );
+
+  constructor() {
+    effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
+    effect(() => {
+      const fuente = this.dataSource();
+      untracked(() => this.cargarDe(fuente));
+    });
+    effect(() => {
+      for (const c of this.columnas()) if (c.lookup) untracked(() => this.cargarLookup(c));
+    });
+    // El usuario o la pantalla cambian de búsqueda o filtro: se vuelve a la primera página.
+    effect(() => {
+      this.busqueda();
+      this.filtrosEncabezado();
+      this.filtro();
+      untracked(() => this.pagina.set(0));
+    });
+    const observador =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([e]) => this.anchoDisponible.set(e.contentRect.width));
+    observador?.observe(this.elemento);
+    inject(DestroyRef).onDestroy(() => observador?.disconnect());
+    afterRenderEffect(() => {
+      this.columnasPintadas();
+      this.aPintar();
+      this.medirFijas();
+      this.medirFila();
+    });
+    queueMicrotask(() => this.onInitialized.emit({ component: this, element: this.elemento }));
+  }
+
+  // ---------- API de dxDataGrid ----------
+  get instance(): this {
+    return this;
+  }
+
+  element(): HTMLElement {
+    return this.elemento;
+  }
+
+  getDataSource(): DataSource {
+    return (this.fuente ??= aDataSource(this.datos()) as DataSource);
+  }
+
+  refresh(): Promise<void> {
+    return this.cargarDe(this.dataSource(), true);
+  }
+
+  repaint(): void {
+    this.version.update((v) => v + 1);
+  }
+
+  updateDimensions(): void {
+    this.anchoDisponible.set(this.elemento.clientWidth);
+  }
+
+  beginUpdate(): void {}
+  endUpdate(): void {}
+
+  focus(): void {
+    this.cuerpo().nativeElement.focus();
+  }
+
+  /** `option('nombre')` lee y `option('nombre', valor)` cambia lo que se puede cambiar en vivo. */
+  option(nombre: string, valor?: unknown): any {
+    const escribir = arguments.length > 1;
+    switch (nombre) {
+      case 'summary.totalItems':
+        return this.totalesConfig();
+      case 'summary.groupItems':
+        return this.totalesGrupoConfig();
+      case 'focusedRowKey':
+        if (escribir) this.enfocar(valor);
+        return this.enfocada();
+      case 'selectedRowKeys':
+        if (escribir) this.selectRows((valor as any[]) ?? [], false);
+        return this.selectedRowKeys();
+      case 'filterValue':
+        if (escribir) this.filtro.set(valor);
+        return this.filtro();
+      case 'searchPanel.text':
+        if (escribir) this.busqueda.set(String(valor ?? ''));
+        return this.busqueda();
+      case 'paging.pageIndex':
+        if (escribir) this.pagina.set(Number(valor) || 0);
+        return this.pagina();
+      case 'paging.pageSize':
+        if (escribir) this.tamanoPagina.set(Number(valor) || 20);
+        return this.tamanoPagina();
+      case 'columns':
+        return this.columnas();
+      default: {
+        const leido = (this as any)[nombre];
+        return typeof leido === 'function' ? leido.call(this) : undefined;
+      }
+    }
+  }
+
+  /** `columnOption(campo o índice, 'visible', false)`; sin valor, lee. Con sólo la columna, la devuelve entera. */
+  columnOption(id: string | number, opcion?: string | Record<string, unknown>, valor?: unknown): any {
+    const col = this.columnaPor(id);
+    if (!col) return undefined;
+    if (opcion === undefined) return col;
+    if (typeof opcion === 'object') return this.cambiarColumna(col.clave, opcion as Partial<Columna>);
+    if (arguments.length < 3) return col[opcion];
+    this.cambiarColumna(col.clave, { [opcion]: valor } as Partial<Columna>);
+    return undefined;
+  }
+
+  columnCount(): number {
+    return this.columnas().length;
+  }
+
+  getVisibleColumns(): Columna[] {
+    return this.columnasPintadas()
+      .filter((p) => p.tipo !== 'adaptable')
+      .map((p) => p.col ?? ({ type: p.tipo === 'seleccion' ? 'selection' : p.tipo, caption: '', visible: true } as unknown as Columna));
+  }
+
+  /** Las filas de la página (o todas, si no hay paginación), como DevExtreme: `values` va con `getVisibleColumns()`. */
+  getVisibleRows(): FilaVisible[] {
+    const visibles = this.getVisibleColumns();
+    return this.enPagina().map((r, i) => this.filaVisible(r, i, visibles));
+  }
+
+  getRowIndexByKey(clave: any): number {
+    return this.enPagina().findIndex((r) => r.tipo === 'dato' && igual(r.clave, clave));
+  }
+
+  getKeyByRowIndex(indice: number): any {
+    const r = this.enPagina()[indice];
+    return r?.tipo === 'dato' ? r.clave : undefined;
+  }
+
+  getRowElement(indice: number): HTMLElement[] | undefined {
+    const fila = this.cuerpo().nativeElement.querySelector<HTMLElement>(`tr[data-indice="${indice}"]`);
+    return fila ? [fila] : undefined;
+  }
+
+  getCellElement(indice: number, columna: string | number): HTMLElement | undefined {
+    const fila = this.getRowElement(indice)?.[0];
+    const col = this.columnaPor(columna);
+    return (col && fila?.querySelector<HTMLElement>(`td[data-col="${col.clave}"]`)) || undefined;
+  }
+
+  searchByText(texto: string): void {
+    this.busqueda.set(texto ?? '');
+  }
+
+  filter(expresion?: unknown): unknown {
+    if (arguments.length) this.filtro.set(expresion);
+    return this.filtro();
+  }
+
+  getCombinedFilter(): unknown {
+    return this.filtro();
+  }
+
+  clearFilter(): void {
+    this.filtro.set(undefined);
+    this.filtrosEncabezado.set(new Map());
+    this.busqueda.set('');
+  }
+
+  clearSorting(): void {
+    for (const c of this.columnas()) if (c.sortOrder) this.cambiarColumna(c.clave, { sortOrder: undefined, sortIndex: undefined });
+  }
+
+  clearGrouping(): void {
+    for (const c of this.gruposActivos()) this.cambiarColumna(c.clave, { groupIndex: undefined });
+  }
+
+  expandAll(): void {
+    this.alternados.set((this.groupingOpc()?.autoExpandAll() ?? true) ? new Set() : new Set(this.clavesDeGrupo()));
+  }
+
+  collapseAll(): void {
+    this.alternados.set((this.groupingOpc()?.autoExpandAll() ?? true) ? new Set(this.clavesDeGrupo()) : new Set());
+  }
+
+  getSelectedRowKeys(): any[] {
+    return [...this.seleccion()];
+  }
+
+  getSelectedRowsData(): any[] {
+    const elegidas = this.seleccion();
+    return this.datos().filter((d) => elegidas.has(this.claveDe(d)));
+  }
+
+  selectRows(claves: any[], conservar = false): Promise<any[]> {
+    this.fijarSeleccion(conservar ? [...this.seleccion(), ...claves] : claves);
+    return Promise.resolve(this.getSelectedRowsData());
+  }
+
+  deselectRows(claves: any[]): Promise<any[]> {
+    const quitar = new Set(claves);
+    this.fijarSeleccion([...this.seleccion()].filter((k) => !quitar.has(k)));
+    return Promise.resolve(this.getSelectedRowsData());
+  }
+
+  selectAll(): Promise<void> {
+    this.fijarSeleccion(this.filtrados().map((d) => this.claveDe(d)));
+    return Promise.resolve();
+  }
+
+  deselectAll(): Promise<void> {
+    this.fijarSeleccion([]);
+    return Promise.resolve();
+  }
+
+  clearSelection(): void {
+    this.fijarSeleccion([]);
+  }
+
+  isRowSelected(clave: any): boolean {
+    return this.seleccion().has(clave);
+  }
+
+  navigateToRow(clave: any): Promise<void> {
+    const i = this.renglones().findIndex((r) => r.tipo === 'dato' && igual(r.clave, clave));
+    if (i >= 0 && this.paginar()) this.pagina.set(Math.floor(i / this.tamanoPagina()));
+    this.traerALaVista(clave);
+    return Promise.resolve();
+  }
+
+  pageIndex(v?: number): number {
+    if (v !== undefined) this.pagina.set(v);
+    return this.pagina();
+  }
+
+  pageSize(v?: number): number {
+    if (v !== undefined) this.tamanoPagina.set(v);
+    return this.tamanoPagina();
+  }
+
+  pageCount(): number {
+    return this.paginas();
+  }
+
+  totalCount(): number {
+    return this.filtrados().length;
+  }
+
+  getTotalSummaryValue(nombre: string): any {
+    const t = this.totalesConfig().find((x) => x.name === nombre || x.column === nombre);
+    return t ? calcularTotal(t, this.filtrados(), this.columnas(), this.summaryOpc()?.calculateCustomSummary()) : undefined;
+  }
+
+  showColumnChooser(): void {
+    this.anclaColumnas = this.elemento.querySelector<HTMLElement>('.barra') ?? this.elemento;
+    this.desplegableColumnas.abrir();
+  }
+
+  hideColumnChooser(): void {
+    this.desplegableColumnas.cerrar();
+  }
+
+  /** Todo lo que se exporta: columnas visibles y filas filtradas, ordenadas, con sus grupos (aunque estén plegados) y totales. */
+  paraExportar(seleccionadas = false): { columnas: Columna[]; renglones: Renglon[]; totales: ReadonlyMap<string, string[]> | null } {
+    const columnas = this.columnasDeDatos().filter((c) => c.allowExporting);
+    const elegidas = this.seleccion();
+    const datos = seleccionadas ? this.ordenados().filter((d) => elegidas.has(this.claveDe(d))) : this.ordenados();
+    const grupos = this.gruposActivos().length ? agrupar(datos, this.columnas(), this.textoLookup) : [];
+    return {
+      columnas,
+      renglones: aplanar(
+        datos,
+        grupos,
+        () => false,
+        (d) => this.claveDe(d),
+      ),
+      totales: this.totales(),
+    };
+  }
+
+  /** El texto que se ve en la celda (lookup, formato, customizeText): lo mismo que exporta el Excel. */
+  textoCelda(col: Columna, dato: any): string {
+    return textoDe(col, dato, this.textoLookup);
+  }
+
+  valorCelda(col: Columna, dato: any): any {
+    return valorDe(col, dato);
+  }
+
+  /** Lo que muestra la fila de grupo, como DevExtreme: «Proveedor: Farmacia Kielsa (12)». */
+  textoDeGrupo(g: Grupo): string {
+    return `${g.columna.caption}: ${g.texto || '(vacío)'}`;
+  }
+
+  /** Los totales de un grupo: los que no se alinean van junto al texto; los alineados, bajo su columna. */
+  totalesDeGrupo(g: Grupo): { sueltos: string; porColumna: ReadonlyMap<string, string> } {
+    const columnas = this.columnas();
+    const custom = this.summaryOpc()?.calculateCustomSummary();
+    const sueltos: string[] = [];
+    const porColumna = new Map<string, string>();
+    for (const t of this.totalesGrupoConfig()) {
+      const texto = textoDeTotal(t, calcularTotal(t, g.filas, columnas, custom), columnas);
+      const donde = this.columnaDondeVa(t);
+      if (t.alignByColumn && this.columnasDeCelda().some((p) => p.clave === donde))
+        porColumna.set(donde, porColumna.has(donde) ? `${porColumna.get(donde)} ${texto}` : texto);
+      else sueltos.push(texto);
+    }
+    return { sueltos: sueltos.join(', '), porColumna };
+  }
+
+  exportar(seleccionadas = false): void {
+    const e: DataGridExportingEvent = {
+      component: this,
+      element: this.elemento,
+      format: 'xlsx',
+      selectedRowsOnly: seleccionadas,
+      cancel: false,
+    };
+    this.onExporting.emit(e);
+    if (!e.cancel) void this.config.exportarGrilla?.(e);
+  }
+
+  // ---------- Plantilla ----------
+  protected plantilla(nombre: string | TemplateRef<unknown> | undefined): TemplateRef<any> | null {
+    return plantillaPorNombre(this.plantillas(), nombre);
+  }
+
+  protected contextoCelda(col: Columna, r: Renglon & { tipo: 'dato' }, i: number): any {
+    const value = valorDe(col, r.dato);
+    const text = this.textoCelda(col, r.dato);
+    return {
+      $implicit: {
+        data: r.dato,
+        key: r.clave,
+        value,
+        displayValue: text,
+        text,
+        column: col,
+        columnIndex: col.indice,
+        rowIndex: i,
+        rowType: 'data',
+        row: { data: r.dato, key: r.clave, rowIndex: i, rowType: 'data', isSelected: this.seleccion().has(r.clave) },
+        component: this,
+      },
+    };
+  }
+
+  protected contextoGrupo(g: Grupo, i: number): any {
+    return {
+      $implicit: {
+        value: g.valor,
+        displayValue: g.texto,
+        text: g.texto,
+        column: g.columna,
+        rowIndex: i,
+        rowType: 'group',
+        groupIndex: g.nivel,
+        data: { key: g.valor, items: g.filas, count: g.filas.length },
+        summaryItems: [],
+        component: this,
+      },
+    };
+  }
+
+  protected contextoEncabezado(col: Columna): any {
+    return { $implicit: { column: col, columnIndex: col.indice, component: this } };
+  }
+
+  /** El texto de la celda partido donde coincide la búsqueda, para resaltarlo. */
+  protected partes(texto: string): { t: string; m: boolean }[] {
+    const buscado = this.busqueda().trim();
+    if (!buscado || !(this.searchOpc()?.highlightSearchText() ?? true)) return [{ t: texto, m: false }];
+    const plano = (s: string) =>
+      Array.from(
+        s,
+        (ch) =>
+          ch
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase()[0] ?? ch,
+      );
+    const letras = Array.from(texto);
+    const base = plano(texto).join('');
+    const aguja = plano(buscado).join('');
+    const salida: { t: string; m: boolean }[] = [];
+    let i = 0;
+    for (let j = base.indexOf(aguja); aguja && j >= 0; j = base.indexOf(aguja, j + aguja.length)) {
+      if (j > i) salida.push({ t: letras.slice(i, j).join(''), m: false });
+      salida.push({ t: letras.slice(j, j + aguja.length).join(''), m: true });
+      i = j + aguja.length;
+    }
+    if (i < letras.length) salida.push({ t: letras.slice(i).join(''), m: false });
+    return salida.length ? salida : [{ t: texto, m: false }];
+  }
+
+  protected esBooleana(col: Columna, dato: any): boolean {
+    return col.dataType === 'boolean' && !col.cellTemplate && typeof valorDe(col, dato) === 'boolean';
+  }
+
+  protected ordenDe(col: Columna): { orden: 'asc' | 'desc'; indice: number | null } | null {
+    if (!col.sortOrder) return null;
+    const ordenadas = this.columnas()
+      .filter((c) => c.sortOrder && (c.groupIndex == null || c.groupIndex < 0))
+      .sort((a, b) => (a.sortIndex ?? Infinity) - (b.sortIndex ?? Infinity) || a.indice - b.indice);
+    return { orden: col.sortOrder, indice: ordenadas.length > 1 ? ordenadas.indexOf(col) + 1 : null };
+  }
+
+  protected puedeOrdenar(col: Columna): boolean {
+    return (this.sortingOpc()?.mode() ?? 'single') !== 'none' && col.allowSorting && !col.type;
+  }
+
+  protected conFiltro(col: Columna): boolean {
+    return !!this.headerFilterOpc()?.visible() && col.allowHeaderFiltering && !col.type;
+  }
+
+  protected filtroActivo(col: Columna): boolean {
+    return !!this.filtrosEncabezado().get(col.clave)?.size;
+  }
+
+  protected desplazamientoDe(p: Pintada): number | null {
+    return p.fija ? (this.desplazamientos().get(p.clave) ?? 0) : null;
+  }
+
+  protected botonesDe(r: Renglon & { tipo: 'dato' }, indice: number): { enFila: BotonDeColumna[]; enMenu: BotonDeColumna[] } {
+    const col = this.columnaComandos();
+    if (!col) return { enFila: [], enMenu: [] };
+    const fila = this.filaVisible(r, indice, this.getVisibleColumns());
+    const visibles = col.buttons.filter((b) => !esPredefinido(b) && evaluar(b.visible, { row: fila, column: col }, true));
+    return visibles.length > 2 ? { enFila: visibles.slice(0, 2), enMenu: visibles.slice(2) } : { enFila: visibles, enMenu: [] };
+  }
+
+  protected botonDeshabilitado(b: BotonDeColumna, r: Renglon & { tipo: 'dato' }, indice: number): boolean {
+    const col = this.columnaComandos()!;
+    return evaluar(b.disabled, { row: this.filaVisible(r, indice, this.getVisibleColumns()), column: col }, false);
+  }
+
+  protected tocarBoton(b: BotonDeColumna, r: Renglon & { tipo: 'dato' }, indice: number, event: Event): void {
+    event.stopPropagation();
+    this.desplegableComandos.cerrar();
+    b.onClick?.({
+      component: this,
+      element: this.elemento,
+      row: this.filaVisible(r, indice, this.getVisibleColumns()),
+      column: this.columnaComandos(),
+      event,
+    });
+  }
+
+  protected abrirComandos(r: Renglon & { tipo: 'dato' }, botones: BotonDeColumna[], event: Event): void {
+    event.stopPropagation();
+    this.anclaComandos = event.currentTarget as HTMLElement;
+    this.comandosAbiertos.set({ fila: r, botones });
+    this.desplegableComandos.abrir();
+  }
+
+  protected alternarGrupo(g: Grupo, event?: Event): void {
+    event?.stopPropagation();
+    if (!(this.groupingOpc()?.allowCollapsing() ?? true)) return;
+    this.alternados.update((s) => {
+      const n = new Set(s);
+      if (n.has(g.clave)) n.delete(g.clave);
+      else n.add(g.clave);
+      return n;
+    });
+  }
+
+  protected nivelVisual(g: Grupo): number {
+    return g.nivel % NIVELES_DE_GRUPO;
+  }
+
+  /** La fila de grupo: el texto ocupa hasta la primera columna con un total alineado; desde ahí, una celda por columna. */
+  protected tramoDeGrupo(g: Grupo): {
+    span: number;
+    resto: Pintada[];
+    totales: { sueltos: string; porColumna: ReadonlyMap<string, string> };
+  } {
+    const totales = this.totalesDeGrupo(g);
+    const pintadas = this.columnasPintadas();
+    const primera = pintadas.findIndex((p) => p.tipo === 'dato' && totales.porColumna.has(p.clave));
+    return primera < 0 ? { span: pintadas.length, resto: [], totales } : { span: primera, resto: pintadas.slice(primera), totales };
+  }
+
+  protected tocarEncabezado(col: Columna, event: MouseEvent): void {
+    if (!this.puedeOrdenar(col)) return;
+    const modo = this.sortingOpc()?.mode() ?? 'single';
+    const siguiente: 'asc' | 'desc' | undefined = event.ctrlKey && col.sortOrder ? undefined : col.sortOrder === 'asc' ? 'desc' : 'asc';
+    if (modo === 'multiple' && (event.shiftKey || event.ctrlKey)) {
+      const indice = col.sortOrder ? col.sortIndex : this.columnas().filter((c) => c.sortOrder).length;
+      this.cambiarColumna(col.clave, { sortOrder: siguiente, sortIndex: siguiente ? indice : undefined });
+      return;
+    }
+    for (const c of this.columnas())
+      if (c.sortOrder && c !== col) this.cambiarColumna(c.clave, { sortOrder: undefined, sortIndex: undefined });
+    this.cambiarColumna(col.clave, { sortOrder: siguiente, sortIndex: siguiente ? 0 : undefined });
+  }
+
+  protected tocarFila(r: Renglon, i: number, event: MouseEvent, doble = false): void {
+    const td = (event.target as HTMLElement).closest<HTMLElement>('td[data-col]');
+    const col = td ? this.columnas().find((c) => c.clave === td.dataset['col']) : undefined;
+    const fila = this.filaVisible(r, i, this.getVisibleColumns());
+    if (r.tipo === 'dato' && !doble) {
+      if (this.focusedRowEnabled()) this.enfocar(r.clave, i);
+      this.seleccionarAlTocar(r, event);
+    }
+    const base = { component: this, element: this.elemento, rowIndex: i, rowType: r.tipo === 'dato' ? 'data' : 'group', event } as const;
+    if (col && r.tipo === 'dato') {
+      const value = valorDe(col, r.dato);
+      const text = this.textoCelda(col, r.dato);
+      const celda: DataGridCellClickEvent = {
+        ...base,
+        data: r.dato,
+        key: r.clave,
+        value,
+        displayValue: text,
+        text,
+        column: col,
+        columnIndex: col.indice,
+        rowType: 'data',
+      };
+      (doble ? this.onCellDblClick : this.onCellClick).emit(celda);
+    }
+    const evento: DataGridRowClickEvent = {
+      ...base,
+      data: fila.data,
+      key: fila.key,
+      values: fila.values,
+      isSelected: !!fila.isSelected,
+      column: col,
+      columnIndex: col?.indice,
+      groupIndex: fila.groupIndex,
+    };
+    (doble ? this.onRowDblClick : this.onRowClick).emit(evento);
+  }
+
+  protected alternarCasilla(r: Renglon & { tipo: 'dato' }, event: Event): void {
+    event.stopPropagation();
+    const s = new Set(this.seleccion());
+    if (s.has(r.clave)) s.delete(r.clave);
+    else s.add(r.clave);
+    this.fijarSeleccion([...s]);
+  }
+
+  protected todasElegidas(): boolean | null {
+    const n = this.seleccion().size;
+    if (!n) return false;
+    return n >= this.filtrados().length ? true : null;
+  }
+
+  protected alternarTodas(): void {
+    if (this.todasElegidas()) void this.deselectAll();
+    else void this.selectAll();
+  }
+
+  protected alternarDetalle(r: Renglon & { tipo: 'dato' }, event: Event): void {
+    event.stopPropagation();
+    this.detallesAbiertos.update((s) => {
+      const n = new Set(s);
+      if (n.has(r.clave)) n.delete(r.clave);
+      else n.add(r.clave);
+      return n;
+    });
+  }
+
+  protected teclado(e: KeyboardEvent): void {
+    const evento = { component: this, element: this.elemento, event: e, handled: false };
+    this.onKeyDown.emit(evento);
+    if (evento.handled || !this.focusedRowEnabled() || !['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key))
+      return;
+    const filas = this.enPagina();
+    const actual = filas.findIndex((r) => r.tipo === 'dato' && igual(r.clave, this.enfocada()));
+    const paso = e.key === 'PageDown' ? 10 : e.key === 'PageUp' ? -10 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    let destino = e.key === 'Home' ? 0 : e.key === 'End' ? filas.length - 1 : Math.max(0, Math.min(filas.length - 1, actual + paso));
+    // Las filas de grupo se saltan en la dirección del movimiento.
+    const dir = paso < 0 || e.key === 'End' ? -1 : 1;
+    while (filas[destino] && filas[destino].tipo !== 'dato') destino += dir;
+    const r = filas[destino];
+    if (r?.tipo !== 'dato') return;
+    e.preventDefault();
+    this.enfocar(r.clave, destino);
+    this.traerALaVista(r.clave);
+  }
+
+  protected alDesplazar(): void {
+    if (!this.virtual()) return;
+    const el = this.cuerpo().nativeElement;
+    const alto = this.altoFila();
+    const desde = Math.max(0, Math.floor(el.scrollTop / alto) - 20);
+    const hasta = Math.min(this.enPagina().length, Math.ceil((el.scrollTop + el.clientHeight) / alto) + 20);
+    const v = this.ventana();
+    if (v.desde !== desde || v.hasta !== hasta) this.ventana.set({ desde, hasta });
+  }
+
+  protected prepararFila = (r: Renglon, i: number) => (el: HTMLElement) => {
+    const fila = this.filaVisible(r, i, this.getVisibleColumns());
+    this.onRowPrepared.emit({
+      component: this,
+      element: this.elemento,
+      rowType: fila.rowType === 'totalFooter' ? 'totalFooter' : fila.rowType,
+      rowElement: el,
+      data: fila.data,
+      key: fila.key,
+      rowIndex: i,
+      values: fila.values,
+      isSelected: fila.isSelected,
+    });
+  };
+
+  // ---------- Filtro de encabezado ----------
+  protected valoresDeFiltro = computed(() => {
+    const col = this.filtroAbierto();
+    if (!col) return [];
+    // Los valores posibles con los demás filtros puestos, como DevExtreme.
+    const otros = new Map(this.filtrosEncabezado());
+    otros.delete(col.clave);
+    const filas = filtrar(
+      this.datos(),
+      this.columnas(),
+      { filtro: this.filtro(), busqueda: this.busqueda(), filtrosDeEncabezado: otros },
+      this.textoLookup,
+    );
+    const textos = [...new Set(filas.map((f) => this.textoCelda(col, f)))];
+    const orden = ordenar(
+      textos.map((t) => ({ t })),
+      [
+        {
+          ...col,
+          calculateCellValue: undefined,
+          calculateSortValue: undefined,
+          dataField: 't',
+          sortOrder: 'asc',
+          groupIndex: undefined,
+          dataType: 'string',
+        } as Columna,
+      ],
+    ).map((x) => x.t);
+    const buscado = this.buscarEnFiltro().trim().toLocaleLowerCase();
+    return buscado ? orden.filter((t) => t.toLocaleLowerCase().includes(buscado)) : orden;
+  });
+
+  protected abrirFiltro(col: Columna, event: Event): void {
+    event.stopPropagation();
+    this.anclaFiltro = event.currentTarget as HTMLElement;
+    this.filtroAbierto.set(col);
+    this.buscarEnFiltro.set('');
+    this.elegidosEnFiltro.set(new Set(this.filtrosEncabezado().get(col.clave) ?? []));
+    this.desplegableFiltro.abrir();
+  }
+
+  protected alternarEnFiltro(t: string): void {
+    this.elegidosEnFiltro.update((s) => {
+      const n = new Set(s);
+      if (n.has(t)) n.delete(t);
+      else n.add(t);
+      return n;
+    });
+  }
+
+  protected aplicarFiltro(): void {
+    const col = this.filtroAbierto();
+    if (col) {
+      const m = new Map(this.filtrosEncabezado());
+      if (this.elegidosEnFiltro().size) m.set(col.clave, new Set(this.elegidosEnFiltro()));
+      else m.delete(col.clave);
+      this.filtrosEncabezado.set(m);
+    }
+    this.desplegableFiltro.cerrar();
+  }
+
+  protected cancelarFiltro(): void {
+    this.desplegableFiltro.cerrar();
+  }
+
+  // ---------- Ancho de columnas ----------
+  protected empezarAncho(p: Pintada, event: PointerEvent): void {
+    if (!p.col) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const th = (event.target as HTMLElement).closest('th') as HTMLElement;
+    const inicio = event.clientX;
+    const base = th.getBoundingClientRect().width;
+    const clave = p.col.clave;
+    const minimo = p.col.minWidth ?? this.columnMinWidth() ?? 40;
+    const mover = (e: PointerEvent) => this.cambiarColumna(clave, { width: Math.max(minimo, Math.round(base + e.clientX - inicio)) });
+    const soltar = () => {
+      document.removeEventListener('pointermove', mover);
+      document.removeEventListener('pointerup', soltar);
+    };
+    document.addEventListener('pointermove', mover);
+    document.addEventListener('pointerup', soltar);
+  }
+
+  protected alternarColumna(col: Columna): void {
+    this.cambiarColumna(col.clave, { visible: !col.visible });
+  }
+
+  protected columnasDelSelector = computed(() => this.columnas().filter((c) => c.showInColumnChooser && c.type !== 'buttons'));
+
+  protected irAPagina(p: number): void {
+    this.pagina.set(Math.max(0, Math.min(this.paginas() - 1, p)));
+    this.cuerpo().nativeElement.scrollTop = 0;
+  }
+
+  protected cambiarTamano(t: number | 'all'): void {
+    this.tamanoPagina.set(t === 'all' ? Number.MAX_SAFE_INTEGER : t);
+    this.pagina.set(0);
+  }
+
+  protected tamanosDePagina = computed<(number | 'all')[]>(() => {
+    const dados = this.pagerOpc()?.allowedPageSizes();
+    return Array.isArray(dados) ? dados : [10, 20, 50];
+  });
+
+  protected pagerVisible = computed(() => {
+    const v = this.pagerOpc()?.visible() ?? 'auto';
+    return this.paginar() && (v === true || (v === 'auto' && this.paginas() > 1));
+  });
+
+  protected textoInfo(): string {
+    return (this.pagerOpc()?.infoText() ?? 'Página {0} de {1} ({2} registros)')
+      .replace('{0}', String(this.pagina() + 1))
+      .replace('{1}', String(this.paginas()))
+      .replace('{2}', String(this.filtrados().length));
+  }
+
+  protected cargaVisible = computed(() => {
+    const e = this.loadPanelOpc()?.enabled() ?? 'auto';
+    return this.cargando() && e !== false;
+  });
+
+  // ---------- Interno ----------
+  claveDe(dato: any): any {
+    const k = this.keyExpr() ?? this.fuente?.key();
+    if (!k) return dato;
+    if (Array.isArray(k)) return Object.fromEntries(k.map((c) => [c, leerCampo(dato, c)]));
+    return leerCampo(dato, k);
+  }
+
+  private async cargarDe(fuente: unknown, recargar = false): Promise<void> {
+    if (Array.isArray(fuente)) {
+      this.fuente = null;
+      this.datos.set([...fuente]);
+      this.listo();
+      return;
+    }
+    const ds = fuente instanceof DataSource ? fuente : aDataSource(fuente);
+    this.fuente = ds;
+    if (!ds) {
+      this.datos.set([]);
+      return;
+    }
+    // La grilla pagina y filtra sola: pide todo al store, como DevExtreme sin remoteOperations.
+    ds.paginate(false);
+    this.cargando.set(true);
+    try {
+      const datos = recargar || !ds.isLoaded() ? await ds.reload() : ds.items();
+      if (this.fuente === ds) this.datos.set([...datos]);
+    } finally {
+      if (this.fuente === ds) this.cargando.set(false);
+      this.listo();
+    }
+  }
+
+  private listo(): void {
+    queueMicrotask(() => this.onContentReady.emit({ component: this, element: this.elemento }));
+  }
+
+  private async cargarLookup(c: Columna): Promise<void> {
+    const l = c.lookup!;
+    const fuente = l.dataSource;
+    const lista: any[] | undefined = Array.isArray(fuente)
+      ? fuente
+      : typeof fuente === 'function'
+        ? undefined
+        : await aDataSource(fuente, { paginate: false })?.load();
+    if (!lista) return;
+    const texto = (i: any) => {
+      const d = l.displayExpr;
+      const v = typeof d === 'function' ? d(i) : d ? leerCampo(i, d) : i;
+      return v == null ? '' : String(v);
+    };
+    const mapa = new Map(lista.map((i) => [l.valueExpr ? leerCampo(i, l.valueExpr) : i, texto(i)]));
+    this.mapasLookup.update((m) => new Map(m).set(c.clave, mapa));
+  }
+
+  private columnaPor(id: string | number): Columna | undefined {
+    const cols = this.columnas();
+    return typeof id === 'number' ? cols[id] : cols.find((c) => c.clave === id || c.dataField === id || c.name === id || c.caption === id);
+  }
+
+  private cambiarColumna(clave: string, cambio: Partial<Columna>): void {
+    this.cambios.update((m) => new Map(m).set(clave, { ...(m.get(clave) ?? {}), ...cambio }));
+  }
+
+  private columnaDondeVa(t: Total): string {
+    const nombre = t.showInColumn ?? t.column;
+    return this.columnas().find((c) => c.clave === nombre || c.dataField === nombre || c.name === nombre)?.clave ?? nombre ?? '';
+  }
+
+  private clavesDeGrupo(): string[] {
+    const salida: string[] = [];
+    const recorrer = (gs: readonly Grupo[]) => gs.forEach((g) => (salida.push(g.clave), recorrer(g.hijos)));
+    recorrer(this.grupos());
+    return salida;
+  }
+
+  private filaVisible(r: Renglon, i: number, columnas: Columna[]): FilaVisible {
+    if (r.tipo === 'grupo') {
+      return {
+        rowType: 'group',
+        rowIndex: i,
+        key: [r.grupo.valor],
+        data: { key: r.grupo.valor, items: r.grupo.filas },
+        values: [],
+        groupIndex: r.grupo.nivel,
+        isExpanded: r.expandido,
+      };
+    }
+    return {
+      rowType: 'data',
+      rowIndex: i,
+      key: r.clave,
+      data: r.dato,
+      values: columnas.map((c) => (c.type ? undefined : valorDe(c, r.dato))),
+      isSelected: this.seleccion().has(r.clave),
+    };
+  }
+
+  private enfocar(clave: any, indice?: number): void {
+    if (igual(clave, this.enfocada())) return;
+    const i = indice ?? this.getRowIndexByKey(clave);
+    const r = this.enPagina()[i];
+    const fila = r ? this.filaVisible(r, i, this.getVisibleColumns()) : undefined;
+    const cambiando = {
+      component: this,
+      element: this.elemento,
+      row: fila,
+      rowIndex: i,
+      rowElement: this.getRowElement(i)?.[0],
+      cancel: false,
+    };
+    this.onFocusedRowChanging.emit(cambiando);
+    if (cambiando.cancel) return;
+    this.enfocada.set(clave);
+    this.focusedRowKey.set(clave);
+    this.focusedRowIndex.set(i);
+    this.onFocusedRowChanged.emit({
+      component: this,
+      element: this.elemento,
+      row: fila,
+      rowIndex: i,
+      rowElement: this.getRowElement(i)?.[0],
+    });
+  }
+
+  private seleccionarAlTocar(r: Renglon & { tipo: 'dato' }, event: MouseEvent): void {
+    const modo = this.modoSeleccion();
+    if (modo === 'single') {
+      if (!this.seleccion().has(r.clave)) this.fijarSeleccion([r.clave]);
+      return;
+    }
+    if (modo !== 'multiple') return;
+    const casillas = this.selectionOpc()?.showCheckBoxesMode() ?? 'onClick';
+    const s = new Set(this.seleccion());
+    if (casillas === 'always' || event.ctrlKey || event.metaKey) {
+      if (s.has(r.clave)) s.delete(r.clave);
+      else s.add(r.clave);
+      this.fijarSeleccion([...s]);
+    } else if (casillas === 'onClick' || casillas === 'none') {
+      this.fijarSeleccion([r.clave]);
+    }
+  }
+
+  private fijarSeleccion(claves: any[]): void {
+    const antes = this.seleccion();
+    const nuevas = [...new Set(claves)];
+    const despues = new Set(nuevas);
+    const agregadas = nuevas.filter((k) => !antes.has(k));
+    const quitadas = [...antes].filter((k) => !despues.has(k));
+    if (!agregadas.length && !quitadas.length) return;
+    this.selectedRowKeys.set(nuevas);
+    this.onSelectionChanged.emit({
+      component: this,
+      element: this.elemento,
+      selectedRowKeys: nuevas,
+      selectedRowsData: this.getSelectedRowsData(),
+      currentSelectedRowKeys: agregadas,
+      currentDeselectedRowKeys: quitadas,
+    });
+  }
+
+  private traerALaVista(clave: any): void {
+    requestAnimationFrame(() => {
+      const i = this.getRowIndexByKey(clave);
+      if (i < 0) return;
+      const cuerpo = this.cuerpo().nativeElement;
+      const fila = cuerpo.querySelector<HTMLElement>(`tr[data-indice="${i}"]`);
+      if (fila) fila.scrollIntoView?.({ block: 'nearest' });
+      else if (this.virtual()) cuerpo.scrollTop = i * this.altoFila() - cuerpo.clientHeight / 2;
+    });
+  }
+
+  private medirFijas(): void {
+    const cuerpo = this.cuerpo().nativeElement;
+    const encabezados = Array.from(cuerpo.querySelectorAll<HTMLElement>('thead th[data-clave]'));
+    if (!encabezados.length) return;
+    const pintadas = this.columnasPintadas();
+    const anchos = new Map(encabezados.map((th) => [th.dataset['clave']!, th.getBoundingClientRect().width]));
+    const m = new Map<string, number>();
+    let izquierda = 0;
+    for (const p of pintadas) {
+      if (p.fija !== 'left') continue;
+      m.set(p.clave, izquierda);
+      izquierda += anchos.get(p.clave) ?? 0;
+    }
+    let derecha = 0;
+    for (const p of [...pintadas].reverse()) {
+      if (p.fija !== 'right') continue;
+      m.set(p.clave, derecha);
+      derecha += anchos.get(p.clave) ?? 0;
+    }
+    const antes = this.desplazamientos();
+    if (m.size !== antes.size || [...m].some(([k, v]) => antes.get(k) !== v)) this.desplazamientos.set(m);
+  }
+
+  private medirFila(): void {
+    const fila = this.cuerpo().nativeElement.querySelector<HTMLElement>('tbody tr.dato');
+    const alto = fila?.getBoundingClientRect().height;
+    if (alto && Math.abs(alto - this.altoFila()) > 1) this.altoFila.set(alto);
+  }
+}
+
+/** Botones de edición (`edit`, `delete`, `save`, `cancel`): llegan con la edición (fase 4). */
+function esPredefinido(b: BotonDeColumna): boolean {
+  return !!b.name && ['edit', 'delete', 'save', 'cancel', 'undelete'].includes(b.name) && !b.onClick;
+}
+
+function evaluar<T>(v: boolean | ((e: T) => boolean) | undefined, e: T, porDefecto: boolean): boolean {
+  if (v === undefined) return porDefecto;
+  return typeof v === 'function' ? !!v(e) : v;
+}
+
+function igual(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (a && b && typeof a === 'object' && typeof b === 'object') return JSON.stringify(a) === JSON.stringify(b);
+  return false;
+}
+
+function itemBase(location: string): Omit<ItemDeBarra, 'widget' | 'options' | 'contenido'> {
+  return {
+    location: () => location,
+    locateInMenu: () => 'auto',
+    text: () => undefined,
+    name: () => undefined,
+    showText: () => 'inMenu',
+    visible: () => true,
+    disabled: () => false,
+    cssClass: () => undefined,
+    menuItemTemplate: () => undefined,
+    template: () => undefined,
+    plantilla: () => undefined,
+  };
+}
+
+function itemBoton(location: string, opciones: Record<string, unknown>): ItemDeBarra {
+  const o = { stylingMode: 'text', ...opciones };
+  return { ...itemBase(location), widget: () => 'dxButton', options: () => o, contenido: () => null };
+}
+
+function itemPlantilla(location: string, plantilla: () => TemplateRef<unknown>): ItemDeBarra {
+  return { ...itemBase(location), locateInMenu: () => 'never', widget: () => undefined, options: () => undefined, contenido: plantilla };
+}
+
+export const JicDataGridModule = [
+  JicDataGrid,
+  JicColumn,
+  JicColumnButton,
+  JicLookup,
+  JicGridScrolling,
+  JicGridColumnChooser,
+  JicGridSearchPanel,
+  JicGridExport,
+  JicGridHeaderFilter,
+  JicGridSorting,
+  JicGridGrouping,
+  JicGridGroupPanel,
+  JicGridToolbar,
+  JicGridLoadPanel,
+  JicGridPaging,
+  JicGridPager,
+  JicGridSelection,
+  JicGridSummary,
+  JicTotalItem,
+  JicGroupItem,
+  JicItem,
+  JicTemplate,
+] as const;

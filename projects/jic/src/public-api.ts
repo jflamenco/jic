@@ -36,3 +36,7 @@ export * from './lib/toolbar/widget';
 export * from './lib/toolbar/toolbar';
 export * from './lib/drawer/drawer';
 export * from './lib/tree-view/tree-view';
+export * from './lib/data-grid/columna';
+export * from './lib/data-grid/opciones';
+export * from './lib/data-grid/data-grid';
+export * from './lib/data-grid/exportar';

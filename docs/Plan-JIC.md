@@ -123,4 +123,16 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
   `provideJic`/`JicApariencia` y las tres apariencias. 102 pruebas. La copia de HSCloud compila con 142 pantallas
   migradas (el encabezado entre ellas). El layout (`sidenav-toolbar` + `sidenav`) queda para pasarlo a mano: usa
   `devextreme/events` y tipos de `devextreme/ui/drawer`; los pasos están en Migrar-desde-DevExtreme.md.
+- 2026-12-26 (noche): ajustes de Julio sobre la demo: barra de desplazamiento tenue como la de DevExtreme
+  (`.jic-desplazable`) y la etiqueta flotante ya no queda tachada por el borde. La demo es una página privada; al
+  actualizarla no se borran los archivos viejos (un índice en caché pidió una hoja borrada).
+- 2026-12-26 (noche): fase 3 en la rama `fase-3-grilla`: `jic-data-grid` con columnas (formato, lookup, plantillas,
+  `calculateCellValue`/`DisplayValue`/`SortValue`, `customizeText`, fijas, `hidingPriority` con detalle de la fila), orden,
+  búsqueda con resaltado, filtro de encabezado, selección, fila enfocada con teclado, paginador, desplazamiento virtual,
+  totales, toolbar con `searchPanel`/`exportButton`/`columnChooserButton`, selector de columnas y la API que HSCloud llama.
+  Los tres pedidos de Julio quedaron: agrupar sin columnas de sangría, totales del grupo en su fila bajo su columna, y
+  la columna de comandos primera, fija y a ancho exacto con ⋮ desde el tercer comando. `exportDataGridExcel` y
+  `exportDataGridPdf` escriben en la hoja de exceljs o el documento de jsPDF que la app ya crea; `provideJic({
+exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 pruebas. La copia de HSCloud compila con
+  234 componentes migrados (90 de las 162 grillas); las demás esperan la edición (fase 4: `dxo-editing`, `dx-form`).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

@@ -20,6 +20,12 @@ export type JicAparienciaNombre = 'marca' | 'flotante' | 'riel';
 export interface JicConfig {
   /** La apariencia de toda la app. Por defecto `flotante`. */
   apariencia?: JicAparienciaNombre;
+  /**
+   * Qué hace el botón de exportar de una grilla cuando la pantalla no cancela `onExporting` (como `dxDataGrid.defaultOptions`
+   * con `onExporting` en HSCloud). Recibe el mismo evento.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- el evento de la grilla; tiparlo aquí ataría el núcleo a la grilla.
+  exportarGrilla?: (e: any) => void | Promise<void>;
 }
 
 export const JIC_CONFIG = new InjectionToken<JicConfig>('JIC_CONFIG', { providedIn: 'root', factory: () => ({}) });

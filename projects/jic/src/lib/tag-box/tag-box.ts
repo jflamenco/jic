@@ -256,7 +256,8 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
     </ng-template>
   `,
 })
-export class JicTagBox<T = any> extends JicEditor<unknown[]> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: los valores elegidos no tienen tipo.
+export class JicTagBox<T = any> extends JicEditor<any[]> {
   readonly items = input<T[] | null | undefined>();
   readonly dataSource = input<unknown>();
   readonly valueExpr = input<Expr<T>>();

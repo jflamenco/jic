@@ -55,6 +55,62 @@
     </div>
 
     <main class="rejilla">
+      <section class="tarjeta ancha">
+        <div class="encabezado">
+          <div class="titulo">Grilla · cuentas por pagar</div>
+          <jic-check-box text="Agrupar por proveedor" [value]="agruparGrilla()" (onValueChanged)="agruparGrilla.set(!!$event.value)" />
+        </div>
+        <jic-data-grid
+          class="grilla-demo"
+          [dataSource]="documentos"
+          keyExpr="id"
+          [showBorders]="true"
+          [hoverStateEnabled]="true"
+          [focusedRowEnabled]="true"
+          [allowColumnResizing]="true"
+          [columnAutoWidth]="true"
+          noDataText="No hay documentos."
+          [(selectedRowKeys)]="documentosElegidos"
+        >
+          <jico-toolbar>
+            <jici-item location="before"
+              ><span class="sub">{{ documentosElegidos()?.length ?? 0 }} elegidos</span></jici-item
+            >
+            <jici-item name="exportButton" />
+            <jici-item name="columnChooserButton" />
+            <jici-item name="searchPanel" />
+          </jico-toolbar>
+          <jico-search-panel [visible]="true" placeholder="Buscar..." [width]="220" />
+          <jico-export [enabled]="true" />
+          <jico-column-chooser [enabled]="true" mode="select" />
+          <jico-header-filter [visible]="true" />
+          <jico-selection mode="multiple" showCheckBoxesMode="always" />
+          <jico-paging [enabled]="false" />
+          <jico-summary>
+            <jici-total-item column="monto" summaryType="sum" displayFormat="Total: {0}" valueFormat="#,##0.00" />
+            <jici-total-item column="numero" summaryType="count" displayFormat="{0} documentos" />
+            <jici-group-item column="monto" summaryType="sum" valueFormat="#,##0.00" [alignByColumn]="true" />
+            <jici-group-item column="saldo" summaryType="sum" valueFormat="#,##0.00" [alignByColumn]="true" />
+          </jico-summary>
+          <jici-column type="buttons">
+            <jici-button icon="edit" hint="Editar" [onClick]="accionDocumento" />
+            <jici-button icon="print" hint="Imprimir" [onClick]="accionDocumento" />
+            <jici-button icon="money" hint="Pagar" [onClick]="accionDocumento" [visible]="conSaldo" />
+            <jici-button icon="trash" hint="Anular" [onClick]="accionDocumento" />
+          </jici-column>
+          <jici-column dataField="proveedor" caption="Proveedor" [groupIndex]="agruparGrilla() ? 0 : undefined" [minWidth]="160" />
+          <jici-column dataField="numero" caption="Documento" />
+          <jici-column dataField="fecha" caption="Fecha" dataType="date" sortOrder="desc" />
+          <jici-column dataField="vence" caption="Vence" dataType="date" [hidingPriority]="1" />
+          <jici-column dataField="monto" caption="Monto" dataType="number" format="#,##0.00" />
+          <jici-column dataField="saldo" caption="Saldo" dataType="number" format="#,##0.00" />
+          <jici-column dataField="estado" caption="Estado" cellTemplate="estado" [hidingPriority]="0" />
+          <div *jicTemplate="let c of 'estado'">
+            <span class="estado" [class.pagado]="c.value === 'Pagado'">{{ c.value }}</span>
+          </div>
+        </jic-data-grid>
+      </section>
+
       <!-- Encabezado de grilla como el molde de HSCloud: título, principal, secundarios solo ícono a la derecha. -->
       <section class="tarjeta ancha">
         <div class="encabezado">
