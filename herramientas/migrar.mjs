@@ -64,7 +64,9 @@ function leerJic() {
       .split(',')
       .map((x) => x.trim())
       .filter(Boolean))
-      porEtiqueta.set(sel, { clase, miembros: todos });
+      // Dos directivas con la misma etiqueta (jico-label del formulario y del gráfico) suman sus atributos.
+      if (porEtiqueta.has(sel)) todos.forEach((x) => porEtiqueta.get(sel).miembros.add(x));
+      else porEtiqueta.set(sel, { clase, miembros: todos });
   }
   return porEtiqueta;
 }
@@ -102,6 +104,7 @@ const ETIQUETA = /<(dx[io]?-[a-z-]+)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
 
 function revisarPlantilla(html) {
   const faltas = [];
+  html = html.replace(/<!--[\s\S]*?-->/g, ''); // lo comentado no se migra ni frena
   for (const m of html.matchAll(ETIQUETA)) {
     const dx = m[1];
     const nueva = dx.replace(/^dx/, 'jic');

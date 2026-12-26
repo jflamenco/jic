@@ -161,4 +161,19 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   gráficos (4), un solo uso (8: árbol de cuentas, tablero ordenable, autocompletar, caja, pasos, editor de texto
   enriquecido ×2, planificador), arranque de la app (5), `dxo-search` suelto dentro de una grilla (1, no hace nada
   en DevExtreme: se borra la línea) y `panel-lateral` (1, usa `TreeList.getInstance`).
+- 2026-12-26 (noche): pedido de Julio sobre la apariencia «marca»: el menú lateral no llegaba abajo, quedaba separado
+  de la barra, el contenido no se desplazaba y la barra amontonaba todo a la izquierda. La causa era una regla `.marca`
+  de la demo que alcanzaba al host de la barra y del menú, porque las apariencias se marcaban con clases sin prefijo.
+  Ahora son `jic-principal`, `jic-marca`, `jic-flotante` y `jic-riel`, así ninguna regla de la app las toca. El ícono
+  `menu` de DevExtreme pasa a `menu-burger` (antes no se veía).
+- 2026-12-26 (noche): Julio pidió los íconos del menú minimizado: con revealMode slide el riel mostraba el borde
+  derecho del panel, sin íconos. Ahora el riel se ve desde su borde en las tres apariencias.
+- 2026-12-26 (noche): fase 6 en la rama `fase-6-graficos`: `jic-chart` en SVG con lo que usan las cuatro pantallas
+  (tablero ×2, glucometría, signos vitales): barras, barras apiladas (`seriesTemplate`), líneas y curvas, `rotated`,
+  ejes con marcas redondas, cuadrícula, etiquetas con `customizeText`, leyenda y tooltip (`customizeTooltip`; en las
+  líneas, una guía vertical con todas las series). Series con la paleta `--jic-serie-1…8` (validada para daltonismo;
+  HSCloud puede dar `--hs-serie-N`). La grilla gana `onCellPrepared`. El migrador ignora lo comentado en las plantillas
+  y suma los atributos de dos directivas con la misma etiqueta (`jico-label`). 166 pruebas. La copia de HSCloud
+  compila con 367 componentes migrados; faltan 15: un solo uso (8), arranque de la app (5), `dxo-search` suelto (1) y
+  `panel-lateral` (1).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

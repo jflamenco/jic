@@ -75,6 +75,11 @@ const MARGEN_FLOTANTE = 8;
     :host(.despues.slide) .interior {
       transform: translateX(calc(var(--maximo) - var(--ancho)));
     }
+    /* Cerrado con minSize, el panel es un riel de íconos: se ve desde su borde, aunque revealMode sea slide. */
+    :host(.slide.en-riel) .interior {
+      inline-size: var(--ancho);
+      transform: none;
+    }
     .contenido {
       position: relative;
       flex: 1 1 auto;
@@ -108,20 +113,20 @@ const MARGEN_FLOTANTE = 8;
     }
 
     /* Apariencias: el panel. */
-    :host(.marca) .interior {
+    :host(.jic-marca) .interior {
       ${TOKENS_SOBRE_MARCA}
       background:
         linear-gradient(180deg, color-mix(in srgb, #fff 6%, transparent), transparent 40%),
         color-mix(in srgb, var(--jic-marca) 92%, #000);
     }
-    :host(.flotante) .panel {
+    :host(.jic-flotante) .panel {
       overflow: visible;
       padding: ${MARGEN_FLOTANTE}px 0 ${MARGEN_FLOTANTE}px ${MARGEN_FLOTANTE}px;
     }
-    :host(.flotante.despues) .panel {
+    :host(.jic-flotante.despues) .panel {
       padding-inline: 0 ${MARGEN_FLOTANTE}px;
     }
-    :host(.flotante) .interior {
+    :host(.jic-flotante) .interior {
       inline-size: calc(var(--ancho) - ${MARGEN_FLOTANTE}px);
       border: 1px solid color-mix(in srgb, var(--jic-borde) 70%, transparent);
       border-radius: calc(var(--jic-radio) * 3);
@@ -135,14 +140,17 @@ const MARGEN_FLOTANTE = 8;
       visibility: hidden;
       transition-property: inline-size, transform, visibility;
     }
-    :host(.flotante.slide) .interior {
+    :host(.jic-flotante.slide) .interior {
       inline-size: calc(var(--maximo) - ${MARGEN_FLOTANTE}px);
     }
-    :host(.riel) .interior {
+    :host(.jic-flotante.slide.en-riel) .interior {
+      inline-size: calc(var(--ancho) - ${MARGEN_FLOTANTE}px);
+    }
+    :host(.jic-riel) .interior {
       background: var(--jic-fondo-pagina);
       border-inline-end: 1px solid var(--jic-borde);
     }
-    :host(.riel.despues) .interior {
+    :host(.jic-riel.despues) .interior {
       border-inline: 1px solid var(--jic-borde) 0;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -196,8 +204,8 @@ export class JicDrawer {
   private readonly despues = computed(() => ['after', 'right'].includes(this.position()));
   protected readonly clases = computed(
     () =>
-      `${this.openedStateMode()} ${this.revealMode()} ${this.aparienciaActual()}` +
-      `${this.despues() ? ' despues' : ''}${this.anchoActual() ? '' : ' oculto'}`,
+      `${this.openedStateMode()} ${this.revealMode()} jic-${this.aparienciaActual()}` +
+      `${this.despues() ? ' despues' : ''}${this.anchoActual() ? '' : ' oculto'}${this.enRiel() ? ' en-riel' : ''}`,
   );
 
   constructor() {

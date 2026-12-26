@@ -313,6 +313,7 @@
                   @let editando = edicion.editando(r.clave, col);
                   <td
                     [attr.data-col]="col.clave"
+                    [jicAlCrear]="prepararCelda(col, r, i)"
                     [class]="col.cssClass ?? ''"
                     [class.editando]="editando"
                     [class.modificada]="edicion.modificada(r.clave, col)"

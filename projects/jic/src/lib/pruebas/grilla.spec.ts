@@ -253,6 +253,9 @@ describe('jic-data-grid con fila de filtro', () => {
   })
   class AnfitrionFiltro {
     readonly grilla = viewChild.required(JicDataGrid);
+    readonly pintarCelda = (e: { column: { dataField?: string }; value: unknown; cellElement: HTMLElement }) => {
+      if (e.column.dataField === 'estado' && e.value === 'N') e.cellElement.classList.add('pendiente');
+    };
     readonly estados = [
       { id: 1, nombre: 'Pendiente' },
       { id: 2, nombre: 'Pagada' },
@@ -296,7 +299,13 @@ describe('jic-data-grid: detalle de fila, [lookup] y [editing] como objetos', ()
   @Component({
     imports: [JicDataGridModule],
     template: `
-      <jic-data-grid [dataSource]="datos" keyExpr="id" [editing]="{ mode: 'cell', allowUpdating: true }" [activeStateEnabled]="false">
+      <jic-data-grid
+        [dataSource]="datos"
+        keyExpr="id"
+        [editing]="{ mode: 'cell', allowUpdating: true }"
+        [activeStateEnabled]="false"
+        (onCellPrepared)="pintarCelda($event)"
+      >
         <jico-master-detail [enabled]="true" template="detalle" />
         <jici-column dataField="proveedor" />
         <jici-column dataField="estado" [lookup]="{ dataSource: estados, valueExpr: 'id', displayExpr: 'texto' }" />
@@ -306,6 +315,9 @@ describe('jic-data-grid: detalle de fila, [lookup] y [editing] como objetos', ()
   })
   class Anfitrion {
     readonly grilla = viewChild.required(JicDataGrid);
+    readonly pintarCelda = (e: { column: { dataField?: string }; value: unknown; cellElement: HTMLElement }) => {
+      if (e.column.dataField === 'estado' && e.value === 'N') e.cellElement.classList.add('pendiente');
+    };
     readonly estados = [
       { id: 'P', texto: 'Pagada' },
       { id: 'N', texto: 'Pendiente' },
@@ -339,6 +351,7 @@ describe('jic-data-grid: detalle de fila, [lookup] y [editing] como objetos', ()
     const el: HTMLElement = f.nativeElement;
     const celdas = [...el.querySelectorAll<HTMLElement>('tbody tr[data-indice] td[data-col]')];
     expect(celdas.map((c) => c.textContent!.trim())).toEqual(['Kielsa', 'Pagada', 'Simán', 'Pendiente']);
+    expect(celdas.map((c) => c.classList.contains('pendiente'))).toEqual([false, false, false, true]);
     celdas[0].click();
     await esperar(f);
     expect(el.querySelector('td.editando input')).not.toBeNull();

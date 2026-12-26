@@ -85,15 +85,15 @@ describe('jic-toolbar y jic-tabs', () => {
     const f = TestBed.createComponent(AnfitrionBarra);
     await esperar(f);
     const barra: HTMLElement = f.nativeElement.querySelector('#barra');
-    expect(barra.classList).toContain('principal');
-    expect(barra.classList).toContain('marca');
+    expect(barra.classList).toContain('jic-principal');
+    expect(barra.classList).toContain('jic-marca');
     TestBed.inject(JicApariencia).cambiar('flotante');
     await esperar(f);
-    expect(barra.classList).toContain('flotante');
+    expect(barra.classList).toContain('jic-flotante');
     f.componentInstance.propia.set('riel');
     await esperar(f);
-    expect(barra.classList).toContain('riel');
-    expect(barra.classList).not.toContain('flotante');
+    expect(barra.classList).toContain('jic-riel');
+    expect(barra.classList).not.toContain('jic-flotante');
   });
 
   it('jic-tabs marca la elegida por selectedItemKeys y avisa al tocar otra', async () => {
@@ -168,6 +168,8 @@ describe('jic-drawer y jic-tree-view', () => {
     await esperar(f);
     expect(cajon.style.getPropertyValue('--ancho')).toBe('56px');
     expect(cajon.querySelector('.pagina')).toBeTruthy();
+    // Con revealMode slide (el de omisión), el riel se ve desde su borde y no corrido: si no, los íconos quedan fuera.
+    expect(cajon.classList).toContain('en-riel');
   });
 
   it('abre grupos con un clic, recuerda lo abierto y avisa el nodo con su estado', async () => {

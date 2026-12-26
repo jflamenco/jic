@@ -38,6 +38,16 @@
   --jic-seleccion: color-mix(in srgb, var(--jic-acento) 12%, transparent);
   --jic-transicion: 120ms cubic-bezier(0.2, 0, 0, 1);
   --jic-capa: 1500;
+  /* Series de los gráficos, en este orden y nunca repetidas al azar: paleta categórica validada para daltonismo sobre
+     fondo claro. HSCloud puede dar las suyas con --hs-serie-N. */
+  --jic-serie-1: var(--hs-serie-1, #257de0);
+  --jic-serie-2: var(--hs-serie-2, #f47230);
+  --jic-serie-3: var(--hs-serie-3, #00b894);
+  --jic-serie-4: var(--hs-serie-4, #f2a600);
+  --jic-serie-5: var(--hs-serie-5, #ee7fac);
+  --jic-serie-6: var(--hs-serie-6, #008a17);
+  --jic-serie-7: var(--hs-serie-7, #6a4ce2);
+  --jic-serie-8: var(--hs-serie-8, #ec4647);
 }
 
 /* Compacto web: con la clase en <html> (la que ya pone el ThemeService de HSCloud) o en cualquier contenedor. */

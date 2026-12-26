@@ -74,6 +74,13 @@ color de la apariencia `marca` (por defecto, el acento).
 - `panel-lateral` llama `DataGrid.getInstance(el)` para recalcular el tamaño: con JIC sobra, porque la grilla se
   mide sola al cambiar de tamaño; se borra ese llamado al quitar el árbol de cuentas de DevExtreme.
 
+## Gráficos
+
+`jic-chart` dibuja lo que usan las pantallas de HSCloud: `bar`, `stackedBar`, `line` y `spline`, con `rotated`,
+`seriesTemplate`, `jico-common-series-settings`, ejes, leyenda, tooltip y etiquetas. Acostadas, el primer dato queda
+abajo, como en DevExtreme (`jico-argument-axis [inverted]` lo da vuelta). Sin `<jico-legend>`, la leyenda aparece
+sólo con dos series o más. Los colores de serie salen de `--jic-serie-1…8` salvo que la serie traiga `color`.
+
 ## Diferencias a propósito
 
 - `jic-number-box` alinea a la derecha y con cifras tabulares (regla de distribución de HSCloud).
