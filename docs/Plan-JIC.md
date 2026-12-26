@@ -70,8 +70,9 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
    hacer mejor aún», y en especial el toolbar principal y el sidenav, en función y apariencia). Hoy son
    `shared/header` (`dx-toolbar` con ítems, `locateInMenu`, plantilla de menú) y `layouts/sidenav-toolbar` +
    `shared/sidenav` (`dx-drawer` shrink/overlap con riel de 48 px según pantalla, `dx-tree-view` del menú, `dx-tabs` de
-   las pestañas del grupo). Entregan `jic-toolbar` (genérico, con menú ⋮ automático por ancho), `jic-drawer` y
-   `jic-menu-lateral`. Estilo elegido (usuario, 2026-12-26): **tarjeta flotante** — menú y contenido como tarjetas sobre
+   las pestañas del grupo). Entregan `jic-toolbar` (genérico, con menú ⋮ automático por ancho; `principal` la vuelve la
+   barra de la app), `jic-drawer`, `jic-tree-view` (el menú lateral: riel con nombre y submenú al costado, filtro,
+   grupos recordados, ítem activo a la vista, teclado de árbol) y `jic-tabs`. Estilo elegido (usuario, 2026-12-26): **tarjeta flotante** — menú y contenido como tarjetas sobre
    `--base-bg`, ítem activo con barra de acento a la izquierda y sus pantallas debajo, buscador grande (Ctrl K) al
    centro del encabezado, encabezado sin barra propia sobre el fondo de página.
    Cambio (usuario, 2026-12-26): **los tres estilos, intercambiables** — `marca` (menú en el color de acento, activa
@@ -118,4 +119,8 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
 - 2026-12-26 (noche): copia aparte de HSCloud (el repo original no se toca) con sus dependencias instaladas y las 128
   pantallas migradas por el script: `ng build` compila con 0 errores bajo `strictTemplates`. Para lograrlo, los imports
   de datos quedan en DevExtreme hasta el final (`--datos`) y los controles JIC aceptan sus stores y DataSource.
-- Sin probar aún: ver las pantallas migradas en un navegador con sesión real de HSCloud.
+- 2026-12-26 (noche): fase 2b en la misma rama: `jic-toolbar`, `jic-drawer`, `jic-tree-view`, `jic-tabs`,
+  `provideJic`/`JicApariencia` y las tres apariencias. 102 pruebas. La copia de HSCloud compila con 142 pantallas
+  migradas (el encabezado entre ellas). El layout (`sidenav-toolbar` + `sidenav`) queda para pasarlo a mano: usa
+  `devextreme/events` y tipos de `devextreme/ui/drawer`; los pasos están en Migrar-desde-DevExtreme.md.
+- Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

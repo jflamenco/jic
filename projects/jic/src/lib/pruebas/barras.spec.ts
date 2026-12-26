@@ -1,0 +1,225 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { JicApariencia, provideJic } from '../nucleo/apariencia';
+import { JicDrawerModule } from '../drawer/drawer';
+import { JicTabsModule } from '../tabs/tabs';
+import { JicToolbarModule } from '../toolbar/toolbar';
+import { JicTreeView, JicTreeViewModule, TreeViewItemEvent } from '../tree-view/tree-view';
+
+const esperar = async (f: { whenStable(): Promise<unknown> }) => {
+  await f.whenStable();
+  await new Promise((r) => setTimeout(r, 20));
+  await f.whenStable();
+};
+
+@Component({
+  imports: [JicToolbarModule, JicTabsModule],
+  template: `
+    <jic-toolbar id="barra" principal [apariencia]="propia()">
+      <jici-item location="before" widget="dxButton" [options]="{ icon: 'menu', onClick: abrir }" />
+      <jici-item location="center"><span class="titulo">Compras</span></jici-item>
+      <jici-item
+        location="after"
+        locateInMenu="always"
+        widget="dxButton"
+        [options]="{ text: 'Exportar', icon: 'export', onClick: exportar }"
+      />
+      <jici-toolbar-item location="after" [visible]="mostrar()"><span class="extra">Extra</span></jici-toolbar-item>
+    </jic-toolbar>
+    <jic-tabs
+      id="pestanas"
+      [items]="pestanas"
+      keyExpr="id"
+      [selectedItemKeys]="[pestana()]"
+      (onItemClick)="pestana.set($event.itemData.id)"
+    />
+  `,
+})
+class AnfitrionBarra {
+  readonly propia = signal<'riel' | undefined>(undefined);
+  readonly mostrar = signal(true);
+  readonly abiertos = signal(0);
+  readonly exportados = signal(0);
+  readonly pestana = signal('b');
+  readonly pestanas = [
+    { id: 'a', text: 'General' },
+    { id: 'b', text: 'Detalle' },
+  ];
+  readonly abrir = () => this.abiertos.update((n) => n + 1);
+  readonly exportar = () => this.exportados.update((n) => n + 1);
+}
+
+describe('jic-toolbar y jic-tabs', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideJic({ apariencia: 'marca' })] }));
+  afterEach(() => document.querySelectorAll('.desplegable').forEach((n) => n.remove()));
+
+  it('pinta cada ítem en su lado, arma el botón del widget y oculta los no visibles', async () => {
+    const f = TestBed.createComponent(AnfitrionBarra);
+    await esperar(f);
+    const barra: HTMLElement = f.nativeElement.querySelector('#barra');
+    expect(barra.querySelector('.antes jic-button')).toBeTruthy();
+    expect(barra.querySelector('.centro .titulo')?.textContent).toBe('Compras');
+    expect(barra.querySelector('.despues .extra')).toBeTruthy();
+    (barra.querySelector('.antes button') as HTMLButtonElement).click();
+    expect(f.componentInstance.abiertos()).toBe(1);
+    f.componentInstance.mostrar.set(false);
+    await esperar(f);
+    expect(barra.querySelector('.extra')).toBeNull();
+  });
+
+  it('lo de locateInMenu="always" va al menú ⋮ y se usa desde ahí', async () => {
+    const f = TestBed.createComponent(AnfitrionBarra);
+    await esperar(f);
+    const barra: HTMLElement = f.nativeElement.querySelector('#barra');
+    expect(barra.textContent).not.toContain('Exportar');
+    (barra.querySelector('.boton-menu button') as HTMLButtonElement).click();
+    await esperar(f);
+    const opcion = document.querySelector<HTMLElement>('.desplegable [role="menuitem"]')!;
+    expect(opcion.textContent).toContain('Exportar');
+    opcion.click();
+    expect(f.componentInstance.exportados()).toBe(1);
+  });
+
+  it('la barra principal toma la apariencia de provideJic, cambia en vivo y el atributo manda', async () => {
+    const f = TestBed.createComponent(AnfitrionBarra);
+    await esperar(f);
+    const barra: HTMLElement = f.nativeElement.querySelector('#barra');
+    expect(barra.classList).toContain('principal');
+    expect(barra.classList).toContain('marca');
+    TestBed.inject(JicApariencia).cambiar('flotante');
+    await esperar(f);
+    expect(barra.classList).toContain('flotante');
+    f.componentInstance.propia.set('riel');
+    await esperar(f);
+    expect(barra.classList).toContain('riel');
+    expect(barra.classList).not.toContain('flotante');
+  });
+
+  it('jic-tabs marca la elegida por selectedItemKeys y avisa al tocar otra', async () => {
+    const f = TestBed.createComponent(AnfitrionBarra);
+    await esperar(f);
+    const pestanas = Array.from(f.nativeElement.querySelectorAll('#pestanas .pestana')) as HTMLButtonElement[];
+    expect(pestanas.map((p) => p.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    pestanas[0].click();
+    await esperar(f);
+    expect(f.componentInstance.pestana()).toBe('a');
+    expect(pestanas[0].getAttribute('aria-selected')).toBe('true');
+  });
+});
+
+const menu = [
+  {
+    path: '/compras',
+    text: 'Compras',
+    icon: 'cart',
+    items: [
+      { path: '/compras/ordenes', text: 'Órdenes de compra' },
+      { path: '/compras/proveedores', text: 'Proveedores' },
+    ],
+  },
+  { path: '/inicio', text: 'Inicio', icon: 'home' },
+];
+
+@Component({
+  imports: [JicDrawerModule, JicTreeViewModule],
+  template: `
+    <jic-drawer id="cajon" [openedStateMode]="modo()" [minSize]="48" [maxSize]="250" [closeOnOutsideClick]="true" [(opened)]="abierto">
+      <div *jicTemplate="let d of 'panel'">
+        <jic-tree-view
+          #arbol
+          [items]="items"
+          keyExpr="path"
+          selectionMode="single"
+          expandEvent="click"
+          [searchEnabled]="true"
+          recordar="prueba"
+          (onItemClick)="tocado.set($event)"
+        />
+      </div>
+      <p class="pagina">Contenido</p>
+    </jic-drawer>
+    <button id="afuera">afuera</button>
+  `,
+})
+class AnfitrionMenu {
+  readonly items = menu;
+  readonly abierto = signal(true);
+  readonly modo = signal<'shrink' | 'overlap'>('shrink');
+  readonly tocado = signal<TreeViewItemEvent | null>(null);
+}
+
+describe('jic-drawer y jic-tree-view', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => document.querySelectorAll('.flotante').forEach((n) => n.remove()));
+
+  const crear = async () => {
+    const f = TestBed.createComponent(AnfitrionMenu);
+    await esperar(f);
+    const arbol = f.debugElement.query((d) => d.componentInstance instanceof JicTreeView).componentInstance as JicTreeView;
+    const filas = () => Array.from(f.nativeElement.querySelectorAll('#cajon .arbol .fila')) as HTMLElement[];
+    return { f, arbol, filas, cajon: f.nativeElement.querySelector('#cajon') as HTMLElement };
+  };
+
+  it('el panel usa maxSize abierto y minSize cerrado, sin medir nada', async () => {
+    const { f, cajon } = await crear();
+    expect(cajon.style.getPropertyValue('--ancho')).toBe('258px'); // 250 + el margen de flotante
+    f.componentInstance.abierto.set(false);
+    await esperar(f);
+    expect(cajon.style.getPropertyValue('--ancho')).toBe('56px');
+    expect(cajon.querySelector('.pagina')).toBeTruthy();
+  });
+
+  it('abre grupos con un clic, recuerda lo abierto y avisa el nodo con su estado', async () => {
+    const { f, arbol, filas } = await crear();
+    expect(filas().map((x) => x.textContent?.trim())).toEqual(['Compras', 'Inicio']);
+    filas()[0].click();
+    await esperar(f);
+    expect(filas().length).toBe(4);
+    expect(JSON.parse(localStorage.getItem('jic-tree-view:prueba')!)).toEqual(['/compras']);
+    arbol.selectItem('/compras/ordenes');
+    await esperar(f);
+    filas()[1].click();
+    expect(f.componentInstance.tocado()?.itemData['path']).toBe('/compras/ordenes');
+    expect(f.componentInstance.tocado()?.node.selected).toBe(true);
+    expect(filas()[0].classList).toContain('contiene');
+    arbol.collapseAll();
+    await esperar(f);
+    expect(filas().length).toBe(2);
+  });
+
+  it('el filtro deja lo que coincide con sus grupos', async () => {
+    const { f, filas } = await crear();
+    const buscar = f.nativeElement.querySelector('.buscar') as HTMLInputElement;
+    buscar.value = 'provee';
+    buscar.dispatchEvent(new Event('input'));
+    await esperar(f);
+    expect(filas().map((x) => x.textContent?.trim())).toEqual(['Compras', 'Proveedores']);
+  });
+
+  it('cerrado en minSize queda en riel: íconos y las opciones del grupo al costado', async () => {
+    const { f, filas } = await crear();
+    f.componentInstance.abierto.set(false);
+    await esperar(f);
+    expect(f.nativeElement.querySelector('.buscar')).toBeNull();
+    filas()[0].click();
+    await esperar(f);
+    const opciones = Array.from(document.querySelectorAll<HTMLElement>('.flotante [role="menuitem"]'));
+    expect(opciones.map((o) => o.textContent?.trim())).toEqual(['Órdenes de compra', 'Proveedores']);
+    opciones[1].click();
+    expect(f.componentInstance.tocado()?.itemData['path']).toBe('/compras/proveedores');
+  });
+
+  it('en overlap se cierra tocando afuera y con Escape', async () => {
+    const { f, cajon } = await crear();
+    f.componentInstance.modo.set('overlap');
+    await esperar(f);
+    (f.nativeElement.querySelector('#afuera') as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await esperar(f);
+    expect(f.componentInstance.abierto()).toBe(false);
+    f.componentInstance.abierto.set(true);
+    await esperar(f);
+    cajon.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await esperar(f);
+    expect(f.componentInstance.abierto()).toBe(false);
+  });
+});

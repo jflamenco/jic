@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import {
   JicButtonModule,
@@ -16,6 +16,12 @@ import {
   JicPopupModule,
   JicTextAreaModule,
   JicTextBoxModule,
+  JicToolbarModule,
+  JicDrawerModule,
+  JicTreeViewModule,
+  JicTabsModule,
+  JicApariencia,
+  JicAparienciaNombre,
   CustomStore,
   DataSource,
   alert,
@@ -43,6 +49,10 @@ import {
     JicDropDownButtonModule,
     JicLoadPanelModule,
     JicPopupModule,
+    JicToolbarModule,
+    JicDrawerModule,
+    JicTreeViewModule,
+    JicTabsModule,
     JsonPipe,
   ],
   templateUrl: './app.html',
@@ -54,6 +64,40 @@ export class App {
   protected readonly popup = signal(false);
   protected readonly cargando = signal(false);
   protected readonly bitacora = signal<string[]>([]);
+  protected readonly apariencia = inject(JicApariencia);
+  protected readonly apariencias: { id: JicAparienciaNombre; text: string }[] = [
+    { id: 'marca', text: 'Marca' },
+    { id: 'flotante', text: 'Flotante' },
+    { id: 'riel', text: 'Riel' },
+  ];
+  protected readonly menuAbierto = signal(true);
+  protected readonly alternarMenu = () => this.menuAbierto.update((v) => !v);
+  protected readonly accionDeMenu = () => notify('Acción del menú', 'info', 1500);
+  protected readonly menu = [
+    { path: '/inicio', text: 'Inicio', icon: 'home' },
+    {
+      path: '/compras',
+      text: 'Compras',
+      icon: 'cart',
+      items: [
+        { path: '/compras/ordenes', text: 'Órdenes de compra', badge: 3 },
+        { path: '/compras/cxp', text: 'Cuentas por pagar' },
+        { path: '/compras/proveedores', text: 'Proveedores' },
+      ],
+    },
+    {
+      path: '/hospital',
+      text: 'Hospital',
+      icon: 'hospital',
+      items: [
+        { path: '/hospital/admisiones', text: 'Admisiones' },
+        { path: '/hospital/expedientes', text: 'Expedientes' },
+        { path: '/hospital/salas', text: 'Ocupación de salas' },
+      ],
+    },
+    { path: '/inventarios', text: 'Inventarios', icon: 'box', items: [{ path: '/inventarios/conteo', text: 'Conteo' }] },
+    { path: '/planilla', text: 'Planilla', icon: 'users', items: [{ path: '/planilla/asistencia', text: 'Asistencia' }] },
+  ];
 
   protected nombre = 'Ana Martínez';
   protected buscar = '';

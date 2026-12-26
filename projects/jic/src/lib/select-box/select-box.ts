@@ -44,7 +44,8 @@ export interface CustomItemCreatingEvent<T> {
   component: any;
   element: HTMLElement;
   text: string;
-  customItem?: T | PromiseLike<T> | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: el ítem nuevo, o una promesa de él.
+  customItem?: any;
 }
 
 interface Fila<T> {

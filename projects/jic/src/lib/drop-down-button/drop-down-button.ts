@@ -24,7 +24,8 @@ import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 export interface DropDownItemClickEvent<T> {
   component: JicDropDownButton<T>;
   element: HTMLElement;
-  itemData: T;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: el ítem llega sin tipo.
+  itemData: any;
   event: Event;
 }
 

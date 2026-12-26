@@ -5,6 +5,9 @@
  */
 :root {
   --jic-acento: var(--accent-color, #26436b);
+  /* El color de la barra y el menú en la apariencia `marca`; por defecto, el acento. */
+  --jic-marca: var(--jic-acento);
+  --jic-sobre-marca: var(--jic-texto-sobre-acento);
   --jic-texto-sobre-acento: var(--hs-text-on-accent, #ffffff);
   --jic-texto: var(--base-text-color, #1e293b);
   --jic-texto-secundario: var(--subtitle-text-color, #5e6b88);

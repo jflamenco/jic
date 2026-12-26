@@ -68,6 +68,12 @@ function leerJic() {
   return porEtiqueta;
 }
 const jic = leerJic();
+// Los widget="dx…" que la barra sabe armar (las claves de WIDGETS en toolbar/widget.ts).
+const WIDGETS = new Set(
+  [...(/WIDGETS[^{]*\{([^}]*)\}/.exec(readFileSync(join(raiz, 'toolbar', 'widget.ts'), 'utf8'))?.[1] ?? '').matchAll(/(\w+):/g)].map(
+    (x) => x[1],
+  ),
+);
 const clasePorDx = new Map([...jic.values()].map((v) => [v.clase.replace(/^Jic/, ''), v.clase]));
 
 // Atributos de Angular o de HTML que van en cualquier etiqueta.
@@ -86,6 +92,8 @@ function revisarPlantilla(html) {
       faltas.push(`<${dx}> no existe todavía en JIC`);
       continue;
     }
+    const widget = /\bwidget="(\w+)"/.exec(m[2])?.[1];
+    if (widget && !WIDGETS.has(widget)) faltas.push(`<${dx}> widget="${widget}" no existe todavía en JIC`);
     const sinValores = m[2].replace(/"[^"]*"|'[^']*'/g, '');
     for (const a of sinValores.matchAll(/(\[\(|\[|\()([\w.\-]+)[\]\)]+/g)) {
       const nombre = a[2].split('.')[0];

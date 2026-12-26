@@ -20,7 +20,8 @@ import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 export interface ListItemEvent<T> {
   component: JicList<T>;
   element: HTMLElement;
-  itemData: T;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: el ítem llega sin tipo.
+  itemData: any;
   itemIndex: number;
   itemElement: HTMLElement;
   event: Event;

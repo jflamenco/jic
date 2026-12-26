@@ -22,6 +22,11 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 | `jic-load-indicator`, `jic-load-panel`, `jic-scroll-view`           | sus `dx-`                                      |
 | `jic-select-box`, `jic-tag-box`, `jic-list`, `jic-drop-down-button` | sus `dx-`                                      |
 | `jic-date-box`, `jic-date-range-box`, `jic-calendar`                | sus `dx-`                                      |
+| `jic-toolbar` + `jici-item` / `jici-toolbar-item`, `jic-tabs`       | `dx-toolbar`, `dx-tabs`                        |
+| `jic-drawer`, `jic-tree-view`                                       | `dx-drawer`, `dx-tree-view`                    |
 | `CustomStore`, `ArrayStore`, `DataSource` desde `'jic'`             | `devextreme/data/*`, `devextreme/common/data`  |
 | `confirm`, `alert`, `custom`, `notify` desde `'jic'`                | `devextreme/ui/dialog`, `devextreme/ui/notify` |
 | `*jicTemplate`                                                      | `*dxTemplate`                                  |
+
+La barra principal (`<jic-toolbar principal>`), el drawer y su menú vienen en tres apariencias, `marca`, `flotante` y
+`riel`: `provideJic({ apariencia })` la elige para toda la app y `JicApariencia.cambiar()` la cambia en vivo.

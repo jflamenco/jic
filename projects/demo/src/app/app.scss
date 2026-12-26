@@ -1,22 +1,25 @@
-.barra-demo {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+.app {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px var(--page-padding);
-  background: var(--card-background);
-  border-bottom: 1px solid var(--border-color);
+  flex-direction: column;
+  block-size: 100dvh;
 }
-.barra-demo strong {
+.marca {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.marca strong {
   font-size: var(--hs-font-size-xl);
 }
-.sub {
-  color: var(--subtitle-text-color);
+.cuerpo {
+  flex: 1 1 auto;
 }
-.espacio {
-  flex: 1;
+.panel-menu {
+  block-size: 100%;
+}
+.sub {
+  color: var(--jic-texto-secundario);
 }
 .rejilla {
   display: grid;
@@ -95,7 +98,7 @@ h3 {
   .acciones {
     margin-left: 0;
   }
-  .barra-demo .sub {
+  .marca .sub {
     display: none;
   }
 }
