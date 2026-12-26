@@ -98,7 +98,28 @@
       <jic-select-box label="Forma de pago" labelMode="outside" [items]="['Contado', 'Crédito', 'Seguro']" [(value)]="forma" />
       <jic-select-box label="Sólo lectura" [items]="cuentas" valueExpr="id" displayExpr="nombre" [value]="4" [readOnly]="true" />
     </div>
-    <p class="nota">paciente = {{ paciente | json }} · cuenta = {{ cuenta | json }} · forma = {{ forma | json }}</p>
+    <jic-tag-box
+      label="Exámenes"
+      [items]="catalogo"
+      valueExpr="id"
+      displayExpr="nombre"
+      [searchEnabled]="true"
+      [showSelectionControls]="true"
+      [(value)]="examenes"
+    />
+    <div class="fila">
+      <jic-drop-down-button
+        text="Acciones"
+        icon="overflow"
+        [items]="acciones"
+        (onItemClick)="anotar('acción ' + $any($event.itemData).text)"
+      />
+      <jic-drop-down-button icon="overflow" stylingMode="text" [showArrowIcon]="false" hint="Más" [items]="acciones" />
+    </div>
+    <jic-list [items]="catalogo" displayExpr="nombre" [height]="140" (onItemClick)="anotar('lista ' + $any($event.itemData).nombre)" />
+    <p class="nota">
+      examenes = {{ examenes | json }} · paciente = {{ paciente | json }} · cuenta = {{ cuenta | json }} · forma = {{ forma | json }}
+    </p>
   </section>
 
   <section class="tarjeta">

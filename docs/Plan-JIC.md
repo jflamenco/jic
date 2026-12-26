@@ -108,5 +108,7 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
 - 2026-12-26: inventario, decisiones y fase 1 completa en la rama `fase-1-controles-basicos`: 8 controles, diálogos,
   55 pruebas verdes, demo y `herramientas/migrar.mjs`. Contra HSCloud master 6e994b2 el script deja listos 42 de 382
   componentes (los que sólo usan controles de la fase 1); el resto espera select-box, date-box y la grilla.
-- Pendiente: GitHub no deja subir a `jflamenco/jic` hasta que la app de Claude tenga acceso a ese repo. Sin probar
-  aún: compilar HSCloud con pantallas migradas (requiere instalar sus dependencias) y verlo en un navegador.
+- 2026-12-26 (tarde): fase 2 en la rama `fase-2-listas-y-fechas`: CustomStore/ArrayStore/DataSource, select-box,
+  tag-box, list, drop-down-button, scroll-view, date-box, calendar y date-range-box. 92 pruebas. El script deja listos
+  128 de 382 componentes; lo que frena al resto es sobre todo la grilla (162), su toolbar y dx-form.
+- Sin probar aún: compilar HSCloud con pantallas migradas (requiere instalar sus dependencias) y verlo en un navegador.

@@ -8,6 +8,9 @@ import {
   JicDateBoxModule,
   JicDateRangeBoxModule,
   JicCalendarModule,
+  JicTagBoxModule,
+  JicListModule,
+  JicDropDownButtonModule,
   JicLoadPanelModule,
   JicNumberBoxModule,
   JicPopupModule,
@@ -35,6 +38,9 @@ import {
     JicDateBoxModule,
     JicDateRangeBoxModule,
     JicCalendarModule,
+    JicTagBoxModule,
+    JicListModule,
+    JicDropDownButtonModule,
     JicLoadPanelModule,
     JicPopupModule,
     JsonPipe,
@@ -96,6 +102,18 @@ export class App {
   protected desde = '2026-12-01';
   protected hasta = '2026-12-26';
   protected dia: Date | null = null;
+  protected examenes: unknown[] | null | undefined = [2];
+  protected readonly catalogo = [
+    { id: 1, nombre: 'Hemograma' },
+    { id: 2, nombre: 'Glucosa' },
+    { id: 3, nombre: 'Creatinina' },
+    { id: 4, nombre: 'Perfil lipídico' },
+  ];
+  protected readonly acciones = [
+    { text: 'Imprimir', icon: 'print' },
+    { text: 'Enviar por correo', icon: 'email' },
+    { text: 'Anular', icon: 'trash', type: 'danger' },
+  ];
   protected readonly botonesCuenta = [
     'clear' as const,
     {

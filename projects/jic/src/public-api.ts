@@ -26,3 +26,6 @@ export * from './lib/scroll-view/scroll-view';
 export * from './lib/calendar/calendar';
 export * from './lib/date-box/date-box';
 export * from './lib/date-range-box/date-range-box';
+export * from './lib/tag-box/tag-box';
+export * from './lib/list/list';
+export * from './lib/drop-down-button/drop-down-button';

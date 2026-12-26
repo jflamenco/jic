@@ -1,0 +1,93 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { JicDropDownButtonModule } from '../drop-down-button/drop-down-button';
+import { JicListModule } from '../list/list';
+import { JicTagBoxModule } from '../tag-box/tag-box';
+
+const examenes = [
+  { id: 1, nombre: 'Hemograma' },
+  { id: 2, nombre: 'Glucosa' },
+  { id: 3, nombre: 'Creatinina' },
+];
+
+@Component({
+  imports: [JicTagBoxModule, JicListModule, JicDropDownButtonModule],
+  template: `
+    <jic-tag-box id="t" [items]="examenes" valueExpr="id" displayExpr="nombre" [showSelectionControls]="true" [(value)]="elegidos" />
+    <jic-list
+      id="l"
+      [items]="examenes"
+      displayExpr="nombre"
+      [allowItemDeleting]="true"
+      (onItemClick)="tocado.set($event.itemData)"
+      (onItemDeleted)="borrados.set(borrados() + 1)"
+    />
+    <jic-drop-down-button
+      id="d"
+      text="Acciones"
+      [items]="acciones"
+      displayExpr="texto"
+      (onItemClick)="accion.set($any($event.itemData).texto)"
+    />
+  `,
+})
+class Anfitrion {
+  readonly examenes = examenes;
+  readonly elegidos = signal<unknown[] | null | undefined>([2]);
+  readonly tocado = signal<unknown>(null);
+  readonly borrados = signal(0);
+  readonly accion = signal('');
+  readonly acciones = [
+    { texto: 'Imprimir', icon: 'print' },
+    { texto: 'Anular', icon: 'trash', type: 'danger' },
+  ];
+}
+
+const items = () => Array.from(document.querySelectorAll<HTMLElement>('.desplegable .item'));
+
+describe('jic-tag-box, jic-list y jic-drop-down-button', () => {
+  afterEach(() => document.querySelectorAll('.desplegable').forEach((n) => n.remove()));
+
+  it('tag-box muestra las etiquetas, agrega desde la lista y quita con su X', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r));
+    await f.whenStable();
+    const etiquetas = () =>
+      Array.from(f.nativeElement.querySelectorAll('#t .etiqueta-valor span')).map((e) => (e as HTMLElement).textContent);
+    expect(etiquetas()).toEqual(['Glucosa']);
+    (f.nativeElement.querySelector('#t .caja') as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await f.whenStable();
+    items()[0].click();
+    await f.whenStable();
+    expect(f.componentInstance.elegidos()).toEqual([2, 1]);
+    (f.nativeElement.querySelector('#t .etiqueta-valor button') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(f.componentInstance.elegidos()).toEqual([1]);
+  });
+
+  it('list avisa el ítem tocado y el borrado', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    const filas = f.nativeElement.querySelectorAll('#l .item') as NodeListOf<HTMLElement>;
+    expect(filas).toHaveLength(3);
+    filas[1].click();
+    (filas[2].querySelector('.borrar') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(f.componentInstance.tocado()).toEqual(examenes[1]);
+    expect(f.componentInstance.borrados()).toBe(1);
+    expect(f.nativeElement.querySelectorAll('#l .item')).toHaveLength(2);
+  });
+
+  it('drop-down-button abre el menú y avisa la acción', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    (f.nativeElement.querySelector('#d button') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(items().map((i) => i.textContent?.trim())).toEqual(['Imprimir', 'Anular']);
+    items()[1].click();
+    await f.whenStable();
+    expect(f.componentInstance.accion()).toBe('Anular');
+    expect(items()).toHaveLength(0);
+  });
+});
