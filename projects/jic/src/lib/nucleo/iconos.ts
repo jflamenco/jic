@@ -35,6 +35,7 @@ const MAPA: Record<string, string> = {
   find: 'search',
   group: 'users-alt',
   image: 'picture',
+  menu: 'menu-burger',
   mergecells: 'object-group',
   minus: 'minus-small',
   money: 'dollar',

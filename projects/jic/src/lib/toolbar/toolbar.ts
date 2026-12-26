@@ -91,8 +91,8 @@ type Lado = 'before' | 'center' | 'after';
         display: none;
       }
 
-      /* La barra principal y sus tres apariencias. */
-      :host(.principal) {
+      /* La barra principal y sus tres apariencias. Las clases llevan el prefijo jic- para que ninguna regla de la app las alcance. */
+      :host(.jic-principal) {
         position: relative;
         z-index: 2;
         padding-inline: 12px;
@@ -100,17 +100,17 @@ type Lado = 'before' | 'center' | 'after';
           background var(--jic-transicion),
           box-shadow var(--jic-transicion);
       }
-      :host(.principal) .fila {
+      :host(.jic-principal) .fila {
         min-block-size: calc(var(--jic-alto) + 24px);
       }
-      :host(.principal.marca) {
+      :host(.jic-principal.jic-marca) {
         ${TOKENS_SOBRE_MARCA}
         background:
           linear-gradient(115deg, color-mix(in srgb, #fff 10%, transparent), transparent 55%),
           var(--jic-marca);
         box-shadow: 0 2px 12px color-mix(in srgb, var(--jic-marca) 40%, transparent);
       }
-      :host(.principal.flotante) {
+      :host(.jic-principal.jic-flotante) {
         margin: 8px 8px 0;
         border: 1px solid color-mix(in srgb, var(--jic-borde) 70%, transparent);
         border-radius: calc(var(--jic-radio) * 3);
@@ -120,11 +120,11 @@ type Lado = 'before' | 'center' | 'after';
           0 8px 28px color-mix(in srgb, #000 9%, transparent),
           0 1px 3px color-mix(in srgb, #000 6%, transparent);
       }
-      :host(.principal.riel) {
+      :host(.jic-principal.jic-riel) {
         background: var(--jic-fondo-pagina);
         border-block-end: 1px solid var(--jic-borde);
       }
-      :host(.principal.riel) .fila {
+      :host(.jic-principal.jic-riel) .fila {
         min-block-size: calc(var(--jic-alto) + 16px);
       }
 
@@ -257,7 +257,7 @@ export class JicToolbar {
   private readonly desbordados = signal<ReadonlySet<ItemDeBarra>>(new Set());
   private readonly anchos = new WeakMap<ItemDeBarra, number>();
 
-  protected readonly clases = computed(() => (this.principal() ? `principal ${this.aparienciaActual()}` : ''));
+  protected readonly clases = computed(() => (this.principal() ? `jic-principal jic-${this.aparienciaActual()}` : ''));
   private readonly visibles = computed(() => this.items().filter((i) => i.visible()));
   protected readonly enMenu = computed(() => this.visibles().filter((i) => i.locateInMenu() === 'always' || this.desbordados().has(i)));
   protected readonly desplegable = new Desplegable(

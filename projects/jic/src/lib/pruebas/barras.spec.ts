@@ -85,15 +85,15 @@ describe('jic-toolbar y jic-tabs', () => {
     const f = TestBed.createComponent(AnfitrionBarra);
     await esperar(f);
     const barra: HTMLElement = f.nativeElement.querySelector('#barra');
-    expect(barra.classList).toContain('principal');
-    expect(barra.classList).toContain('marca');
+    expect(barra.classList).toContain('jic-principal');
+    expect(barra.classList).toContain('jic-marca');
     TestBed.inject(JicApariencia).cambiar('flotante');
     await esperar(f);
-    expect(barra.classList).toContain('flotante');
+    expect(barra.classList).toContain('jic-flotante');
     f.componentInstance.propia.set('riel');
     await esperar(f);
-    expect(barra.classList).toContain('riel');
-    expect(barra.classList).not.toContain('flotante');
+    expect(barra.classList).toContain('jic-riel');
+    expect(barra.classList).not.toContain('jic-flotante');
   });
 
   it('jic-tabs marca la elegida por selectedItemKeys y avisa al tocar otra', async () => {

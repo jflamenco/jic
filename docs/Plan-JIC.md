@@ -161,4 +161,9 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   gráficos (4), un solo uso (8: árbol de cuentas, tablero ordenable, autocompletar, caja, pasos, editor de texto
   enriquecido ×2, planificador), arranque de la app (5), `dxo-search` suelto dentro de una grilla (1, no hace nada
   en DevExtreme: se borra la línea) y `panel-lateral` (1, usa `TreeList.getInstance`).
+- 2026-12-26 (noche): pedido de Julio sobre la apariencia «marca»: el menú lateral no llegaba abajo, quedaba separado
+  de la barra, el contenido no se desplazaba y la barra amontonaba todo a la izquierda. La causa era una regla `.marca`
+  de la demo que alcanzaba al host de la barra y del menú, porque las apariencias se marcaban con clases sin prefijo.
+  Ahora son `jic-principal`, `jic-marca`, `jic-flotante` y `jic-riel`, así ninguna regla de la app las toca. El ícono
+  `menu` de DevExtreme pasa a `menu-burger` (antes no se veía).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
