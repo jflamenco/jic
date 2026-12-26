@@ -23,3 +23,6 @@ export * from './lib/datos/data-source';
 export * from './lib/datos/fuente-de-lista';
 export * from './lib/select-box/select-box';
 export * from './lib/scroll-view/scroll-view';
+export * from './lib/calendar/calendar';
+export * from './lib/date-box/date-box';
+export * from './lib/date-range-box/date-range-box';

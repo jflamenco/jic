@@ -79,6 +79,14 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
    desplazamiento virtual, totales, toolbar, exportar a Excel/PDF (reemplaza `devextreme/excel_exporter` y
    `pdf_exporter` en `core/utils/exportar-grilla.ts`), y la API (`refresh`, `searchByText`, `showColumnChooser`,
    `columnOption`, `getVisibleColumns`, `getVisibleRows`).
+   **Lo problemático de DevExtreme, resuelto** (usuario, 2026-12-26: la columna de comandos y la primera columna se
+   ensanchan con el árbol de agrupado y se pierde espacio). En JIC:
+   - El agrupado no agrega columnas de sangría: la fila de grupo ocupa todo el ancho y sangra sólo su propio texto
+     (16 px por nivel); las filas de datos no se corren. Un riel fino de color a la izquierda marca el nivel.
+   - La columna de comandos mide exactamente sus íconos (32 px cada uno, 24 en compacto), queda fija a la izquierda
+     al desplazar en horizontal, y desde el tercer comando los demás van a un ⋮ de la fila (modo auto). `width="auto"`
+     y anchos fijos viejos en esa columna se ignoran: el ancho lo da el contenido.
+   - La fila de grupo trae el conteo y sus totales alineados bajo su columna, en la misma línea.
 4. **Edición y formularios** — edición cell/row/popup/batch, agrupación, `remoteOperations`, dx-form, validator y
    validation-group.
 5. **Lo demás** — scroll-view, toolbar con menú ⋮ automático, tabs, tab-panel, radio-group, switch, button-group,

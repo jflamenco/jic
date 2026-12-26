@@ -83,8 +83,7 @@
         [(value)]="paciente"
       >
         <div *jicTemplate="let p of 'item'" class="dos-lineas">
-          <span>{{ p.nombre }}</span
-          ><small>{{ p.dni }}</small>
+          <span>{{ p.nombre }}</span><small>{{ p.dni }}</small>
         </div>
       </jic-select-box>
       <jic-select-box
@@ -100,6 +99,37 @@
       <jic-select-box label="Sólo lectura" [items]="cuentas" valueExpr="id" displayExpr="nombre" [value]="4" [readOnly]="true" />
     </div>
     <p class="nota">paciente = {{ paciente | json }} · cuenta = {{ cuenta | json }} · forma = {{ forma | json }}</p>
+  </section>
+
+  <section class="tarjeta">
+    <h3>Fechas</h3>
+    <div class="campos">
+      <jic-date-box
+        label="Fecha de ingreso"
+        displayFormat="dd/MM/yyyy"
+        dateSerializationFormat="yyyy-MM-dd"
+        [showClearButton]="true"
+        [(value)]="fecha"
+      />
+      <jic-date-box label="Cita" type="datetime" [(value)]="cita" />
+      <jic-date-box label="Hora" type="time" dateSerializationFormat="HH:mm:ss" [interval]="15" [(value)]="hora" />
+      <jic-date-box
+        label="Mes de cierre"
+        displayFormat="MMMM yyyy"
+        [calendarOptions]="{ maxZoomLevel: 'year', minZoomLevel: 'century' }"
+        labelMode="outside"
+      />
+    </div>
+    <jic-date-range-box
+      [startDate]="desde"
+      [endDate]="hasta"
+      dateSerializationFormat="yyyy-MM-dd"
+      applyValueMode="useButtons"
+      [width]="320"
+      (onValueChanged)="anotar('rango ' + $any($event).value)"
+    />
+    <p class="nota">fecha = {{ fecha | json }} · hora = {{ hora | json }}</p>
+    <jic-calendar [(value)]="dia" [showTodayButton]="true" />
   </section>
 
   <section class="tarjeta">

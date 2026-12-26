@@ -6,8 +6,8 @@ export type EditorStylingMode = 'outlined' | 'filled' | 'underlined';
 
 /** La forma de los eventos de DevExtreme que HSCloud lee: `e.value`, `e.previousValue`, `e.component`, `e.event`. */
 export interface ValueChangedEvent<T> {
-  value: T | null;
-  previousValue: T | null;
+  value: T | null | undefined;
+  previousValue: T | null | undefined;
   component: unknown;
   element: HTMLElement;
   event?: Event;
@@ -34,7 +34,7 @@ export interface EditorEvent {
   },
 })
 export abstract class JicEditor<T> {
-  readonly value = model<T | null>(null);
+  readonly value = model<T | null | undefined>(null);
   readonly label = input<string>('');
   readonly labelMode = input<LabelMode>('static');
   readonly placeholder = input<string>('');
@@ -78,7 +78,7 @@ export abstract class JicEditor<T> {
   readonly errorPropio = signal<string | null>(null);
 
   private readonly idAuto = idUnico('jic-campo');
-  private ultimoEmitido: T | null = null;
+  private ultimoEmitido: T | null | undefined = null;
   private eventoPendiente: Event | undefined;
   private iniciado = false;
 
@@ -107,7 +107,7 @@ export abstract class JicEditor<T> {
   }
 
   /** Cambio que hizo el usuario: guarda el evento para que `onValueChanged` lo lleve en `e.event`. */
-  protected fijarValor(nuevo: T | null, event?: Event): void {
+  protected fijarValor(nuevo: T | null | undefined, event?: Event): void {
     if (this.iguales(nuevo, this.value())) return;
     this.eventoPendiente = event;
     this.value.set(nuevo);
@@ -118,11 +118,11 @@ export abstract class JicEditor<T> {
     return '';
   }
 
-  protected estaVacio(v: T | null): boolean {
+  protected estaVacio(v: T | null | undefined): boolean {
     return v == null || (v as unknown) === '';
   }
 
-  protected iguales(a: T | null, b: T | null): boolean {
+  protected iguales(a: T | null | undefined, b: T | null | undefined): boolean {
     return a === b;
   }
 
@@ -149,6 +149,20 @@ export abstract class JicEditor<T> {
 
   reset(): void {
     this.fijarValor(null);
+  }
+
+  /**
+   * `instance.option('value', x)` de DevExtreme: lee cualquier opción y escribe las que son modelo (value, opened…).
+   * Las demás son entradas de Angular y se cambian desde la plantilla.
+   */
+  option(nombre: string, valor?: unknown): unknown {
+    const s = (this as unknown as Record<string, unknown>)[nombre] as { (): unknown; set?: (v: unknown) => void } | undefined;
+    if (typeof s !== 'function') return undefined;
+    if (arguments.length < 2) return s();
+    if (!s.set) throw new Error(`jic: la opción «${nombre}» se cambia desde la plantilla, no con option()`);
+    if (nombre === 'value') this.fijarValor(valor as T);
+    else s.set(valor);
+    return undefined;
   }
 
   /** Lo que DevExtreme llama `element()`. */

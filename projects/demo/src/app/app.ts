@@ -5,6 +5,9 @@ import {
   JicCheckBoxModule,
   JicLoadIndicatorModule,
   JicSelectBoxModule,
+  JicDateBoxModule,
+  JicDateRangeBoxModule,
+  JicCalendarModule,
   JicLoadPanelModule,
   JicNumberBoxModule,
   JicPopupModule,
@@ -29,6 +32,9 @@ import {
     JicTextAreaModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
+    JicDateBoxModule,
+    JicDateRangeBoxModule,
+    JicCalendarModule,
     JicLoadPanelModule,
     JicPopupModule,
     JsonPipe,
@@ -84,6 +90,12 @@ export class App {
   protected readonly textoCuenta = (c: { codigo: string; nombre: string } | null) => (c ? `${c.codigo} · ${c.nombre}` : '');
   protected cuenta: number | null = 2;
   protected forma: string | null = 'Contado';
+  protected fecha: string | null = '2026-12-26';
+  protected cita: Date | null = new Date(2026, 11, 28, 9, 30);
+  protected hora: string | null = '14:15:00';
+  protected desde = '2026-12-01';
+  protected hasta = '2026-12-26';
+  protected dia: Date | null = null;
   protected readonly botonesCuenta = [
     'clear' as const,
     {
