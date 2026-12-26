@@ -33,7 +33,8 @@ export const ESTILOS_CAMPO = `
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
   color: var(--jic-etiqueta); transform: translateY(-50%); transform-origin: left center;
   transition: transform var(--jic-transicion), color var(--jic-transicion), inset-block-start var(--jic-transicion);
-  background: linear-gradient(to bottom, transparent 50%, var(--fondo-caja) 50%);
+  /* El fondo empieza 3 px sobre el centro para tapar el borde y el anillo de foco, que pasan justo por ahí. */
+  background: linear-gradient(to bottom, transparent calc(50% - 3px), var(--fondo-caja) calc(50% - 3px));
 }
 .etiqueta.arriba { inset-block-start: 0; transform: translateY(-50%) scale(.82); }
 .caja.foco .etiqueta.arriba { color: var(--jic-acento); }
