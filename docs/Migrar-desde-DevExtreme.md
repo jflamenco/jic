@@ -51,6 +51,15 @@ color de la apariencia `marca` (por defecto, el acento).
   - Opcional: `recordar="menu"` guarda los grupos abiertos; `[searchEnabled]="true"` pone el filtro arriba.
   - `dx-tabs` → `jic-tabs`, igual.
 
+## La grilla
+
+- `core/utils/exportar-grilla.ts`, a mano, mientras convivan las dos grillas: aceptar `dxDataGrid | JicDataGrid` y, si es
+  `instanceof JicDataGrid`, usar `exportDataGridExcel` / `exportDataGridPdf` de `'jic'` con las mismas opciones
+  (`worksheet`, `autoFilterEnabled`; `jsPDFDocument`, `columnWidths`, `margin`, `topLeft`, `customizeCell`). Lo mismo el
+  tipo del parámetro en `impresion-de-listados.service.ts`. Así se probó la compilación.
+- `main.ts`: el `onExporting` por defecto pasa a `provideJic({ exportarGrilla: exportarAExcel })` en `app.config.ts`.
+- Las grillas con `dxo-editing`, `dxo-filter-row` o `dxo-master-detail` esperan la fase 4: el script no las toca.
+
 ## Diferencias a propósito
 
 - `jic-number-box` alinea a la derecha y con cifras tabulares (regla de distribución de HSCloud).
@@ -59,3 +68,5 @@ color de la apariencia `marca` (por defecto, el acento).
 - `jic-check-box` y los editores en `readOnly` muestran el borde punteado para que se note que no se edita.
 - `jic-toolbar` acepta `locateInMenu="auto"` de verdad: lo que no cabe pasa al ⋮ empezando por el último, y el título
   del centro se acorta antes. Las flechas recorren la barra.
+- `jic-data-grid` agrupa sin columnas de sangría: la fila de grupo cruza el ancho y lleva el conteo y los totales del
+  grupo bajo su columna. La columna de comandos va primera, fija, mide sus botones y desde el tercero los manda a un ⋮.

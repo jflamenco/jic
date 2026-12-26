@@ -23,6 +23,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { JicButton } from '../button/button';
 import { leerCampo } from '../datos/consulta';
 import { DataSource, aDataSource } from '../datos/data-source';
+import { JIC_CONFIG } from '../nucleo/apariencia';
 import { Desplegable, ESTILOS_DESPLEGABLE } from '../nucleo/desplegable';
 import { JicIcono } from '../nucleo/icono';
 import { ItemDeBarra, JicItem } from '../nucleo/item';
@@ -257,6 +258,7 @@ export class JicDataGrid {
   private readonly altoFila = signal(36);
   private readonly mapasLookup = signal<ReadonlyMap<string, ReadonlyMap<any, string>>>(new Map());
   private fuente: DataSource | null = null;
+  private readonly config = inject(JIC_CONFIG);
 
   // ---------- Columnas ----------
   private readonly columnasBase = computed<Columna[]>(() => {
@@ -797,6 +799,7 @@ export class JicDataGrid {
       cancel: false,
     };
     this.onExporting.emit(e);
+    if (!e.cancel) void this.config.exportarGrilla?.(e);
   }
 
   // ---------- Plantilla ----------

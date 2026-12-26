@@ -208,3 +208,30 @@ describe('jic-data-grid', () => {
     expect(g.getVisibleRows()[0].values.at(-1)).toBe(false);
   });
 });
+
+describe('exportar la grilla', () => {
+  it('escribe en la hoja encabezado, grupos con su total, números y fechas de verdad y el pie', async () => {
+    const { exportDataGridExcel } = await import('../data-grid/exportar');
+    const f = TestBed.createComponent(Anfitrion);
+    f.componentInstance.agrupar.set(true);
+    await esperar(f);
+    const celdas = new Map<string, { value?: unknown; numFmt?: string; font?: unknown }>();
+    const uniones: number[][] = [];
+    const hoja = {
+      getRow: (r: number) => ({ getCell: (c: number) => celdas.get(`${r},${c}`) ?? celdas.set(`${r},${c}`, {}).get(`${r},${c}`)! }),
+      getColumn: () => ({ width: 0 }),
+      mergeCells: (...a: number[]) => uniones.push(a),
+      autoFilter: undefined as unknown,
+      views: undefined as unknown,
+    };
+    const r = await exportDataGridExcel({ component: f.componentInstance.grilla(), worksheet: hoja, autoFilterEnabled: true });
+    const fila = (n: number) => [1, 2, 3].map((c) => celdas.get(`${n},${c}`)?.value);
+    expect(fila(1)).toEqual(['Fecha', 'Monto', 'Pagada']);
+    expect(fila(2)).toEqual(['Proveedor: Ámbar Médica (1) 1 facturas', '3,200.00', null]);
+    expect(celdas.get('3,1')?.value).toBeInstanceOf(Date);
+    expect(celdas.get('3,2')).toMatchObject({ value: 3200, numFmt: '#,##0.00' });
+    expect(celdas.get('3,3')?.value).toBe('Sí');
+    expect(fila(r.to.row)).toEqual([null, 'Total: 5,050.49', null]);
+    expect(hoja.autoFilter).toEqual({ from: { row: 1, column: 1 }, to: { row: 1, column: 3 } });
+  });
+});

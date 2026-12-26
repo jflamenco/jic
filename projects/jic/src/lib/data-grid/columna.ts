@@ -9,7 +9,7 @@ export type TipoDeDato = 'string' | 'number' | 'date' | 'datetime' | 'boolean' |
 export type Formato = string | { type?: string; precision?: number; formatter?: (v: any) => string } | ((v: any) => string);
 
 /** `<jico-lookup>` dentro de una columna: muestra el texto de otra lista en vez del valor. */
-@Directive({ selector: 'jico-lookup, jico-column-lookup' })
+@Directive({ selector: 'jico-lookup, jico-column-lookup, jico-data-grid-column-lookup' })
 export class JicLookup {
   readonly dataSource = input<any>();
   readonly valueExpr = input<string | undefined>();
@@ -18,7 +18,7 @@ export class JicLookup {
 }
 
 /** `<jici-button>` en una columna `type="buttons"`. */
-@Directive({ selector: 'jici-button, jici-column-button' })
+@Directive({ selector: 'jici-button, jici-column-button, jici-data-grid-button' })
 export class JicColumnButton {
   readonly name = input<string | undefined>();
   readonly icon = input<string | undefined>();
@@ -37,7 +37,7 @@ export class JicColumnButton {
  * `<jici-column>`: los mismos atributos que `dxi-column`. La grilla lee estos inputs; nada se calcula aquí.
  * `allowEditing`, `validationRules`, `editorOptions`… se aceptan para que la pantalla compile y se usarán con la edición.
  */
-@Directive({ selector: 'jici-column' })
+@Directive({ selector: 'jici-column, jici-data-grid-column' })
 export class JicColumn {
   readonly dataField = input<string | undefined>();
   readonly name = input<string | undefined>();

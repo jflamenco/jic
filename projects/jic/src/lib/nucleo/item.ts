@@ -25,7 +25,7 @@ export interface ItemDeBarra {
  * aquí: lo pinta la barra donde toque, en la fila o en el menú ⋮. Sin contenido, la barra arma `widget` con `options`.
  */
 @Component({
-  selector: 'jici-item, jici-toolbar-item',
+  selector: 'jici-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #contenido><ng-content /></ng-template>`,
 })
