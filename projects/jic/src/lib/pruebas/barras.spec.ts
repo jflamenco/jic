@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JicApariencia, provideJic } from '../nucleo/apariencia';
 import { JicDrawerModule } from '../drawer/drawer';
+import { JicSelectBoxModule } from '../select-box/select-box';
 import { JicTabsModule } from '../tabs/tabs';
 import { JicToolbarModule } from '../toolbar/toolbar';
 import { JicTreeView, JicTreeViewModule, TreeViewItemEvent } from '../tree-view/tree-view';
@@ -221,5 +222,62 @@ describe('jic-drawer y jic-tree-view', () => {
     cajon.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await esperar(f);
     expect(f.componentInstance.abierto()).toBe(false);
+  });
+});
+
+@Component({
+  imports: [JicToolbarModule, JicDrawerModule, JicTreeViewModule, JicSelectBoxModule],
+  template: `
+    <jic-toolbar principal
+      ><jici-item location="before"><b>App</b></jici-item></jic-toolbar
+    >
+    <jic-drawer [minSize]="48" [(opened)]="abierto">
+      <div *jicTemplate="let d of 'panel'"><jic-tree-view [items]="menu" keyExpr="path" /></div>
+      <jic-select-box
+        id="combo"
+        label="Paciente"
+        [items]="pacientes"
+        displayExpr="nombre"
+        valueExpr="id"
+        [searchEnabled]="true"
+        [(value)]="elegido"
+      />
+    </jic-drawer>
+  `,
+})
+class AnfitrionPantalla {
+  readonly menu = menu;
+  readonly abierto = signal(true);
+  readonly elegido = signal<unknown>(null);
+  readonly pacientes = [
+    { id: 1, nombre: 'Ana Martínez' },
+    { id: 2, nombre: 'Luis Pérez' },
+    { id: 3, nombre: 'Marta Ruiz' },
+  ];
+}
+
+describe('un combo dentro de la app (barra principal + drawer + menú)', () => {
+  afterEach(() => document.querySelectorAll('.desplegable').forEach((n) => n.remove()));
+
+  it('muestra su flecha, abre la lista, filtra al escribir y elige', async () => {
+    const f = TestBed.createComponent(AnfitrionPantalla);
+    await esperar(f);
+    const combo: HTMLElement = f.nativeElement.querySelector('#combo');
+    const flecha = combo.querySelector<HTMLElement>('.flecha');
+    expect(flecha).toBeTruthy();
+    flecha!.click();
+    await esperar(f);
+    expect(document.querySelectorAll('.desplegable .item').length).toBe(3);
+    const campo = combo.querySelector('input') as HTMLInputElement;
+    campo.value = 'mar';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    await esperar(f);
+    await new Promise((r) => setTimeout(r, 700));
+    await esperar(f);
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.desplegable .item'));
+    expect(items.map((i) => i.textContent?.trim())).toEqual(['Ana Martínez', 'Marta Ruiz']);
+    items[1].click();
+    await esperar(f);
+    expect(f.componentInstance.elegido()).toBe(3);
   });
 });
