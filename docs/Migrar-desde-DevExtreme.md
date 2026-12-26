@@ -80,6 +80,17 @@ color de la apariencia `marca` (por defecto, el acento).
 abajo, como en DevExtreme (`jico-argument-axis [inverted]` lo da vuelta). Sin `<jico-legend>`, la leyenda aparece
 sólo con dos series o más. Los colores de serie salen de `--jic-serie-1…8` salvo que la serie traiga `color`.
 
+## Planificador
+
+`jic-scheduler` trae lo que usa el planificador de HSCloud: vistas `day`, `week`, `workWeek`, `month` y `agenda`,
+`startDayHour`/`endDayHour`, `cellDuration`, `appointmentTemplate`, recursos con color, `disabledExpr`, `currentView` y
+`currentDate`, y los métodos `showAppointmentPopup`, `showAppointmentTooltip`, `deleteAppointment`, `getStartViewDate`,
+`getEndViewDate` y `repaint`. El formulario de cita es un `jic-form`: `e.form.option('items', [...])` en
+`onAppointmentFormOpening` lo arma igual que en DevExtreme, y `e.cancel` lo evita. Agregar, cambiar y borrar pasan por
+`onAppointment…ing` (cancelables) y `…ed`. Arrastrar mueve la cita a otra celda o a otro día; no se cambia la duración
+arrastrando el borde. El botón «+N más» del mes lleva la clase `dx-scheduler-appointment-collector`, como en DevExtreme.
+Los estilos de una pantalla sobre clases internas de DevExtreme (`.dx-scheduler-work-space`…) no aplican.
+
 ## Diferencias a propósito
 
 - `jic-number-box` alinea a la derecha y con cifras tabulares (regla de distribución de HSCloud).

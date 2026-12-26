@@ -519,6 +519,26 @@
         </jic-html-editor>
       </section>
 
+      <section class="tarjeta ancha">
+        <h3>Planificador de citas</h3>
+        <jic-scheduler
+          [height]="560"
+          [dataSource]="citasDemo"
+          [(currentView)]="vistaPlanificador"
+          [startDayHour]="7"
+          [endDayHour]="19"
+          allDayPanelMode="hidden"
+          disabledExpr="disabled"
+        >
+          <jici-scheduler-resource fieldExpr="calendarId" label="Tipo" [dataSource]="tiposDeCita" />
+          <jici-scheduler-view type="day" />
+          <jici-scheduler-view type="workWeek" />
+          <jici-scheduler-view type="month" />
+          <jici-scheduler-view type="agenda" />
+        </jic-scheduler>
+        <p class="nota">Doble clic en una celda crea una cita; arrastra una para moverla. La preadmisión no se edita.</p>
+      </section>
+
       <section class="tarjeta">
         <h3>Árbol de cuentas</h3>
         <jic-tree-list

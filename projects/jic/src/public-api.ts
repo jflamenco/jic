@@ -73,3 +73,5 @@ export * from './lib/box/box';
 export * from './lib/stepper/stepper';
 export * from './lib/sortable/sortable';
 export * from './lib/html-editor/html-editor';
+export * from './lib/scheduler/scheduler';
+export * from './lib/speed-dial-action/speed-dial-action';

@@ -141,6 +141,7 @@ const POR_DEFECTO = new Map([
         ['devextreme/data/custom_store', 'CustomStore'],
         ['devextreme/data/data_source', 'DataSource'],
         ['devextreme/data/array_store', 'ArrayStore'],
+        ['devextreme/data/query', 'Query'],
       ]
     : []),
 ]);
@@ -170,7 +171,7 @@ const nombresDe = (que) =>
           return [dx, local];
         })
     : [['default', que.trim()]];
-const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store)|common\/data)$/;
+const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store|query)|common\/data)$/;
 const NOMBRES_DATOS = new Set([
   'CustomStore',
   'DataSource',
@@ -179,6 +180,7 @@ const NOMBRES_DATOS = new Set([
   'CustomStoreOptions',
   'DataSourceOptions',
   'ArrayStoreOptions',
+  'Query',
 ]);
 
 /** Un `DxXModule` que JIC no tiene y cuya etiqueta la pantalla no usa: el import sobra y se quita al migrar. */

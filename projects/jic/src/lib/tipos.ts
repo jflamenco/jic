@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-namespace, @typescript-eslint/no-explicit-any -- los mismos espacios de nombres
    de devextreme-angular (`DxDataGridTypes.RowClickEvent`…), para que una pantalla migre cambiando sólo el import. */
 import type { ButtonClickEvent } from './button/button';
+import type * as S from './scheduler/scheduler';
 import type {
   DataGridCellClickEvent,
   DataGridCellPreparedEvent,
@@ -61,4 +62,19 @@ export namespace JicDropDownButtonTypes {
 
 export namespace JicCalendarTypes {
   export type ValueChangedEvent = CambioDeValor<any>;
+}
+
+export namespace JicSchedulerTypes {
+  export type ViewType = S.SchedulerViewType;
+  export type OptionChangedEvent = S.SchedulerOptionChangedEvent;
+  export type AppointmentClickEvent = S.SchedulerAppointmentClickEvent;
+  export type AppointmentTooltipShowingEvent = S.SchedulerTooltipShowingEvent;
+  export type CellClickEvent = S.SchedulerCellClickEvent;
+  export type AppointmentFormOpeningEvent = S.SchedulerFormOpeningEvent;
+  export type AppointmentAddingEvent = S.SchedulerCancelableEvent;
+  export type AppointmentAddedEvent = S.SchedulerAppointmentEvent;
+  export type AppointmentUpdatingEvent = S.SchedulerUpdatingEvent;
+  export type AppointmentUpdatedEvent = S.SchedulerAppointmentEvent;
+  export type AppointmentDeletingEvent = S.SchedulerCancelableEvent;
+  export type AppointmentDeletedEvent = S.SchedulerAppointmentEvent;
 }

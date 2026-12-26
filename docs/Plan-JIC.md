@@ -206,4 +206,14 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   `codeView` (extra de JIC: editar el HTML). 178 pruebas. La copia de HSCloud sigue compilando con 376 componentes.
 - 2026-12-26 (noche): rama `fase-10-lateral`: apariencia `lateral` (también en riel) y las cuatro paletas, en claro y
   oscuro con contraste AA del texto sobre el acento. 180 pruebas. La copia de HSCloud sigue compilando con 376.
+- 2026-12-26 (noche): en `fase-10-lateral`, dos arreglos que pidió Julio: las listas desplegables se pintaban dentro
+  del control y no en `<body>` (la barra flotante las dejaba debajo de la grilla), y la fila de filtro dejaba un hueco
+  en compacto (ahora el `thead` entero va fijo y el filtro mide lo que una fila).
+- 2026-12-26 (noche): fase 11 en la rama `fase-11-planificador`: `jic-scheduler` (vistas día, semana, semana laboral,
+  mes y agenda; recursos con color; plantilla de cita; formulario con `option('items')`; agregar, cambiar y borrar
+  cancelables; arrastrar para mover) y `jic-speed-dial-action`. `jic-form` acepta `option('items', […])` y `'jic'`
+  exporta `Query` (lo que usa HSCloud: `filter` y `toArray`). 189 pruebas. La copia de HSCloud compila con 377
+  componentes migrados; sólo falta el arranque de la app (5), que se migra a mano.
+- Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
+  evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

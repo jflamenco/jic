@@ -139,3 +139,16 @@ export function consultar<T>(items: readonly T[], o: LoadOptions<T> = {}): { dat
   if (o.skip || o.take != null) r = r.slice(o.skip ?? 0, o.take != null ? (o.skip ?? 0) + o.take : undefined);
   return { data: r, totalCount };
 }
+
+/** `Query(arreglo)` de `devextreme/data/query`, lo que usa HSCloud: `filter(…)` encadenable y `toArray()`. */
+export interface Consulta<T> {
+  filter(filtro: FilterExpr | ((item: T) => boolean)): Consulta<T>;
+  toArray(): T[];
+}
+
+export function Query<T>(items: readonly T[]): Consulta<T> {
+  return {
+    filter: (f) => Query(items.filter(typeof f === 'function' ? f : (i) => cumple(i, f))),
+    toArray: () => [...items],
+  };
+}
