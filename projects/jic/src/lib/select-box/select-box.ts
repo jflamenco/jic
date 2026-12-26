@@ -57,7 +57,7 @@ interface Fila<T> {
 }
 
 @Component({
-  selector: 'jic-select-box',
+  selector: 'jic-select-box, jic-lookup',
   providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicSelectBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, JicIcono, JicButton],
@@ -118,7 +118,7 @@ interface Fila<T> {
             [attr.aria-invalid]="invalido() || null"
             [value]="textoVisible()"
             [placeholder]="placeholderVisible()"
-            [readOnly]="readOnly() || !searchEnabled()"
+            [readOnly]="readOnly() || !buscable()"
             [disabled]="disabled()"
             (input)="escribir($event)"
             (keydown)="teclado($event)"
@@ -236,7 +236,9 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   readonly dataSource = input<unknown>();
   readonly valueExpr = input<Expr<T>>();
   readonly displayExpr = input<Expr<T>>();
-  readonly searchEnabled = input(false, { transform: booleanAttribute });
+  /** Sin valor: no en el combo, sí en `jic-lookup` (como `dx-lookup`). */
+  readonly searchEnabled = input(undefined, { transform: (v: unknown) => (v === undefined ? undefined : booleanAttribute(v)) });
+  protected readonly buscable = computed(() => this.searchEnabled() ?? this.elemento.localName === 'jic-lookup');
   readonly searchExpr = input<Expr<T> | Expr<T>[]>();
   readonly searchMode = input<'contains' | 'startswith'>('contains');
   readonly minSearchLength = input(0);
@@ -353,7 +355,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
     this.desplegable.abrir();
     const indice = this.opciones().findIndex((f) => this.esElegido(f.item));
     this.resaltado.set(indice);
-    if (!this.fuente.cargada() || (this.searchEnabled() && !this.showDataBeforeSearch() && !this.texto())) {
+    if (!this.fuente.cargada() || (this.buscable() && !this.showDataBeforeSearch() && !this.texto())) {
       if (this.showDataBeforeSearch() || this.texto()) this.fuente.buscar(this.texto() ?? '', true);
     }
     this.onOpened.emit({ component: this, element: this.elemento });
@@ -381,9 +383,9 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
 
   protected tocarCampo(event: PointerEvent): void {
     if (!this.openOnFieldClick() || (event.target as HTMLElement).closest('button')) return;
-    if (!this.searchEnabled()) event.preventDefault();
+    if (!this.buscable()) event.preventDefault();
     this.focus();
-    if (this.desplegable.abierto() && !this.searchEnabled()) this.close();
+    if (this.desplegable.abierto() && !this.buscable()) this.close();
     else this.open();
   }
 
@@ -490,7 +492,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
     }
     if (t === '' && this.showClearButton()) this.elegir(null);
     this.texto.set(null);
-    if (this.searchEnabled()) this.searchValueActivo = true;
+    if (this.buscable()) this.searchValueActivo = true;
   }
 
   private mostrarResaltado(): void {
@@ -523,3 +525,5 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
 }
 
 export const JicSelectBoxModule = [JicSelectBox, JicTemplate] as const;
+/** `dx-lookup` es el mismo combo con búsqueda: en JIC, `jic-lookup` es `jic-select-box` con `searchEnabled` por defecto. */
+export const JicLookupModule = [JicSelectBox, JicTemplate] as const;

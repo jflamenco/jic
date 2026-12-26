@@ -89,6 +89,12 @@ export class JicGridEditing {
   readonly form = contentChild(JicGridEditForm);
 }
 
+/** `<dxo-column-fixing>`: con `enabled`, el menú del encabezado ofrece fijar y soltar columnas. */
+@Directive({ selector: 'jico-column-fixing, jico-data-grid-column-fixing' })
+export class JicGridColumnFixing {
+  readonly enabled = input(false);
+}
+
 /** `<dxo-filter-row>`: una fila bajo el encabezado con un editor por columna y su operación (contiene, =, <…). */
 @Directive({ selector: 'jico-filter-row, jico-data-grid-filter-row' })
 export class JicGridFilterRow {

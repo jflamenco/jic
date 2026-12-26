@@ -142,4 +142,12 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   de la etiqueta, editores del formulario a todo el ancho y el interruptor con la etiqueta al lado. 148 pruebas. La
   copia de HSCloud compila con 297 componentes migrados; los 85 que faltan esperan controles de la fase 5
   (button-group, radio-group, file-uploader, lookup, tooltip, tab-panel, accordion, chart) o tipos de DevExtreme.
+- 2026-12-26 (noche): fase 5 en la rama `fase-5-resto`: `jic-radio-group`, `jic-button-group`, `jic-file-uploader`,
+  `jic-tooltip`, `jic-popover`, `jic-context-menu` (también en la grilla: ordenar, agrupar y fijar desde el encabezado,
+  `onContextMenuPreparing` para las filas), `jic-lookup` (el combo con búsqueda por defecto), `jic-tab-panel` (cada
+  pestaña se pinta al abrirla y se conserva) y `jic-accordion`. Pedidos de Julio: fila de filtro sin bordes y en la demo
+  las opciones de bordes, líneas y filas alternas de la grilla. Las barras de popup pintan cualquier control, no sólo
+  botones, y `itemType="separator"` pinta una línea. 158 pruebas. La copia de HSCloud compila con 331 componentes
+  migrados; los 51 que faltan esperan `dx-chart` (4), `dxo-master-detail` (2), `dxi-column` con `lookup` anidado o
+  tipos y módulos de `devextreme/*` (exportadores, localización, chat, tree-list, sortable, drawer).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

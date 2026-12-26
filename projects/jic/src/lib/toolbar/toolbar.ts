@@ -56,6 +56,12 @@ type Lado = 'before' | 'center' | 'after';
         min-block-size: calc(var(--jic-alto) + 4px);
         overflow: hidden;
       }
+      .separador {
+        align-self: stretch;
+        inline-size: 1px;
+        margin-block: 6px;
+        background: var(--jic-borde);
+      }
       .lado {
         display: flex;
         align-items: center;
@@ -174,7 +180,9 @@ type Lado = 'before' | 'center' | 'after';
     </div>
 
     <ng-template #pintar let-item>
-      @if (item.plantilla(); as p) {
+      @if (item.itemType?.() === 'separator') {
+        <span class="separador" role="separator"></span>
+      } @else if (item.plantilla(); as p) {
         <ng-container *ngTemplateOutlet="p.plantilla; context: { $implicit: item.options() ?? {} }" />
       } @else if (plantillaDe(item.template()); as t) {
         <ng-container *ngTemplateOutlet="t; context: { $implicit: item.options() ?? {} }" />

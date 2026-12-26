@@ -20,6 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { JicWidget } from '../toolbar/widget';
 import { JicButton, ButtonStylingMode, ButtonType } from '../button/button';
 import { Capa, enfocables } from '../nucleo/capa';
 import { Medida, aCss } from '../nucleo/medida';
@@ -39,15 +40,15 @@ export interface ToolbarButtonOptions {
 }
 
 /**
- * `<jici-popup-toolbar-item>` / `<jici-toolbar-item>`: un botón por `widget="dxButton"` + `[options]`, o lo que traiga su
- * `<div *jicTemplate>`. Acepta 'dxButton' y 'jicButton' para que el código de HSCloud no cambie.
+ * `<jici-popup-toolbar-item>` / `<jici-toolbar-item>`: un control por `widget` (botón si no se dice) + `[options]`, o lo
+ * que traiga su `<div *jicTemplate>`.
  */
 @Directive({ selector: 'jici-popup-toolbar-item, jici-toolbar-item' })
 export class JicPopupToolbarItem {
   readonly toolbar = input<'top' | 'bottom'>('top');
   readonly location = input<'before' | 'center' | 'after'>('center');
   readonly widget = input<string | undefined>();
-  readonly options = input<ToolbarButtonOptions | undefined>();
+  readonly options = input<(ToolbarButtonOptions & Record<string, unknown>) | undefined>();
   readonly text = input<string | undefined>();
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly visible = input(true);
@@ -69,7 +70,7 @@ let capaSiguiente = 0;
 @Component({
   selector: 'jic-popup',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, JicButton],
+  imports: [NgTemplateOutlet, JicButton, JicWidget],
   host: { style: 'display: none' },
   styles: `
     .velo {
@@ -262,16 +263,9 @@ let capaSiguiente = 0;
                 @if (item.plantilla(); as p) {
                   <ng-container *ngTemplateOutlet="p.plantilla" />
                 } @else if (item.options(); as o) {
-                  <jic-button
-                    [text]="o.text ?? ''"
-                    [icon]="o.icon ?? ''"
-                    [type]="$any(o.type) ?? 'normal'"
-                    [stylingMode]="$any(o.stylingMode) ?? 'contained'"
-                    [disabled]="!!(o.disabled || item.disabled())"
-                    [visible]="o.visible !== false"
-                    [hint]="o.hint"
-                    [width]="o.width"
-                    (onClick)="o.onClick?.($event)"
+                  <ng-container
+                    [jicWidget]="item.widget() ?? 'dxButton'"
+                    [jicWidgetOptions]="item.disabled() ? { ...o, disabled: true } : o"
                   />
                 } @else if (item.text()) {
                   <span>{{ item.text() }}</span>

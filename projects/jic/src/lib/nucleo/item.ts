@@ -31,12 +31,13 @@ export interface ItemDeBarra {
   disabled(): boolean;
   cssClass(): string | undefined;
   menuItemTemplate(): string | TemplateRef<unknown> | undefined;
+  itemType?(): string;
   template(): string | TemplateRef<unknown> | undefined;
   contenido(): TemplateRef<unknown> | null;
   plantilla(): JicTemplate | undefined;
 }
 
-export type TipoDeItem = 'simple' | 'group' | 'tabbed' | 'empty' | 'button';
+export type TipoDeItem = 'simple' | 'group' | 'tabbed' | 'empty' | 'button' | 'separator';
 
 type PlantillaDeItem = { plantilla: TemplateRef<any> } | undefined;
 
@@ -134,7 +135,8 @@ export function itemDeObjeto(entrada: string | ItemDeForm | Record<string, any>)
  * aquí: lo pinta la barra donde toque, en la fila o en el menú ⋮. Sin contenido, la barra arma `widget` con `options`.
  */
 @Component({
-  selector: 'jici-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item',
+  selector:
+    'jici-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #contenido><ng-content /></ng-template>`,
 })
@@ -153,6 +155,10 @@ export class JicItem implements ItemDeBarra, ItemDeForm {
   readonly visible = input(true);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly cssClass = input<string | undefined>();
+  /** Como pestaña de `jic-tab-panel` o sección de `jic-accordion`. */
+  readonly title = input<string>('');
+  readonly icon = input<string>();
+  readonly badge = input<string>();
   readonly menuItemTemplate = input<string | TemplateRef<unknown> | undefined>();
   readonly template = input<string | TemplateRef<unknown> | undefined>();
 

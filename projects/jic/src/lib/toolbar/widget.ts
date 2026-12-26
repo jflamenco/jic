@@ -12,6 +12,8 @@ import {
   untracked,
 } from '@angular/core';
 import { JicButton } from '../button/button';
+import { JicButtonGroup } from '../button-group/button-group';
+import { JicRadioGroup } from '../radio-group/radio-group';
 import { JicCheckBox } from '../check-box/check-box';
 import { JicDateBox } from '../date-box/date-box';
 import { JicNumberBox } from '../number-box/number-box';
@@ -26,10 +28,12 @@ import { JicDateRangeBox } from '../date-range-box/date-range-box';
 /** Los `widget="dx…"` que una barra sabe armar, y los `editorType` de un formulario. migrar.mjs lee esta lista para avisar de los que faltan. */
 export const WIDGETS: Record<string, Type<unknown>> = {
   dxButton: JicButton,
+  dxButtonGroup: JicButtonGroup,
   dxCheckBox: JicCheckBox,
   dxDateBox: JicDateBox,
   dxDateRangeBox: JicDateRangeBox,
   dxNumberBox: JicNumberBox,
+  dxRadioGroup: JicRadioGroup,
   dxSelectBox: JicSelectBox,
   dxSwitch: JicSwitch,
   dxTabs: JicTabs,

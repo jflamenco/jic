@@ -24,9 +24,18 @@ import {
   JicFormModule,
   JicSwitchModule,
   JicValidationGroupModule,
+  JicRadioGroupModule,
+  JicButtonGroupModule,
+  JicLookupModule,
+  JicFileUploaderModule,
+  JicTooltipModule,
+  JicPopoverModule,
+  JicTabPanelModule,
+  JicAccordionModule,
   JicApariencia,
   JicAparienciaNombre,
   JicValidationGroup,
+  DataGridContextMenuPreparingEvent,
   CustomStore,
   DataSource,
   alert,
@@ -47,6 +56,14 @@ import {
     JicFormModule,
     JicSwitchModule,
     JicValidationGroupModule,
+    JicRadioGroupModule,
+    JicButtonGroupModule,
+    JicLookupModule,
+    JicFileUploaderModule,
+    JicTooltipModule,
+    JicPopoverModule,
+    JicTabPanelModule,
+    JicAccordionModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
     JicDateBoxModule,
@@ -139,6 +156,29 @@ export class App {
   protected activo: boolean | null = true;
   protected tres: boolean | null = null;
   protected nota = '';
+  protected sexo = 'F';
+  protected readonly sexos = [
+    { id: 'F', texto: 'Femenino' },
+    { id: 'M', texto: 'Masculino' },
+  ];
+  protected vistas: string[] = ['dia'];
+  protected readonly opcionesVista = [
+    { key: 'dia', text: 'Día', icon: 'calendar' },
+    { key: 'semana', text: 'Semana' },
+    { key: 'mes', text: 'Mes' },
+  ];
+  protected medico: number | null = null;
+  protected readonly medicos = [
+    { id: 1, nombre: 'Dra. Ana Ríos', especialidad: 'Pediatría' },
+    { id: 2, nombre: 'Dr. Luis Mejía', especialidad: 'Cardiología' },
+    { id: 3, nombre: 'Dra. Carla Paz', especialidad: 'Medicina interna' },
+  ];
+  protected readonly secciones = [
+    { titulo: 'Signos vitales', texto: 'Presión 120/80, pulso 72, temperatura 36.8 °C.' },
+    { titulo: 'Alergias', texto: 'Penicilina (reacción cutánea).' },
+    { titulo: 'Diagnósticos', texto: 'Hipertensión arterial controlada.' },
+  ];
+  protected readonly popoverVisible = signal(false);
   protected alta = { descripcion: '', precio: null as number | null, exento: false };
 
   // Un catálogo «remoto» de 300 pacientes: pagina de 20, busca en el servidor y resuelve el elegido por byKey,
@@ -236,12 +276,37 @@ export class App {
     nuevo.total = (valor ?? 0) * (fila.cantidad ?? 0);
   };
   protected filaFiltro: boolean | null = true;
+  protected readonly lineas: Record<'bordes' | 'filas' | 'columnas' | 'alternas', boolean | null> = {
+    bordes: true,
+    filas: true,
+    columnas: false,
+    alternas: false,
+  };
 
   protected readonly buscarPaciente = () => this.anotar('buscar paciente');
 
   protected validarPaciente(): void {
     const r = this.grupo().instance.validate();
     this.anotar(r.isValid ? 'formulario válido' : `${r.brokenRules.length} campo(s) con error`);
+  }
+
+  /** Clic derecho en una fila: opciones propias además de las del encabezado que trae la grilla. */
+  protected menuDeDocumento(e: DataGridContextMenuPreparingEvent): void {
+    if (e.target !== 'content' || !e.row) return;
+    const doc = e.row.data as { numero?: string };
+    e.items = [
+      { text: 'Ver detalle', icon: 'search', onItemClick: () => this.anotar(`detalle de ${doc.numero}`) },
+      { text: 'Copiar número', icon: 'copy', onItemClick: () => this.anotar(`copiado ${doc.numero}`) },
+      {
+        text: 'Marcar',
+        icon: 'check',
+        beginGroup: true,
+        items: [{ text: 'Como pagado' }, { text: 'Como pendiente' }].map((i) => ({
+          ...i,
+          onItemClick: () => this.anotar(`${doc.numero}: ${i.text.toLowerCase()}`),
+        })),
+      },
+    ];
   }
 
   protected anotar(texto: string): void {

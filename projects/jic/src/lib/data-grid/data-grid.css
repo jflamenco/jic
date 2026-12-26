@@ -181,6 +181,9 @@ thead .fila-filtro th {
   align-items: center;
   gap: 2px;
   --jic-alto: calc(var(--alto-fila, 32px) - 4px);
+  /* Como DevExtreme: campos sin borde; sólo la línea de abajo al pasar el mouse o al escribir. */
+  --jic-borde: transparent;
+  --jic-fondo-control: transparent;
 }
 .filtro-celda > :not(.operacion) {
   flex: 1;
