@@ -166,9 +166,14 @@ export interface SchedulerOptionChangedEvent extends EventoBase {
       gap: 4px;
     }
     .titulo-rango {
+      display: inline-block;
       margin-inline-start: var(--jic-espacio);
       font-weight: 600;
-      text-transform: capitalize;
+    }
+    /* En español sólo la primera letra va en mayúscula («26 de diciembre», no «26 De Diciembre»). */
+    .titulo-rango::first-letter,
+    .fecha-agenda::first-letter {
+      text-transform: uppercase;
     }
     .vistas {
       display: flex;
@@ -364,7 +369,6 @@ export interface SchedulerOptionChangedEvent extends EventoBase {
     }
     .fecha-agenda {
       font-weight: 600;
-      text-transform: capitalize;
     }
     .lista {
       display: grid;

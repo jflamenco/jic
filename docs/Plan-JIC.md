@@ -218,6 +218,12 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   `remove` de `CustomStore` devuelve `Promise<any>` como DevExtreme. Quedan en DevExtreme 10 archivos: el arranque
   (`main.ts`, `app.component`, `app.config`, `theme.service`, `auth.service`), el layout (`sidenav-toolbar`,
   `sidenav`, `exp-sidenav`) y los dos puentes de exportar e imprimir.
+- 2026-12-26 (noche): tres fallas que vio Julio en la demo, cada una con su prueba: el popover y el tooltip nunca se
+  ubicaban (buscaban su caja con `querySelector` desde la caja misma y quedaban en -9999 px); el panel de carga sobre un
+  elemento más alto que la pantalla centraba el aviso fuera de la vista (ahora cubre sólo la parte visible); y una
+  columna `width="auto"` sin `columnAutoWidth` medía 1 px, por eso el árbol de cuentas no mostraba el código ni la
+  flecha (ahora la tabla mide por contenido si alguna columna es `auto`). Los títulos del planificador van con
+  mayúscula sólo al inicio.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

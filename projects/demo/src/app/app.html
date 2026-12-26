@@ -556,7 +556,7 @@
         </jic-tree-list>
       </section>
 
-      <section class="tarjeta">
+      <section class="tarjeta" id="tarjeta-dialogos">
         <h3>Diálogos, avisos y carga</h3>
         <div class="fila">
           <jic-button text="confirm()" (onClick)="preguntar()" />
@@ -580,7 +580,13 @@
   </jic-drawer>
 </div>
 
-<jic-load-panel [visible]="cargando()" [position]="{ of: '.rejilla' }" [showPane]="true" [shading]="true" message="Cargando cuentas..." />
+<jic-load-panel
+  [visible]="cargando()"
+  [position]="{ of: '#tarjeta-dialogos' }"
+  [showPane]="true"
+  [shading]="true"
+  message="Cargando cuentas..."
+/>
 
 <jic-popup
   [visible]="popup()"

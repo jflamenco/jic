@@ -151,6 +151,8 @@ describe('jic-tooltip y jic-popover', () => {
     f.componentInstance.abierto.set(true);
     await esperar(f);
     const dialogo = document.querySelector<HTMLElement>('[role=dialog]')!;
+    // Se ubica junto al ancla: antes se quedaba en -9999 px, fuera de la pantalla, y parecía que no abría.
+    expect(dialogo.style.top).not.toBe('-9999px');
     expect(dialogo.querySelector('.titulo')!.textContent).toContain('Monto');
     expect(dialogo.querySelector('.dentro')).not.toBeNull();
     dialogo.querySelector<HTMLButtonElement>('.cerrar')!.click();

@@ -23,7 +23,7 @@
 <div class="cuerpo jic-desplazable" #cuerpo tabindex="0" (scroll)="alDesplazar()" (keydown)="teclado($event)">
   <table
     class="tabla"
-    [class.ajuste-auto]="columnAutoWidth()"
+    [class.ajuste-auto]="ajusteAuto()"
     role="grid"
     [attr.aria-rowcount]="renglones().length"
     (contextmenu)="abrirMenuContextual($event)"

@@ -133,11 +133,17 @@ export class JicLoadPanel {
     const pos = this.position();
     const objetivo = resolverObjetivo(typeof pos === 'string' ? pos : (pos?.of ?? this.container()));
     const r = objetivo?.getBoundingClientRect();
-    this.rect.set(
-      r
-        ? { top: r.top, left: r.left, width: r.width, height: r.height }
-        : { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight },
-    );
+    if (!r) return this.rect.set({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
+    // Sólo la parte del elemento que se ve: sobre uno más alto que la pantalla, el aviso quedaba centrado fuera de la
+    // vista y sólo se notaba el velo.
+    const top = Math.max(r.top, 0);
+    const left = Math.max(r.left, 0);
+    this.rect.set({
+      top,
+      left,
+      width: Math.max(0, Math.min(r.right, window.innerWidth) - left),
+      height: Math.max(0, Math.min(r.bottom, window.innerHeight) - top),
+    });
   }
 }
 

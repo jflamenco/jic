@@ -715,6 +715,8 @@ export class JicDataGrid {
     return salida;
   });
   protected readonly columnasDeCelda = computed(() => this.columnasPintadas().filter((p) => p.tipo === 'dato'));
+  /** Con una columna `width="auto"` la tabla mide por contenido, aunque no traiga columnAutoWidth: si no, esa columna medía 1 px. */
+  protected readonly ajusteAuto = computed(() => this.columnAutoWidth() || this.columnasDeCelda().some((p) => p.col?.width === 'auto'));
   /** Distancia de cada columna fija a su borde, medida después de pintar. */
   protected readonly desplazamientos = signal<ReadonlyMap<string, number>>(new Map());
 

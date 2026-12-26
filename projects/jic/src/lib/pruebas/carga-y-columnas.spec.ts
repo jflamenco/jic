@@ -1,0 +1,55 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { JicLoadPanelModule } from '../load-panel/load-panel';
+import { JicDataGridModule } from '../data-grid/data-grid';
+
+const esperar = async (f: { whenStable(): Promise<unknown>; detectChanges(): void }) => {
+  await f.whenStable();
+  await new Promise((r) => setTimeout(r, 20));
+  f.detectChanges();
+  await f.whenStable();
+};
+
+describe('panel de carga y columnas de ancho automático', () => {
+  afterEach(() => document.querySelectorAll('.velo').forEach((n) => n.remove()));
+
+  it('el panel de carga cubre sólo la parte visible de un elemento más alto que la pantalla', async () => {
+    @Component({
+      imports: [JicLoadPanelModule],
+      template: `<section id="largo"></section>
+        <jic-load-panel [visible]="cargando()" [position]="{ of: '#largo' }" />`,
+    })
+    class Anfitrion {
+      readonly cargando = signal(false);
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const largo: HTMLElement = f.nativeElement.querySelector('#largo');
+    largo.getBoundingClientRect = () => ({ top: -200, left: 20, right: 420, bottom: 3000, width: 400, height: 3200 }) as DOMRect;
+    f.componentInstance.cargando.set(true);
+    await esperar(f);
+    const velo = document.querySelector<HTMLElement>('.velo')!;
+    expect([velo.style.top, velo.style.left, velo.style.width, velo.style.height]).toEqual([
+      '0px',
+      '20px',
+      '400px',
+      `${window.innerHeight}px`,
+    ]);
+  });
+
+  it('una columna width="auto" mide por su contenido aunque la grilla no traiga columnAutoWidth', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid [dataSource]="datos">
+        <jici-column dataField="codigo" width="auto" />
+        <jici-column dataField="nombre" />
+      </jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1', nombre: 'Activo corriente' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    expect(f.nativeElement.querySelector('table.tabla').classList).toContain('ajuste-auto');
+  });
+});
