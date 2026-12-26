@@ -3,6 +3,7 @@
 import type { ButtonClickEvent } from './button/button';
 import type {
   DataGridCellClickEvent,
+  DataGridCellPreparedEvent,
   DataGridContextMenuPreparingEvent,
   DataGridEditorPreparingEvent,
   DataGridExportingEvent,
@@ -20,6 +21,7 @@ import type { TreeViewItemEvent } from './tree-view/tree-view';
 export namespace JicDataGridTypes {
   export type RowClickEvent = DataGridRowClickEvent;
   export type CellClickEvent = DataGridCellClickEvent;
+  export type CellPreparedEvent = DataGridCellPreparedEvent;
   export type RowPreparedEvent = DataGridRowPreparedEvent;
   export type SelectionChangedEvent = DataGridSelectionChangedEvent;
   export type FocusedRowChangedEvent = DataGridFocusedRowChangedEvent;

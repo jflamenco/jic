@@ -420,6 +420,36 @@
         </div>
       </section>
 
+      <section class="tarjeta ancha">
+        <h3>Gráficos</h3>
+        <div class="graficos">
+          <jic-chart [dataSource]="estudios" [rotated]="true" title="Estudios del mes">
+            <jico-size [height]="40 + estudios.length * 28" />
+            <jici-series argumentField="nombre" valueField="cantidad" type="bar" [cornerRadius]="4" [barPadding]="0.25">
+              <jico-label [visible]="true" [customizeText]="etiquetaEstudios" />
+            </jici-series>
+            <jici-value-axis [visible]="false" [maxValueMargin]="0.15"><jico-grid [visible]="false" /></jici-value-axis>
+            <jico-legend [visible]="false" />
+            <jico-tooltip [enabled]="true" />
+          </jic-chart>
+          <jic-chart [dataSource]="cajas" [rotated]="true" [seriesTemplate]="{ nameField: 'serie' }" title="Dinero por caja">
+            <jico-size [height]="70 + 3 * 36" />
+            <jico-common-series-settings argumentField="nombre" valueField="monto" type="stackedBar" [barPadding]="0.3" />
+            <jici-value-axis [visible]="false"><jico-grid [visible]="false" /></jici-value-axis>
+            <jico-legend [visible]="true" verticalAlignment="bottom" horizontalAlignment="center" />
+            <jico-tooltip [enabled]="true" [customizeTooltip]="tooltipCajas" />
+          </jic-chart>
+          <jic-chart [dataSource]="vitales" [size]="{ height: 220 }" title="Signos vitales">
+            <jici-series valueField="temp" argumentField="fecha" name="Temp (°C)" type="spline" />
+            <jici-series valueField="fc" argumentField="fecha" name="FC (lpm)" type="spline" />
+            <jici-series valueField="spo2" argumentField="fecha" name="SpO2 (%)" type="line" />
+            <jico-argument-axis argumentType="datetime" />
+            <jico-legend verticalAlignment="top" horizontalAlignment="right" />
+            <jico-tooltip [enabled]="true" format="#.##" />
+          </jic-chart>
+        </div>
+      </section>
+
       <section class="tarjeta">
         <h3>Diálogos, avisos y carga</h3>
         <div class="fila">

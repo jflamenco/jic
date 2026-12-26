@@ -67,3 +67,5 @@ export type {
   EditingStartEvent,
   EditCancelingEvent,
 } from './lib/data-grid/edicion';
+export * from './lib/chart/opciones';
+export * from './lib/chart/chart';

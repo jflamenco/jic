@@ -179,6 +179,18 @@ export interface DataGridRowPreparedEvent extends DataGridEvent {
   values: any[];
   isSelected?: boolean;
 }
+export interface DataGridCellPreparedEvent extends DataGridEvent {
+  rowType: 'data';
+  cellElement: HTMLElement;
+  column: Columna;
+  columnIndex: number;
+  data: any;
+  key: any;
+  rowIndex: number;
+  value: any;
+  displayValue: any;
+  text: string;
+}
 export interface DataGridEditorPreparingEvent extends DataGridEvent {
   parentType: 'dataRow' | 'filterRow' | 'searchPanel' | 'headerRow';
   dataField?: string;
@@ -301,6 +313,7 @@ export class JicDataGrid {
   readonly onFocusedRowChanging = output<DataGridFocusedRowChangedEvent & { cancel: boolean }>();
   readonly onSelectionChanged = output<DataGridSelectionChangedEvent>();
   readonly onRowPrepared = output<DataGridRowPreparedEvent>();
+  readonly onCellPrepared = output<DataGridCellPreparedEvent>();
   readonly onContentReady = output<DataGridEvent>();
   readonly onInitialized = output<DataGridEvent>();
   readonly onExporting = output<DataGridExportingEvent>();
@@ -1613,6 +1626,25 @@ export class JicDataGrid {
     const v = this.ventana();
     if (v.desde !== desde || v.hasta !== hasta) this.ventana.set({ desde, hasta });
   }
+
+  /** onCellPrepared al crear cada celda de datos, como DevExtreme: la pantalla puede ponerle clases o estilos. */
+  protected prepararCelda = (col: Columna, r: Renglon & { tipo: 'dato' }, i: number) => (el: HTMLElement) => {
+    const texto = this.textoCelda(col, r.dato);
+    this.onCellPrepared.emit({
+      component: this,
+      element: this.elemento,
+      rowType: 'data',
+      cellElement: el,
+      column: col,
+      columnIndex: this.columnasDeCelda().findIndex((p) => p.col === col),
+      data: r.dato,
+      key: r.clave,
+      rowIndex: i,
+      value: this.valorCelda(col, r.dato),
+      displayValue: texto,
+      text: texto,
+    });
+  };
 
   protected prepararFila = (r: Renglon, i: number) => (el: HTMLElement) => {
     const fila = this.filaVisible(r, i, this.getVisibleColumns());

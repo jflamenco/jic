@@ -32,6 +32,7 @@ import {
   JicPopoverModule,
   JicTabPanelModule,
   JicAccordionModule,
+  JicChartModule,
   JicApariencia,
   JicAparienciaNombre,
   JicValidationGroup,
@@ -64,6 +65,7 @@ import {
     JicPopoverModule,
     JicTabPanelModule,
     JicAccordionModule,
+    JicChartModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
     JicDateBoxModule,
@@ -182,6 +184,29 @@ export class App {
     { titulo: 'Diagnósticos', texto: 'Hipertensión arterial controlada.' },
   ];
   protected readonly popoverVisible = signal(false);
+  protected readonly estudios = [
+    { nombre: 'Mamografía', cantidad: 38 },
+    { nombre: 'Ultrasonido abdominal', cantidad: 64 },
+    { nombre: 'Tomografía de cráneo', cantidad: 91 },
+    { nombre: 'Rayos X de tórax', cantidad: 152 },
+  ];
+  protected readonly cajas = [
+    { nombre: 'Caja principal', serie: 'Efectivo', monto: 18250 },
+    { nombre: 'Caja principal', serie: 'Tarjeta', monto: 9400 },
+    { nombre: 'Caja emergencia', serie: 'Efectivo', monto: 6100 },
+    { nombre: 'Caja emergencia', serie: 'Tarjeta', monto: 7350 },
+    { nombre: 'Caja farmacia', serie: 'Efectivo', monto: 4300 },
+  ];
+  protected readonly vitales = Array.from({ length: 8 }, (_, i) => ({
+    fecha: new Date(2026, 11, 22 + Math.floor(i / 2), i % 2 ? 20 : 8),
+    temp: [36.8, 37.4, 38.1, 37.9, 37.2, 36.9, 36.7, 36.6][i],
+    fc: [78, 84, 96, 92, 86, 80, 76, 74][i],
+    spo2: [97, 96, 94, 95, 96, 97, 98, 98][i],
+  }));
+  protected readonly etiquetaEstudios = (p: { value: number }) => `${p.value}`;
+  protected readonly tooltipCajas = (p: { argumentText: string; seriesName: string; value: number }) => ({
+    text: `${p.argumentText} · ${p.seriesName}\nL ${p.value.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`,
+  });
   protected alta = { descripcion: '', precio: null as number | null, exento: false };
 
   // Un catálogo «remoto» de 300 pacientes: pagina de 20, busca en el servidor y resuelve el elegido por byKey,

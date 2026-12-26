@@ -125,3 +125,9 @@ h3 {
   background: color-mix(in srgb, var(--jic-exito) 18%, transparent);
   color: var(--jic-exito);
 }
+
+.graficos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: calc(var(--jic-espacio) * 3);
+}
