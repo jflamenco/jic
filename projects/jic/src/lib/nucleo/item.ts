@@ -31,12 +31,13 @@ export interface ItemDeBarra {
   disabled(): boolean;
   cssClass(): string | undefined;
   menuItemTemplate(): string | TemplateRef<unknown> | undefined;
+  itemType?(): string;
   template(): string | TemplateRef<unknown> | undefined;
   contenido(): TemplateRef<unknown> | null;
   plantilla(): JicTemplate | undefined;
 }
 
-export type TipoDeItem = 'simple' | 'group' | 'tabbed' | 'empty' | 'button';
+export type TipoDeItem = 'simple' | 'group' | 'tabbed' | 'empty' | 'button' | 'separator';
 
 type PlantillaDeItem = { plantilla: TemplateRef<any> } | undefined;
 

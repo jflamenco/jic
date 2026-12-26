@@ -277,7 +277,8 @@ export class JicDataGrid {
   readonly focusedRowKey = model<any>();
   readonly focusedRowIndex = model<number>(-1);
   readonly autoNavigateToFocusedRow = input(true);
-  readonly selectedRowKeys = model<any[] | null | undefined>([]);
+  // `any`, como DevExtreme: HSCloud la enlaza a `number[]`, `string[]` o `null`.
+  readonly selectedRowKeys = model<any>([]);
   readonly filterValue = input<unknown>();
   readonly remoteOperations = input<boolean | Record<string, boolean> | 'auto'>('auto');
   readonly repaintChangesOnly = input(false);
