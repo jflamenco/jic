@@ -224,6 +224,10 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   columna `width="auto"` sin `columnAutoWidth` medía 1 px, por eso el árbol de cuentas no mostraba el código ni la
   flecha (ahora la tabla mide por contenido si alguna columna es `auto`). Los títulos del planificador van con
   mayúscula sólo al inicio.
+- 2026-12-26 (noche, prueba de Julio en Bancos): con `columnAutoWidth` todas las columnas quedaban del mismo ancho y no
+  se podían angostar, porque los editores de la fila de filtro aportaban su ancho natural (~170 px) a cada columna. Ahora
+  la celda de filtro no aporta ancho (lo da el contenido) y el embudo del filtro de encabezado se ve siempre, como en
+  DevExtreme.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

@@ -52,4 +52,21 @@ describe('panel de carga y columnas de ancho automático', () => {
     await esperar(f);
     expect(f.nativeElement.querySelector('table.tabla').classList).toContain('ajuste-auto');
   });
+
+  it('los editores de la fila de filtro no le dan ancho a la columna', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid [dataSource]="datos" [columnAutoWidth]="true">
+        <jico-filter-row [visible]="true" />
+        <jici-column dataField="codigo" width="auto" />
+      </jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const celda = getComputedStyle(f.nativeElement.querySelector('.filtro-celda'));
+    expect([celda.inlineSize || celda.width, celda.minInlineSize || celda.minWidth]).toEqual(['0px', '100%']);
+  });
 });
