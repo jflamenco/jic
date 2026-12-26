@@ -194,7 +194,7 @@ export class App {
     { titulo: 'Diagnósticos', texto: 'Hipertensión arterial controlada.' },
   ];
   protected readonly popoverVisible = signal(false);
-  protected readonly cuentas = [
+  protected readonly catalogoCuentas = [
     { cuentaId: 1, padreId: null, nomenclatura: '1', nombre: 'Activo', esDetalle: false },
     { cuentaId: 2, padreId: 1, nomenclatura: '1.1', nombre: 'Activo corriente', esDetalle: false },
     { cuentaId: 3, padreId: 2, nomenclatura: '1.1.01', nombre: 'Caja general', esDetalle: true },
