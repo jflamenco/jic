@@ -84,9 +84,10 @@ td {
 }
 :host(.envolver) td {
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* break-word y no anywhere: anywhere también achica el mínimo de la columna y deja partir cifras y fechas. */
+  overflow-wrap: break-word;
 }
-/* maxWidth mientras el contenido quepa: una línea, del ancho de lo que tiene. */
+/* width="auto", y maxWidth mientras el contenido quepa: una línea, del ancho de lo que tiene. */
 th.natural,
 :host td.natural {
   white-space: nowrap;

@@ -51,6 +51,8 @@ describe('panel de carga y columnas de ancho automático', () => {
     const f = TestBed.createComponent(Anfitrion);
     await esperar(f);
     expect(f.nativeElement.querySelector('table.tabla').classList).toContain('ajuste-auto');
+    // En una línea: con wordWrapEnabled, una cifra no se parte.
+    expect(f.nativeElement.querySelector('tbody td').classList).toContain('natural');
   });
 
   it('los editores de la fila de filtro no le dan ancho a la columna', async () => {

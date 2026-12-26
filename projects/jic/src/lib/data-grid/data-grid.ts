@@ -725,7 +725,8 @@ export class JicDataGrid {
         col: c,
         clave: c.clave,
         ancho,
-        natural: tope != null && !topada,
+        // `width="auto"` es el ancho de lo que tiene, en una línea: con texto partible, una cifra se partía dígito a dígito.
+        natural: (tope != null && !topada) || (c.width === 'auto' && tope == null),
         minimo: c.minWidth ?? this.columnMinWidth() ?? null,
         fija: c.fixed ? (c.fixedPosition === 'right' ? 'right' : 'left') : null,
       });
@@ -2205,7 +2206,7 @@ export class JicDataGrid {
   }
 
   private medirTopes(): void {
-    const naturales = this.columnasDeCelda().filter((p) => p.natural);
+    const naturales = this.columnasDeCelda().filter((p) => p.natural && p.col?.maxWidth != null);
     if (!naturales.length) return;
     const encabezados = this.cuerpo().nativeElement.querySelectorAll<HTMLElement>('thead th[data-clave]');
     const anchos = new Map(Array.from(encabezados, (th) => [th.dataset['clave'], th.getBoundingClientRect().width]));
