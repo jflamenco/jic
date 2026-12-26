@@ -135,4 +135,11 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
   `exportDataGridPdf` escriben en la hoja de exceljs o el documento de jsPDF que la app ya crea; `provideJic({
 exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 pruebas. La copia de HSCloud compila con
   234 componentes migrados (90 de las 162 grillas); las demás esperan la edición (fase 4: `dxo-editing`, `dx-form`).
+- 2026-12-26 (noche): fase 4 en la rama `fase-4-edicion`: validación (`jic-validator`, reglas de DevExtreme con sus
+  mensajes en español, `jic-validation-group`), `jic-form` (ítems, grupos, pestañas, botones, `colCountByScreen`,
+  `[items]`), `jic-switch`, botones propios en `jic-text-box`, fila de filtro y los cinco modos de edición de la grilla
+  con sus eventos en el orden de DevExtreme. Ajustes de Julio en la demo: campo con error subrayado sin el borde encima
+  de la etiqueta, editores del formulario a todo el ancho y el interruptor con la etiqueta al lado. 148 pruebas. La
+  copia de HSCloud compila con 297 componentes migrados; los 85 que faltan esperan controles de la fase 5
+  (button-group, radio-group, file-uploader, lookup, tooltip, tab-panel, accordion, chart) o tipos de DevExtreme.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
