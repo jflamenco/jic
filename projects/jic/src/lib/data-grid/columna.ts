@@ -66,6 +66,9 @@ export class JicColumn {
   readonly groupIndex = input<number | undefined>();
   readonly allowSorting = input(true);
   readonly allowFiltering = input(true);
+  readonly filterOperations = input<string[] | undefined>();
+  readonly selectedFilterOperation = input<string | undefined>();
+  readonly filterValue = input<any>();
   readonly allowHeaderFiltering = input(true);
   readonly allowSearch = input(true);
   readonly allowExporting = input(true);
@@ -119,6 +122,10 @@ export interface Columna {
   sortIndex?: number;
   groupIndex?: number;
   allowSorting: boolean;
+  allowFiltering: boolean;
+  filterOperations?: string[];
+  selectedFilterOperation?: string;
+  filterValue?: any;
   allowHeaderFiltering: boolean;
   allowSearch: boolean;
   allowExporting: boolean;
@@ -190,6 +197,10 @@ export function columnaDesdeDirectiva(c: JicColumn, indice: number): Columna {
       sortIndex: c.sortIndex(),
       groupIndex: c.groupIndex(),
       allowSorting: c.allowSorting(),
+      allowFiltering: c.allowFiltering(),
+      filterOperations: c.filterOperations(),
+      selectedFilterOperation: c.selectedFilterOperation(),
+      filterValue: c.filterValue(),
       allowHeaderFiltering: c.allowHeaderFiltering() && c.allowFiltering(),
       allowSearch: c.allowSearch(),
       allowExporting: c.allowExporting(),
@@ -238,6 +249,7 @@ export function normalizar(c: string | Record<string, any>, indice: number): Col
     fixedPosition: o['fixedPosition'] ?? 'left',
     sortOrder: o['sortOrder'] === 'asc' || o['sortOrder'] === 'desc' ? o['sortOrder'] : undefined,
     allowSorting: o['allowSorting'] ?? true,
+    allowFiltering: o['allowFiltering'] ?? true,
     allowHeaderFiltering: (o['allowHeaderFiltering'] ?? true) && (o['allowFiltering'] ?? true),
     allowSearch: o['allowSearch'] ?? true,
     allowExporting: o['allowExporting'] ?? true,

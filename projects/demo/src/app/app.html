@@ -59,6 +59,7 @@
         <div class="encabezado">
           <div class="titulo">Grilla · cuentas por pagar</div>
           <jic-check-box text="Agrupar por proveedor" [value]="agruparGrilla()" (onValueChanged)="agruparGrilla.set(!!$event.value)" />
+          <jic-check-box text="Fila de filtro" [(value)]="filaFiltro" />
         </div>
         <jic-data-grid
           class="grilla-demo"
@@ -84,6 +85,7 @@
           <jico-export [enabled]="true" />
           <jico-column-chooser [enabled]="true" mode="select" />
           <jico-header-filter [visible]="true" />
+          <jico-filter-row [visible]="!!filaFiltro" />
           <jico-selection mode="multiple" showCheckBoxesMode="always" />
           <jico-paging [enabled]="false" />
           <jico-summary>

@@ -208,6 +208,7 @@ export class App {
 
   protected readonly pacienteForm = { nombre: '', identidad: '', correo: '', edad: null, asegurado: false, notas: '' };
   protected interruptor = true;
+  protected filaFiltro: boolean | null = true;
 
   protected validarPaciente(): void {
     const r = this.grupo().instance.validate();

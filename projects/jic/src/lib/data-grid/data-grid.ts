@@ -30,6 +30,11 @@ import { ItemDeBarra, JicItem } from '../nucleo/item';
 import { Medida, aCss, aplicarAtributos } from '../nucleo/medida';
 import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 import { JicToolbar } from '../toolbar/toolbar';
+import { JicTextBox } from '../text-box/text-box';
+import { JicNumberBox } from '../number-box/number-box';
+import { JicDateBox } from '../date-box/date-box';
+import { JicSelectBox } from '../select-box/select-box';
+import { JicDropDownButton } from '../drop-down-button/drop-down-button';
 import { JicAlCrear } from './al-crear';
 import {
   BotonDeColumna,
@@ -43,13 +48,30 @@ import {
   textoDe,
   valorDe,
 } from './columna';
-import { Grupo, Renglon, agrupar, aplanar, calcularTotal, columnasDeGrupo, filtrar, ordenar, textoDeTotal } from './motor';
+import {
+  FiltroDeFila,
+  Grupo,
+  OperacionDeFiltro,
+  Renglon,
+  TipoDeFiltro,
+  agrupar,
+  aplanar,
+  calcularTotal,
+  columnasDeGrupo,
+  filtrar,
+  operacionPorDefecto,
+  operacionesDe,
+  ordenar,
+  textoDeTotal,
+  tipoDeFiltro,
+} from './motor';
 import {
   JicGridColumnChooser,
   JicGridExport,
   JicGridGroupPanel,
   JicGridGrouping,
   JicGridHeaderFilter,
+  JicGridFilterRow,
   JicGridLoadPanel,
   JicGridPager,
   JicGridPaging,
@@ -144,7 +166,18 @@ const NIVELES_DE_GRUPO = 6;
 @Component({
   selector: 'jic-data-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, JicButton, JicIcono, JicToolbar, JicAlCrear],
+  imports: [
+    NgTemplateOutlet,
+    JicButton,
+    JicIcono,
+    JicToolbar,
+    JicAlCrear,
+    JicTextBox,
+    JicNumberBox,
+    JicDateBox,
+    JicSelectBox,
+    JicDropDownButton,
+  ],
   host: {
     '[class.bordes]': 'showBorders()',
     '[class.lineas-fila]': 'showRowLines()',
@@ -218,6 +251,7 @@ export class JicDataGrid {
   protected readonly searchOpc = contentChild(JicGridSearchPanel);
   protected readonly exportOpc = contentChild(JicGridExport);
   protected readonly headerFilterOpc = contentChild(JicGridHeaderFilter);
+  protected readonly filterRowOpc = contentChild(JicGridFilterRow);
   protected readonly sortingOpc = contentChild(JicGridSorting);
   protected readonly groupingOpc = contentChild(JicGridGrouping);
   protected readonly groupPanelOpc = contentChild(JicGridGroupPanel);
@@ -245,6 +279,19 @@ export class JicDataGrid {
   private readonly version = signal(0);
   protected readonly busqueda = linkedSignal(() => this.searchOpc()?.text() ?? '');
   protected readonly filtrosEncabezado = signal<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
+  /** Lo que el usuario puso en la fila de filtro; lo que no tocó sale de `filterValue`/`selectedFilterOperation`. */
+  private readonly filtrosFila = signal<ReadonlyMap<string, FiltroDeFila>>(new Map());
+  protected readonly filaFiltroVisible = computed(() => this.filterRowOpc()?.visible() ?? false);
+  protected readonly filtrosDeFila = computed(() => {
+    const propios = this.filtrosFila();
+    const m = new Map<string, FiltroDeFila>();
+    for (const col of this.columnas()) {
+      if (!col.allowFiltering || col.type) continue;
+      const f = propios.get(col.clave) ?? (col.filterValue != null ? { operacion: this.operacion(col), valor: col.filterValue } : null);
+      if (f) m.set(col.clave, f);
+    }
+    return m;
+  });
   private readonly filtro = linkedSignal(() => this.filterValue());
   /** Grupos con el estado contrario al de autoExpandAll. */
   private readonly alternados = signal<ReadonlySet<string>>(new Set());
@@ -352,7 +399,12 @@ export class JicDataGrid {
     return filtrar(
       this.datos(),
       this.columnas(),
-      { filtro: this.filtro(), busqueda: this.busqueda(), filtrosDeEncabezado: this.filtrosEncabezado() },
+      {
+        filtro: this.filtro(),
+        busqueda: this.busqueda(),
+        filtrosDeEncabezado: this.filtrosEncabezado(),
+        filtrosDeFila: this.filtrosDeFila(),
+      },
       this.textoLookup,
     );
   });
@@ -646,6 +698,7 @@ export class JicDataGrid {
   clearFilter(): void {
     this.filtro.set(undefined);
     this.filtrosEncabezado.set(new Map());
+    this.filtrosFila.set(new Map());
     this.busqueda.set('');
   }
 
@@ -1087,6 +1140,76 @@ export class JicDataGrid {
     });
   };
 
+  // ---------- Fila de filtro ----------
+  private static readonly OPERACIONES: Record<OperacionDeFiltro, { simbolo: string; texto: string }> = {
+    contains: { simbolo: '∋', texto: 'Contiene' },
+    notcontains: { simbolo: '∌', texto: 'No contiene' },
+    startswith: { simbolo: 'A…', texto: 'Comienza con' },
+    endswith: { simbolo: '…Z', texto: 'Termina con' },
+    '=': { simbolo: '=', texto: 'Igual a' },
+    '<>': { simbolo: '≠', texto: 'Distinto de' },
+    '<': { simbolo: '<', texto: 'Menor que' },
+    '>': { simbolo: '>', texto: 'Mayor que' },
+    '<=': { simbolo: '≤', texto: 'Menor o igual a' },
+    '>=': { simbolo: '≥', texto: 'Mayor o igual a' },
+  };
+
+  private readonly tiposFiltro = computed(() => {
+    const datos = this.datos();
+    return new Map(
+      this.columnas().map((col) => {
+        const muestra = datos.find((d) => valorDe(col, d) != null);
+        return [col.clave, tipoDeFiltro(col, muestra === undefined ? undefined : valorDe(col, muestra))];
+      }),
+    );
+  });
+
+  protected tipoFiltro(col: Columna): TipoDeFiltro {
+    return this.tiposFiltro().get(col.clave) ?? 'texto';
+  }
+
+  protected operacion(col: Columna): OperacionDeFiltro {
+    return this.filtrosFila().get(col.clave)?.operacion ?? operacionPorDefecto(col, this.tipoFiltro(col));
+  }
+
+  protected valorFiltroFila(col: Columna): any {
+    return this.filtrosDeFila().get(col.clave)?.valor ?? null;
+  }
+
+  protected simboloOperacion(col: Columna): { simbolo: string; texto: string } {
+    return JicDataGrid.OPERACIONES[this.operacion(col)];
+  }
+
+  protected menuOperaciones(col: Columna): { id: OperacionDeFiltro | ''; text: string }[] {
+    const ops = operacionesDe(col, this.tipoFiltro(col)).map((id) => ({
+      id,
+      text: `${JicDataGrid.OPERACIONES[id].simbolo}  ${JicDataGrid.OPERACIONES[id].texto}`,
+    }));
+    return [...ops, { id: '', text: this.filterRowOpc()?.resetOperationText() ?? 'Restablecer' }];
+  }
+
+  protected opcionesFiltroLookup(col: Columna): { v: any; t: string }[] {
+    if (this.tipoFiltro(col) === 'booleano')
+      return [
+        { v: true, t: col.trueText },
+        { v: false, t: col.falseText },
+      ];
+    return [...(this.mapasLookup().get(col.clave) ?? new Map())].map(([v, t]) => ({ v, t }));
+  }
+
+  protected fijarFiltroFila(col: Columna, valor: any): void {
+    const m = new Map(this.filtrosFila());
+    m.set(col.clave, { operacion: this.operacion(col), valor });
+    this.filtrosFila.set(m);
+  }
+
+  protected elegirOperacion(col: Columna, id: OperacionDeFiltro | ''): void {
+    const m = new Map(this.filtrosFila());
+    if (id) m.set(col.clave, { operacion: id, valor: this.valorFiltroFila(col) });
+    else m.set(col.clave, { operacion: operacionPorDefecto(col, this.tipoFiltro(col)), valor: null });
+    this.filtrosFila.set(m);
+  }
+
   // ---------- Filtro de encabezado ----------
   protected valoresDeFiltro = computed(() => {
     const col = this.filtroAbierto();
@@ -1097,7 +1220,7 @@ export class JicDataGrid {
     const filas = filtrar(
       this.datos(),
       this.columnas(),
-      { filtro: this.filtro(), busqueda: this.busqueda(), filtrosDeEncabezado: otros },
+      { filtro: this.filtro(), busqueda: this.busqueda(), filtrosDeEncabezado: otros, filtrosDeFila: this.filtrosDeFila() },
       this.textoLookup,
     );
     const textos = [...new Set(filas.map((f) => this.textoCelda(col, f)))];
@@ -1383,6 +1506,9 @@ export class JicDataGrid {
 
   private medirFijas(): void {
     const cuerpo = this.cuerpo().nativeElement;
+    // La fila de filtro se pega debajo del encabezado: necesita su alto.
+    const alto = cuerpo.querySelector<HTMLElement>('thead tr.encabezado')?.getBoundingClientRect().height ?? 0;
+    cuerpo.style.setProperty('--alto-encabezado', `${alto}px`);
     const encabezados = Array.from(cuerpo.querySelectorAll<HTMLElement>('thead th[data-clave]'));
     if (!encabezados.length) return;
     const pintadas = this.columnasPintadas();
@@ -1462,6 +1588,7 @@ export const JicDataGridModule = [
   JicGridSearchPanel,
   JicGridExport,
   JicGridHeaderFilter,
+  JicGridFilterRow,
   JicGridSorting,
   JicGridGrouping,
   JicGridGroupPanel,

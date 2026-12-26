@@ -90,6 +90,75 @@
             </th>
           }
         </tr>
+        @if (filaFiltroVisible()) {
+          <tr class="fila-filtro">
+            @for (p of columnasPintadas(); track p.clave) {
+              <th
+                [class.fija-izq]="p.fija === 'left'"
+                [class.fija-der]="p.fija === 'right'"
+                [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"
+                [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
+              >
+                @if (p.tipo === 'dato' && p.col!.allowFiltering) {
+                  @let col = p.col!;
+                  @let tipo = tipoFiltro(col);
+                  <div class="filtro-celda">
+                    @if (tipo !== 'lookup' && tipo !== 'booleano' && (filterRowOpc()?.showOperationChooser() ?? true)) {
+                      <jic-drop-down-button
+                        class="operacion"
+                        [items]="menuOperaciones(col)"
+                        keyExpr="id"
+                        displayExpr="text"
+                        [text]="simboloOperacion(col).simbolo"
+                        [hint]="simboloOperacion(col).texto"
+                        [showArrowIcon]="false"
+                        stylingMode="text"
+                        (onItemClick)="elegirOperacion(col, $event.itemData.id)"
+                      />
+                    }
+                    @switch (tipo) {
+                      @case ('numero') {
+                        <jic-number-box
+                          [value]="valorFiltroFila(col)"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                      @case ('fecha') {
+                        <jic-date-box
+                          [value]="valorFiltroFila(col)"
+                          [showClearButton]="true"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                      @case ('texto') {
+                        <jic-text-box
+                          valueChangeEvent="keyup input"
+                          [value]="valorFiltroFila(col)"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                      @default {
+                        <jic-select-box
+                          [items]="opcionesFiltroLookup(col)"
+                          valueExpr="v"
+                          displayExpr="t"
+                          placeholder="(Todos)"
+                          [showClearButton]="true"
+                          [value]="valorFiltroFila(col)"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                    }
+                  </div>
+                }
+              </th>
+            }
+          </tr>
+        }
       </thead>
     }
 

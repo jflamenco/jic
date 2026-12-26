@@ -41,6 +41,16 @@ export class JicGridExport {
   readonly fileName = input<string | undefined>();
 }
 
+/** `<dxo-filter-row>`: una fila bajo el encabezado con un editor por columna y su operación (contiene, =, <…). */
+@Directive({ selector: 'jico-filter-row, jico-data-grid-filter-row' })
+export class JicGridFilterRow {
+  readonly visible = input(false);
+  readonly showOperationChooser = input(true);
+  /** `auto` filtra al escribir; `onClick` se acepta y también filtra al escribir. */
+  readonly applyFilter = input<'auto' | 'onClick' | (string & {})>('auto');
+  readonly resetOperationText = input('Restablecer');
+}
+
 @Directive({ selector: 'jico-header-filter, jico-data-grid-header-filter' })
 export class JicGridHeaderFilter {
   readonly visible = input(false);

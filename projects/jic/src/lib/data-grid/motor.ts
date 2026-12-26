@@ -35,14 +35,98 @@ export interface Criterios {
   busqueda?: string;
   /** Por columna (clave), los textos elegidos en su filtro de encabezado. */
   filtrosDeEncabezado?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Por columna (clave), lo escrito en la fila de filtro y su operación. */
+  filtrosDeFila?: ReadonlyMap<string, FiltroDeFila>;
+}
+
+export type OperacionDeFiltro = 'contains' | 'notcontains' | 'startswith' | 'endswith' | '=' | '<>' | '<' | '>' | '<=' | '>=';
+export interface FiltroDeFila {
+  operacion: OperacionDeFiltro;
+  valor: any;
+}
+export type TipoDeFiltro = 'texto' | 'numero' | 'fecha' | 'booleano' | 'lookup';
+
+const OPERACIONES: Record<TipoDeFiltro, OperacionDeFiltro[]> = {
+  texto: ['contains', 'notcontains', 'startswith', 'endswith', '=', '<>'],
+  numero: ['=', '<>', '<', '>', '<=', '>='],
+  fecha: ['=', '<>', '<', '>', '<=', '>='],
+  booleano: ['='],
+  lookup: ['='],
+};
+
+/** Las operaciones que ofrece la fila de filtro: las de `filterOperations` que apliquen al tipo, o todas las del tipo. */
+export function operacionesDe(col: Columna, tipo: TipoDeFiltro): OperacionDeFiltro[] {
+  const propias = col.filterOperations?.filter((o): o is OperacionDeFiltro => OPERACIONES[tipo].includes(o as OperacionDeFiltro));
+  return propias?.length ? propias : OPERACIONES[tipo];
+}
+
+export function operacionPorDefecto(col: Columna, tipo: TipoDeFiltro): OperacionDeFiltro {
+  const elegida = col.selectedFilterOperation as OperacionDeFiltro | undefined;
+  return elegida && operacionesDe(col, tipo).includes(elegida) ? elegida : operacionesDe(col, tipo)[0];
+}
+
+/** El tipo de la columna para filtrar: el de `dataType`, o el del primer valor que traen los datos. */
+export function tipoDeFiltro(col: Columna, muestra: any): TipoDeFiltro {
+  if (col.lookup) return 'lookup';
+  const t =
+    col.dataType ??
+    (typeof muestra === 'number' ? 'number' : typeof muestra === 'boolean' ? 'boolean' : muestra instanceof Date ? 'date' : 'string');
+  return t === 'number' ? 'numero' : t === 'boolean' ? 'booleano' : t === 'date' || t === 'datetime' ? 'fecha' : 'texto';
+}
+
+const dia = (v: any): number | null => {
+  const f =
+    v instanceof Date
+      ? v
+      : v == null || v === ''
+        ? null
+        : new Date(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00` : v);
+  return f && !isNaN(f.getTime()) ? new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime() : null;
+};
+
+function cumpleFila(col: Columna, fila: any, f: FiltroDeFila, lookup?: TextoLookup): boolean {
+  const { operacion: op, valor } = f;
+  if (op === 'contains' || op === 'notcontains' || op === 'startswith' || op === 'endswith' || (typeof valor === 'string' && !col.lookup)) {
+    const texto = sinAcentos(textoDe(col, fila, lookup));
+    const buscado = sinAcentos(String(valor));
+    if (op === 'contains') return texto.includes(buscado);
+    if (op === 'notcontains') return !texto.includes(buscado);
+    if (op === 'startswith') return texto.startsWith(buscado);
+    if (op === 'endswith') return texto.endsWith(buscado);
+    return op === '<>' ? texto !== buscado : texto === buscado;
+  }
+  const esFecha = valor instanceof Date;
+  const a = esFecha ? dia(valorDe(col, fila)) : valorDe(col, fila);
+  const b = esFecha ? dia(valor) : valor;
+  if (a == null) return op === '<>';
+  switch (op) {
+    case '=':
+      return a === b;
+    case '<>':
+      return a !== b;
+    case '<':
+      return a < b;
+    case '>':
+      return a > b;
+    case '<=':
+      return a <= b;
+    case '>=':
+      return a >= b;
+  }
+  return true;
 }
 
 export function filtrar(datos: readonly any[], columnas: readonly Columna[], c: Criterios, lookup?: TextoLookup): any[] {
   const busqueda = sinAcentos(c.busqueda?.trim() ?? '');
   const buscables = columnas.filter((col) => col.visible && col.allowSearch && !col.type);
   const encabezados = [...(c.filtrosDeEncabezado ?? new Map())].filter(([, s]) => s.size);
+  const deFila = [...(c.filtrosDeFila ?? new Map<string, FiltroDeFila>())]
+    .filter(([, f]) => f.valor != null && f.valor !== '')
+    .map(([clave, f]) => ({ col: columnas.find((x) => x.clave === clave), f }))
+    .filter((x): x is { col: Columna; f: FiltroDeFila } => !!x.col);
   return datos.filter((fila) => {
     if (c.filtro && !cumple(fila, c.filtro)) return false;
+    for (const { col, f } of deFila) if (!cumpleFila(col, fila, f, lookup)) return false;
     for (const [clave, elegidos] of encabezados) {
       const col = columnas.find((x) => x.clave === clave);
       if (col && !elegidos.has(textoDe(col, fila, lookup))) return false;

@@ -170,6 +170,27 @@ th {
   position: sticky;
 }
 
+/* Fila de filtro: pegada bajo el encabezado, con editores compactos del alto de una fila. */
+thead .fila-filtro th {
+  inset-block-start: var(--alto-encabezado, 0);
+  padding: 2px 4px;
+  font-weight: 400;
+}
+.filtro-celda {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  --jic-alto: calc(var(--alto-fila, 32px) - 4px);
+}
+.filtro-celda > :not(.operacion) {
+  flex: 1;
+  min-inline-size: 0;
+}
+.operacion {
+  flex: none;
+  font-family: var(--jic-fuente-mono);
+}
+
 /* Columnas fijas (las propias de la grilla siempre lo son). */
 .fija-izq,
 .fija-der {
