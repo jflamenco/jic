@@ -162,4 +162,31 @@ describe('panel de carga y columnas de ancho automático', () => {
     expect([panel.style.top, panel.style.left]).toEqual(['336px', '500px']);
     panel.remove();
   });
+
+  it('en la barra de la grilla, las entradas predefinidas sin location van a la derecha, en el orden escrito', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid [dataSource]="datos">
+        <jico-export [enabled]="true" />
+        <jico-search-panel [visible]="true" />
+        <jico-toolbar>
+          <jici-item location="before"><span class="titulo">Tesorería</span></jici-item>
+          <jici-item location="after" widget="dxButton" [options]="{ text: 'Nuevo' }" />
+          <jici-item name="exportButton" />
+          <jici-item name="searchPanel" />
+        </jico-toolbar>
+        <jici-column dataField="codigo" />
+      </jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const derecha = f.nativeElement.querySelector('jic-toolbar .lado.despues') as HTMLElement;
+    const textos = [...derecha.querySelectorAll('.item')].map((i) =>
+      i.querySelector('input') ? 'buscar' : i.textContent!.trim() || 'exportar',
+    );
+    expect(textos).toEqual(['Nuevo', 'exportar', 'buscar']);
+  });
 });

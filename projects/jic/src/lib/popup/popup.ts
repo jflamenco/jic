@@ -369,7 +369,7 @@ export class JicPopup {
   repaint(): void {}
 
   protected itemsEn(lado: 'top' | 'bottom', ubicacion: string): JicPopupToolbarItem[] {
-    return this.items().filter((i) => i.toolbar() === lado && i.location() === ubicacion && i.visible());
+    return this.items().filter((i) => i.toolbar() === lado && (i.location() ?? 'center') === ubicacion && i.visible());
   }
 
   /** Cerrar desde la X, Escape o un clic afuera: `onHiding` puede cancelarlo con `e.cancel = true`. */
