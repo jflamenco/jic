@@ -35,7 +35,7 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 | `jic-chart` + `jici-series`, `jico-legend`, `jico-tooltip`, ejes               | `dx-chart` (barras, apiladas, líneas y curvas)                         |
 | `jic-tree-list` (la grilla con `parentIdExpr`)                                 | `dx-tree-list`                                                         |
 | `jic-autocomplete`, `jic-box`, `jic-stepper`, `jic-sortable`                   | `dx-autocomplete`, `dx-box`, `dx-stepper`, `dx-sortable`               |
-| `jic-html-editor` + `jico-toolbar`                                             | `dx-html-editor` (negrita, cursiva, subrayado, listas)                 |
+| `jic-html-editor` + `jico-toolbar`                                             | `dx-html-editor` con la barra completa, tablas incluidas               |
 | `JicDataGridTypes`, `JicButtonTypes`, `JicListTypes`… desde `'jic'`            | `DxDataGridTypes`, `DxButtonTypes`, `DxListTypes`…                     |
 | `exportDataGridExcel`, `exportDataGridPdf` desde `'jic'`                       | `devextreme/excel_exporter`, `pdf_exporter`                            |
 | `CustomStore`, `ArrayStore`, `DataSource` desde `'jic'`                        | `devextreme/data/*`, `devextreme/common/data`                          |

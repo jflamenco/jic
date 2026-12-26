@@ -215,6 +215,10 @@ export class App {
   protected dieta = '';
   protected tarjetas = ['Citas de hoy', 'Cuentas abiertas', 'Estudios', 'Por autorizar'];
   protected hallazgos = '<p>Hígado de tamaño y ecogenicidad <b>normales</b>.</p>';
+  protected informe =
+    '<h2>Ultrasonido abdominal</h2><p>Hígado de tamaño <span style="color: #2980b9">normal</span>, sin lesiones focales.</p>' +
+    '<table style="border-collapse: collapse; width: 100%"><tbody><tr><td style="border: 1px solid #c8c8c8; padding: 4px 8px">Órgano</td><td style="border: 1px solid #c8c8c8; padding: 4px 8px">Medida</td></tr>' +
+    '<tr><td style="border: 1px solid #c8c8c8; padding: 4px 8px">Hígado</td><td style="border: 1px solid #c8c8c8; padding: 4px 8px">14 cm</td></tr></tbody></table>';
   protected reordenar(e: { fromIndex: number; toIndex: number }): void {
     const n = [...this.tarjetas];
     const [t] = n.splice(e.fromIndex, 1);

@@ -57,6 +57,10 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
   carga; una clase completa (`fi fi-tr-…`) o una imagen pasan tal cual. Los 102 nombres que usa HSCloud resuelven.
 - **Fechas del servidor**: «yyyy-MM-dd» se lee como día local, no UTC (el error que corre un día las fechas del PACS).
 - **El `onValueChanged` de los editores también avisa cambios hechos desde el código** (sin `e.event`), como DevExtreme.
+- **Editor de texto sin dependencias** (usuario, 2026-12-26): la barra completa de DevExtreme se hace con los comandos de
+  edición del navegador y código propio, no con Quill. Las tablas se editan sobre el DOM y no entran a Deshacer. El HTML
+  pasa por un sanitizador propio de lista blanca (`limpiarHtml`), porque el de Angular borra los estilos de color,
+  tamaño, fuente y alineación.
 
 ## Entregas
 
@@ -189,4 +193,9 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   derecha e izquierda en la fila enfocada, y la búsqueda o un filtro muestran lo encontrado con sus antepasados.
   `JicDataGrid.getInstance(el)` como el de DevExtreme (para `panel-lateral`) y `jico-search` aceptado. 173 pruebas.
   La copia de HSCloud compila con 376 componentes migrados; faltan el planificador y el arranque de la app (5).
+- 2026-12-26 (noche): fase 9 en la rama `fase-9-editor`: `jic-html-editor` con la barra completa de DevExtreme:
+  deshacer y rehacer, `size` y `font` (con `acceptedValues`), tachado, cuatro alineaciones, `header`, color de texto y
+  de fondo, enlace (sólo web, correo y teléfono), imagen por dirección o archivo de hasta 2 MB, `clear`, `codeBlock`,
+  `blockquote`, tablas (insertar, borrar, filas arriba y abajo, columnas a los lados, borrar fila y columna) y
+  `codeView` (extra de JIC: editar el HTML). 178 pruebas. La copia de HSCloud sigue compilando con 376 componentes.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
