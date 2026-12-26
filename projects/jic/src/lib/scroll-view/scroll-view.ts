@@ -12,7 +12,7 @@ export interface ScrollEvent {
   reachedRight: boolean;
 }
 
-/** Un contenedor con desplazamiento nativo y barra fina con los colores del tema; misma API que dx-scroll-view. */
+/** Un contenedor con desplazamiento nativo y la barra de desplazamiento de DevExtreme (.jic-desplazable); misma API que dx-scroll-view. */
 @Component({
   selector: 'jic-scroll-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,11 +27,6 @@ export interface ScrollEvent {
       block-size: 100%;
       inline-size: 100%;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
-      scrollbar-color: color-mix(in srgb, var(--jic-texto) 25%, transparent) transparent;
-    }
-    .contenido.al-pasar:not(:hover) {
-      scrollbar-color: transparent transparent;
     }
     .contenido.nunca {
       scrollbar-width: none;
@@ -43,8 +38,8 @@ export interface ScrollEvent {
   template: `
     <div
       #contenido
-      class="contenido"
-      [class.al-pasar]="showScrollbar() === 'onHover' || showScrollbar() === 'onScroll'"
+      class="contenido jic-desplazable"
+      [class.jic-siempre]="showScrollbar() === 'always'"
       [class.nunca]="showScrollbar() === 'never'"
       [style.overflow-x]="direction() === 'vertical' ? 'hidden' : 'auto'"
       [style.overflow-y]="direction() === 'horizontal' ? 'hidden' : 'auto'"

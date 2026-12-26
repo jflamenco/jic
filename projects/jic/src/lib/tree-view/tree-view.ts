@@ -250,7 +250,7 @@ export interface TreeViewItemEvent {
         (keydown.arrowdown)="enfocarPrimera($event)"
       />
     }
-    <div class="arbol" role="tree" #arbol (keydown)="teclado($event)">
+    <div class="arbol jic-desplazable" role="tree" #arbol (keydown)="teclado($event)">
       @for (n of filas(); track n.key) {
         <ng-container *ngTemplateOutlet="fila; context: { $implicit: n }" />
       } @empty {
@@ -301,7 +301,7 @@ export interface TreeViewItemEvent {
     <ng-template #capaFlotante>
       @if (enRiel() && flotante(); as f) {
         <div
-          class="flotante"
+          class="flotante jic-desplazable"
           [class.solo-nombre]="!f.nodo.children.length"
           [attr.role]="f.nodo.children.length ? 'menu' : 'tooltip'"
           [style.top.px]="f.top"

@@ -159,7 +159,7 @@ export function formatoDeSerializacion(valor: unknown): string | null {
           (keydown.escape)="cerrar(true)"
         >
           @if (type() === 'time') {
-            <div class="horas lista" role="listbox">
+            <div class="horas lista jic-desplazable" role="listbox">
               @for (h of horas(); track h.getTime()) {
                 <div
                   class="item"

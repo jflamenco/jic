@@ -154,7 +154,7 @@ const MARGEN_FLOTANTE = 8;
   `,
   template: `
     <div class="panel" (pointerdown)="empezarDeslizar($event)">
-      <div class="interior">
+      <div class="interior jic-desplazable">
         @if (plantillaPanel(); as t) {
           <ng-container *ngTemplateOutlet="t; context: { $implicit: {} }" />
         }
@@ -163,7 +163,7 @@ const MARGEN_FLOTANTE = 8;
     @if (opened() && shading() && openedStateMode() !== 'shrink') {
       <div class="velo"></div>
     }
-    <div class="contenido"><ng-content /></div>
+    <div class="contenido jic-desplazable"><ng-content /></div>
   `,
 })
 export class JicDrawer {

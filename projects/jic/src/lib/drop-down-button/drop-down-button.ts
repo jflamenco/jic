@@ -92,7 +92,7 @@ export interface DropDownItemClickEvent<T> {
           @if (plantillaContenido(); as t) {
             <ng-container *ngTemplateOutlet="t" />
           } @else {
-            <div class="lista" role="menu">
+            <div class="lista jic-desplazable" role="menu">
               @for (item of items() ?? []; track $index) {
                 <div
                   class="item"

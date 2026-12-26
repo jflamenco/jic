@@ -32,7 +32,7 @@ export interface ListItemEvent<T> {
   selector: 'jic-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, JicIcono],
-  host: { '[style.block-size]': 'alto()' },
+  host: { class: 'jic-desplazable', '[style.block-size]': 'alto()' },
   styles: `
     :host {
       display: block;

@@ -55,6 +55,7 @@ import { Medida, aCss } from '../nucleo/medida';
       >
         <textarea
           #campo
+          class="jic-desplazable"
           [id]="idCampo()"
           [value]="valor() ?? ''"
           [placeholder]="placeholderVisible()"

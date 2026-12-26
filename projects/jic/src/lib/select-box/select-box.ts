@@ -198,7 +198,7 @@ interface Fila<T> {
           [style.max-height.px]="desplegable.posicion().maxHeight"
           (pointerdown)="$event.preventDefault()"
         >
-          <div class="lista" role="listbox" [id]="idLista" (scroll)="desplazar($event)">
+          <div class="lista jic-desplazable" role="listbox" [id]="idLista" (scroll)="desplazar($event)">
             @for (f of filas(); track f.indice) {
               @if (f.grupo !== undefined) {
                 <div class="grupo">{{ f.grupo }}</div>

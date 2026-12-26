@@ -204,7 +204,7 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
           [style.max-height.px]="desplegable.posicion().maxHeight"
           (pointerdown)="$event.preventDefault()"
         >
-          <div class="lista" role="listbox" aria-multiselectable="true" (scroll)="desplazar($event)">
+          <div class="lista jic-desplazable" role="listbox" aria-multiselectable="true" (scroll)="desplazar($event)">
             @for (item of fuente.items(); track $index) {
               <div
                 class="item"

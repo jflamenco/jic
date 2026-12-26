@@ -170,6 +170,46 @@
     transform 160ms;
 }
 
+/*
+ * Barra de desplazamiento como la de DevExtreme: una píldora fina sin flechas ni canal, que aparece al pasar sobre el
+ * contenedor (o con el foco adentro) y se ensancha al tomarla. La llevan los controles con .jic-desplazable;
+ * .jic-siempre la deja visible. Chrome ignora ::-webkit-scrollbar si hay scrollbar-width, por eso éste va sólo donde
+ * no hay otra forma (Firefox).
+ */
+.jic-desplazable::-webkit-scrollbar {
+  inline-size: 10px;
+  block-size: 10px;
+}
+.jic-desplazable::-webkit-scrollbar-track,
+.jic-desplazable::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.jic-desplazable::-webkit-scrollbar-button {
+  display: none;
+}
+.jic-desplazable::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--jic-texto) 32%, transparent) padding-box;
+}
+.jic-desplazable::-webkit-scrollbar-thumb:hover,
+.jic-desplazable::-webkit-scrollbar-thumb:active {
+  border-width: 1px;
+  background-color: color-mix(in srgb, var(--jic-texto) 48%, transparent);
+}
+.jic-desplazable:not(.jic-siempre):not(:hover):not(:focus-within)::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .jic-desplazable {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--jic-texto) 32%, transparent) transparent;
+  }
+  .jic-desplazable:not(.jic-siempre):not(:hover):not(:focus-within) {
+    scrollbar-color: transparent transparent;
+  }
+}
+
 @keyframes jic-aparecer {
   from {
     opacity: 0;

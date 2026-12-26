@@ -199,7 +199,7 @@ type Lado = 'before' | 'center' | 'after';
           [style.max-height.px]="desplegable.posicion().maxHeight"
           (keydown)="tecladoMenu($event)"
         >
-          <div class="lista">
+          <div class="lista jic-desplazable">
             @for (item of enMenu(); track item) {
               @if (plantillaDe(item.menuItemTemplate()); as t) {
                 <div class="item-menu"><ng-container *ngTemplateOutlet="t; context: { $implicit: item.options() ?? {} }" /></div>
