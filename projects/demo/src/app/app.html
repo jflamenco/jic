@@ -473,6 +473,35 @@
         <p class="nota">dieta = {{ dieta | json }} · orden = {{ tarjetas.join(', ') }}</p>
       </section>
 
+      <section class="tarjeta ancha">
+        <h3>Editor de texto con la barra completa</h3>
+        <jic-html-editor [(value)]="informe" [height]="280" placeholder="Escribe el informe">
+          <jico-toolbar>
+            <jici-item name="undo" /><jici-item name="redo" /><jici-item name="separator" /> <jici-item name="size" /><jici-item
+              name="font"
+            /><jici-item name="separator" /> <jici-item name="bold" /><jici-item name="italic" /><jici-item name="strike" /><jici-item
+              name="underline"
+            />
+            <jici-item name="separator" />
+            <jici-item name="alignLeft" /><jici-item name="alignCenter" /><jici-item name="alignRight" /><jici-item name="alignJustify" />
+            <jici-item name="separator" />
+            <jici-item name="orderedList" /><jici-item name="bulletList" /><jici-item name="separator" />
+            <jici-item name="header" /><jici-item name="separator" /> <jici-item name="color" /><jici-item name="background" /><jici-item
+              name="separator"
+            />
+            <jici-item name="link" /><jici-item name="image" /><jici-item name="separator" /> <jici-item name="clear" /><jici-item
+              name="codeBlock"
+            /><jici-item name="blockquote" /><jici-item name="separator" /> <jici-item name="insertTable" /><jici-item
+              name="deleteTable"
+            /><jici-item name="insertRowAbove" /> <jici-item name="insertRowBelow" /><jici-item name="deleteRow" /><jici-item
+              name="insertColumnLeft"
+            />
+            <jici-item name="insertColumnRight" /><jici-item name="deleteColumn" /><jici-item name="separator" />
+            <jici-item name="codeView" />
+          </jico-toolbar>
+        </jic-html-editor>
+      </section>
+
       <section class="tarjeta">
         <h3>Árbol de cuentas</h3>
         <jic-tree-list

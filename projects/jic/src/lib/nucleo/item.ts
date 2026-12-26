@@ -166,6 +166,8 @@ export class JicItem implements ItemDeBarra, ItemDeForm {
   readonly title = input<string>('');
   readonly icon = input<string>();
   readonly badge = input<string>();
+  /** En la barra de `jic-html-editor`: los valores de `size`, `font` o `header`. */
+  readonly acceptedValues = input<readonly (string | number | boolean)[]>();
   readonly menuItemTemplate = input<string | TemplateRef<unknown> | undefined>();
   readonly template = input<string | TemplateRef<unknown> | undefined>();
 
