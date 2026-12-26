@@ -1,0 +1,433 @@
+@if (barraVisible()) {
+  <jic-toolbar class="barra" [elementos]="itemsDeBarra()" [disabled]="toolbarOpc()?.disabled() ?? false" />
+}
+@if (groupPanelOpc()?.visible() && gruposActivos().length) {
+  <div class="panel-grupos">
+    <span class="rotulo">Agrupado por</span>
+    @for (c of gruposActivos(); track c.clave) {
+      <span class="ficha">
+        {{ c.caption }}
+        <button
+          type="button"
+          class="quitar"
+          [attr.aria-label]="'Quitar agrupado por ' + c.caption"
+          (click)="columnOption(c.clave, 'groupIndex', undefined)"
+        >
+          <jic-icono nombre="close" />
+        </button>
+      </span>
+    }
+  </div>
+}
+
+<div class="cuerpo jic-desplazable" #cuerpo tabindex="0" (scroll)="alDesplazar()" (keydown)="teclado($event)">
+  <table class="tabla" [class.ajuste-auto]="columnAutoWidth()" role="grid" [attr.aria-rowcount]="renglones().length">
+    <colgroup>
+      @for (p of columnasPintadas(); track p.clave) {
+        <col [style.width]="p.ancho" />
+      }
+    </colgroup>
+
+    @if (showColumnHeaders()) {
+      <thead>
+        <tr class="encabezado">
+          @for (p of columnasPintadas(); track p.clave) {
+            <th
+              [attr.data-clave]="p.clave"
+              [class.fija-izq]="p.fija === 'left'"
+              [class.fija-der]="p.fija === 'right'"
+              [class.especial]="p.tipo !== 'dato'"
+              [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"
+              [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
+              [style.min-width.px]="p.minimo"
+              [style.text-align]="p.col?.alignment"
+              [attr.aria-sort]="p.col && ordenDe(p.col) ? (ordenDe(p.col)!.orden === 'asc' ? 'ascending' : 'descending') : null"
+            >
+              @switch (p.tipo) {
+                @case ('seleccion') {
+                  @if (selectionOpc()?.allowSelectAll() ?? true) {
+                    <input
+                      type="checkbox"
+                      class="casilla"
+                      aria-label="Elegir todas"
+                      [checked]="todasElegidas() === true"
+                      [indeterminate]="todasElegidas() === null"
+                      (change)="alternarTodas()"
+                    />
+                  }
+                }
+                @case ('dato') {
+                  @let col = p.col!;
+                  <div class="titulo" [class.ordenable]="puedeOrdenar(col)" (click)="tocarEncabezado(col, $event)">
+                    @if (plantilla(col.headerCellTemplate); as t) {
+                      <ng-container *ngTemplateOutlet="t; context: contextoEncabezado(col)" />
+                    } @else {
+                      <span class="texto" [title]="col.hint ?? col.caption">{{ col.caption }}</span>
+                    }
+                    @if (ordenDe(col); as o) {
+                      <jic-icono class="orden" [nombre]="o.orden === 'asc' ? 'sortuptext' : 'sortdowntext'" />
+                      @if (o.indice && (sortingOpc()?.showSortIndexes() ?? true)) {
+                        <span class="indice">{{ o.indice }}</span>
+                      }
+                    }
+                    @if (conFiltro(col)) {
+                      <button
+                        type="button"
+                        class="embudo"
+                        [class.activo]="filtroActivo(col)"
+                        [attr.aria-label]="'Filtrar ' + col.caption"
+                        (click)="abrirFiltro(col, $event)"
+                      >
+                        <jic-icono nombre="filter" />
+                      </button>
+                    }
+                  </div>
+                  @if (allowColumnResizing() && col.allowResizing) {
+                    <span class="tirador" (pointerdown)="empezarAncho(p, $event)" (click)="$event.stopPropagation()"></span>
+                  }
+                }
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+    }
+
+    <tbody>
+      @if (espacioArriba()) {
+        <tr class="espacio" aria-hidden="true">
+          <td [attr.colspan]="columnasPintadas().length" [style.height.px]="espacioArriba()"></td>
+        </tr>
+      }
+      @for (r of aPintar(); track r.tipo === 'dato' ? r.clave : r.grupo.clave; let n = $index) {
+        @let i = n + ventanaDesde();
+        @if (r.tipo === 'grupo') {
+          @let tramo = tramoDeGrupo(r.grupo);
+          <tr
+            class="grupo"
+            [attr.data-indice]="i"
+            [attr.data-nivel]="nivelVisual(r.grupo)"
+            [attr.aria-expanded]="r.expandido"
+            [jicAlCrear]="prepararFila(r, i)"
+            (click)="alternarGrupo(r.grupo); tocarFila(r, i, $event)"
+          >
+            <td class="celda-grupo" [attr.colspan]="tramo.span" [style.--nivel]="r.grupo.nivel">
+              <span class="contenido-grupo">
+                <jic-icono class="plegar" [nombre]="r.expandido ? 'chevrondown' : 'chevronright'" />
+                @if (plantilla(r.grupo.columna.groupCellTemplate); as t) {
+                  <ng-container *ngTemplateOutlet="t; context: contextoGrupo(r.grupo, i)" />
+                } @else {
+                  <span class="texto-grupo">{{ textoDeGrupo(r.grupo) }}</span>
+                }
+                <span class="conteo">{{ r.grupo.filas.length }}</span>
+                @if (tramo.totales.sueltos) {
+                  <span class="totales-sueltos">{{ tramo.totales.sueltos }}</span>
+                }
+              </span>
+            </td>
+            @for (p of tramo.resto; track p.clave) {
+              <td class="total-grupo" [style.text-align]="p.col?.alignment">{{ tramo.totales.porColumna.get(p.clave) }}</td>
+            }
+          </tr>
+        } @else {
+          <tr
+            class="dato"
+            [attr.data-indice]="i"
+            [class.par]="r.indice % 2 === 1"
+            [class.elegida]="seleccion().has(r.clave)"
+            [class.enfocada]="focusedRowEnabled() && enfocada() === r.clave"
+            [attr.aria-selected]="modoSeleccion() !== 'none' ? seleccion().has(r.clave) : null"
+            [jicAlCrear]="prepararFila(r, i)"
+            (click)="tocarFila(r, i, $event)"
+            (dblclick)="tocarFila(r, i, $event, true)"
+          >
+            @for (p of columnasPintadas(); track p.clave) {
+              @switch (p.tipo) {
+                @case ('seleccion') {
+                  <td class="especial fija-izq" [style.left.px]="desplazamientoDe(p)">
+                    <input
+                      type="checkbox"
+                      class="casilla"
+                      aria-label="Elegir fila"
+                      [checked]="seleccion().has(r.clave)"
+                      (click)="alternarCasilla(r, $event)"
+                    />
+                  </td>
+                }
+                @case ('comandos') {
+                  @let b = botonesDe(r, i);
+                  <td class="especial comandos fija-izq" [style.left.px]="desplazamientoDe(p)">
+                    @for (boton of b.enFila; track $index) {
+                      @if (plantilla(boton.template); as t) {
+                        <ng-container *ngTemplateOutlet="t; context: contextoCelda(p.col!, r, i)" />
+                      } @else {
+                        <jic-button
+                          [icon]="boton.icon ?? ''"
+                          [text]="boton.icon ? '' : (boton.text ?? '')"
+                          [hint]="boton.hint ?? boton.text"
+                          stylingMode="text"
+                          [class]="boton.cssClass ?? ''"
+                          [disabled]="botonDeshabilitado(boton, r, i)"
+                          (onClick)="tocarBoton(boton, r, i, $event.event)"
+                        />
+                      }
+                    }
+                    @if (b.enMenu.length) {
+                      <jic-button
+                        icon="overflow"
+                        stylingMode="text"
+                        hint="Más acciones"
+                        (onClick)="abrirComandos(r, b.enMenu, $event.event)"
+                      />
+                    }
+                  </td>
+                }
+                @case ('adaptable') {
+                  <td class="especial fija-izq" [style.left.px]="desplazamientoDe(p)">
+                    <button
+                      type="button"
+                      class="detalle"
+                      [attr.aria-expanded]="detallesAbiertos().has(r.clave)"
+                      aria-label="Ver columnas ocultas"
+                      (click)="alternarDetalle(r, $event)"
+                    >
+                      <jic-icono nombre="overflow" />
+                    </button>
+                  </td>
+                }
+                @default {
+                  @let col = p.col!;
+                  <td
+                    [attr.data-col]="col.clave"
+                    [class]="col.cssClass ?? ''"
+                    [class.fija-izq]="p.fija === 'left'"
+                    [class.fija-der]="p.fija === 'right'"
+                    [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"
+                    [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
+                    [style.text-align]="col.alignment"
+                  >
+                    @if (plantilla(col.cellTemplate); as t) {
+                      <ng-container *ngTemplateOutlet="t; context: contextoCelda(col, r, i)" />
+                    } @else if (esBooleana(col, r.dato)) {
+                      <input
+                        type="checkbox"
+                        class="casilla solo-ver"
+                        [checked]="valorCelda(col, r.dato)"
+                        disabled
+                        [attr.aria-label]="col.caption"
+                      />
+                    } @else {
+                      <!-- En una línea: los saltos entre partes se volverían espacios en el texto. -->
+                      <!-- prettier-ignore -->
+                      @for (parte of partes(textoCelda(col, r.dato)); track $index) {@if (parte.m) {<mark>{{ parte.t }}</mark>} @else {{{ parte.t }}}}
+                    }
+                  </td>
+                }
+              }
+            }
+          </tr>
+          @if (ocultasPorAncho().length && detallesAbiertos().has(r.clave)) {
+            <tr class="detalle-oculto">
+              <td [attr.colspan]="columnasPintadas().length">
+                <dl>
+                  @for (col of ocultasPorAncho(); track col.clave) {
+                    <dt>{{ col.caption }}</dt>
+                    <dd>
+                      @if (plantilla(col.cellTemplate); as t) {
+                        <ng-container *ngTemplateOutlet="t; context: contextoCelda(col, r, i)" />
+                      } @else {
+                        {{ textoCelda(col, r.dato) }}
+                      }
+                    </dd>
+                  }
+                </dl>
+              </td>
+            </tr>
+          }
+        }
+      }
+      @if (espacioAbajo()) {
+        <tr class="espacio" aria-hidden="true">
+          <td [attr.colspan]="columnasPintadas().length" [style.height.px]="espacioAbajo()"></td>
+        </tr>
+      }
+      @if (!renglones().length && !cargando()) {
+        <tr class="vacio">
+          <td [attr.colspan]="columnasPintadas().length || 1">{{ noDataText() }}</td>
+        </tr>
+      }
+    </tbody>
+
+    @if (totales(); as t) {
+      <tfoot>
+        <tr class="totales">
+          @for (p of columnasPintadas(); track p.clave) {
+            <td
+              [class.fija-izq]="p.fija === 'left'"
+              [class.fija-der]="p.fija === 'right'"
+              [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"
+              [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
+              [style.text-align]="p.col?.alignment"
+            >
+              @for (texto of t.get(p.clave) ?? []; track $index) {
+                <div>{{ texto }}</div>
+              }
+            </td>
+          }
+        </tr>
+      </tfoot>
+    }
+  </table>
+</div>
+
+@if (pagerVisible()) {
+  <div class="paginador">
+    @if (pagerOpc()?.showPageSizeSelector()) {
+      <span class="tamanos">
+        @for (t of tamanosDePagina(); track t) {
+          <button type="button" [class.activo]="t === pageSize() || (t === 'all' && pageSize() > 1e9)" (click)="cambiarTamano(t)">
+            {{ t === 'all' ? 'Todos' : t }}
+          </button>
+        }
+      </span>
+    }
+    @if (pagerOpc()?.showInfo()) {
+      <span class="info">{{ textoInfo() }}</span>
+    }
+    <span class="paginas">
+      @if (pagerOpc()?.showNavigationButtons()) {
+        <button type="button" aria-label="Página anterior" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">
+          <jic-icono nombre="chevronleft" />
+        </button>
+      }
+      @for (p of numerosDePagina(); track $index) {
+        @if (p < 0) {
+          <span class="salto">…</span>
+        } @else {
+          <button type="button" [class.activo]="p === pagina()" (click)="irAPagina(p)">{{ p + 1 }}</button>
+        }
+      }
+      @if (pagerOpc()?.showNavigationButtons()) {
+        <button type="button" aria-label="Página siguiente" [disabled]="pagina() >= paginas() - 1" (click)="irAPagina(pagina() + 1)">
+          <jic-icono nombre="chevronright" />
+        </button>
+      }
+    </span>
+  </div>
+}
+
+@if (cargaVisible()) {
+  <div class="cargando" [class.con-panel]="loadPanelOpc()?.showPane() ?? true" role="status">
+    <span class="rueda"></span>
+    <span>{{ loadPanelOpc()?.text() ?? 'Cargando...' }}</span>
+  </div>
+}
+
+<ng-template #buscar>
+  <span class="buscar">
+    <jic-icono nombre="search" />
+    <input
+      type="search"
+      [placeholder]="searchOpc()?.placeholder() ?? 'Buscar...'"
+      [style.width]="searchOpc()?.width() ?? 180"
+      [value]="busqueda()"
+      (input)="busqueda.set($any($event.target).value)"
+    />
+  </span>
+</ng-template>
+
+<ng-template #panelFiltro>
+  @if (desplegableFiltro.abierto()) {
+    <div
+      class="desplegable panel-filtro"
+      [class.arriba]="desplegableFiltro.posicion().arriba"
+      [style.top.px]="desplegableFiltro.posicion().top"
+      [style.left.px]="desplegableFiltro.posicion().left"
+      [style.width.px]="desplegableFiltro.posicion().width"
+      [style.max-height.px]="desplegableFiltro.posicion().maxHeight"
+      (keydown.escape)="cancelarFiltro()"
+    >
+      @if (headerFilterOpc()?.allowSearch() || headerFilterOpc()?.search()) {
+        <input
+          class="buscar-filtro"
+          type="search"
+          placeholder="Buscar"
+          [value]="buscarEnFiltro()"
+          (input)="buscarEnFiltro.set($any($event.target).value)"
+        />
+      }
+      <div class="lista jic-desplazable">
+        @for (t of valoresDeFiltro(); track t) {
+          <label class="item">
+            <input type="checkbox" class="casilla" [checked]="elegidosEnFiltro().has(t)" (change)="alternarEnFiltro(t)" />
+            <span>{{ t || '(vacío)' }}</span>
+          </label>
+        } @empty {
+          <div class="vacio">Sin valores</div>
+        }
+      </div>
+      <div class="acciones">
+        <jic-button text="Aceptar" type="default" (onClick)="aplicarFiltro()" />
+        <jic-button text="Cancelar" stylingMode="text" (onClick)="cancelarFiltro()" />
+      </div>
+    </div>
+  }
+</ng-template>
+
+<ng-template #panelColumnas>
+  @if (desplegableColumnas.abierto()) {
+    <div
+      class="desplegable panel-columnas"
+      role="dialog"
+      [attr.aria-label]="chooserOpc()?.title() ?? 'Columnas'"
+      [class.arriba]="desplegableColumnas.posicion().arriba"
+      [style.top.px]="desplegableColumnas.posicion().top"
+      [style.left.px]="desplegableColumnas.posicion().left"
+      [style.width.px]="desplegableColumnas.posicion().width"
+      [style.max-height.px]="desplegableColumnas.posicion().maxHeight"
+      (keydown.escape)="hideColumnChooser()"
+    >
+      <div class="titulo-panel">{{ chooserOpc()?.title() ?? 'Columnas' }}</div>
+      <div class="lista jic-desplazable">
+        @for (c of columnasDelSelector(); track c.clave) {
+          <label class="item">
+            <input type="checkbox" class="casilla" [checked]="c.visible" (change)="alternarColumna(c)" />
+            <span>{{ c.caption }}</span>
+          </label>
+        }
+      </div>
+    </div>
+  }
+</ng-template>
+
+<ng-template #panelComandos>
+  @if (desplegableComandos.abierto() && comandosAbiertos(); as abiertos) {
+    <div
+      class="desplegable"
+      role="menu"
+      [class.arriba]="desplegableComandos.posicion().arriba"
+      [style.top.px]="desplegableComandos.posicion().top"
+      [style.left.px]="desplegableComandos.posicion().left"
+      [style.min-width.px]="desplegableComandos.posicion().width"
+      [style.max-height.px]="desplegableComandos.posicion().maxHeight"
+      (keydown.escape)="desplegableComandos.cerrar()"
+    >
+      <div class="lista">
+        @for (boton of abiertos.botones; track $index) {
+          <button
+            type="button"
+            class="item"
+            role="menuitem"
+            [disabled]="botonDeshabilitado(boton, abiertos.fila, getRowIndexByKey(abiertos.fila.clave))"
+            (click)="tocarBoton(boton, abiertos.fila, getRowIndexByKey(abiertos.fila.clave), $event)"
+          >
+            @if (boton.icon) {
+              <jic-icono [nombre]="boton.icon" />
+            }
+            {{ boton.hint ?? boton.text ?? boton.name }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</ng-template>

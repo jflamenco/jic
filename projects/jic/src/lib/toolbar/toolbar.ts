@@ -19,7 +19,7 @@ import { JicAparienciaNombre, TOKENS_SOBRE_MARCA, aparienciaEfectiva } from '../
 import { Desplegable, ESTILOS_DESPLEGABLE } from '../nucleo/desplegable';
 import { enfocables, moverFoco } from '../nucleo/capa';
 import { JicIcono } from '../nucleo/icono';
-import { JicItem } from '../nucleo/item';
+import { ItemDeBarra, JicItem } from '../nucleo/item';
 import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 import { JicWidget } from './widget';
 
@@ -233,7 +233,10 @@ export class JicToolbar {
   /** La barra de la app: toma la apariencia (`marca`, `flotante`, `riel`). Las barras de una pantalla no la llevan. */
   readonly principal = input(false, { transform: booleanAttribute });
   readonly apariencia = input<JicAparienciaNombre | undefined>();
-  readonly items = contentChildren(JicItem);
+  /** Las entradas, si las arma el control dueño (la grilla); si no, los `jici-item` de adentro. */
+  readonly elementos = input<readonly ItemDeBarra[] | undefined>();
+  private readonly hijos = contentChildren(JicItem);
+  readonly items = computed<readonly ItemDeBarra[]>(() => this.elementos() ?? this.hijos());
 
   protected readonly lados: readonly Lado[] = ['before', 'center', 'after'];
   private readonly elemento: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -243,8 +246,8 @@ export class JicToolbar {
   private readonly plantillaPanel = viewChild.required<TemplateRef<unknown>>('panel');
   private readonly aparienciaActual = aparienciaEfectiva(this.apariencia);
   /** Los `auto` que no cupieron. */
-  private readonly desbordados = signal<ReadonlySet<JicItem>>(new Set());
-  private readonly anchos = new WeakMap<JicItem, number>();
+  private readonly desbordados = signal<ReadonlySet<ItemDeBarra>>(new Set());
+  private readonly anchos = new WeakMap<ItemDeBarra, number>();
 
   protected readonly clases = computed(() => (this.principal() ? `principal ${this.aparienciaActual()}` : ''));
   private readonly visibles = computed(() => this.items().filter((i) => i.visible()));
@@ -267,14 +270,14 @@ export class JicToolbar {
     return this;
   }
 
-  protected enFila(lado: Lado): JicItem[] {
+  protected enFila(lado: Lado): ItemDeBarra[] {
     const menu = new Set(this.enMenu());
     return this.visibles().filter(
       (i) => !menu.has(i) && (i.location() === lado || (lado === 'center' && !this.lados.includes(i.location() as Lado))),
     );
   }
 
-  protected indice(item: JicItem): number {
+  protected indice(item: ItemDeBarra): number {
     return this.items().indexOf(item);
   }
 
@@ -282,12 +285,12 @@ export class JicToolbar {
     return plantillaPorNombre(this.plantillas(), nombre);
   }
 
-  protected esBoton(item: JicItem): boolean {
+  protected esBoton(item: ItemDeBarra): boolean {
     return /^(dx|jic)Button$/.test(item.widget() ?? '');
   }
 
   /** `showText: 'inMenu'` deja el botón sólo con ícono en la fila. `disabled` del ítem o de la barra gana. */
-  protected opcionesEnFila(item: JicItem): Record<string, unknown> {
+  protected opcionesEnFila(item: ItemDeBarra): Record<string, unknown> {
     const o = { ...(item.options() ?? {}) };
     if (item.showText() === 'inMenu' && o['icon']) o['text'] = '';
     if (item.disabled() || this.disabled()) o['disabled'] = true;
@@ -300,7 +303,7 @@ export class JicToolbar {
     requestAnimationFrame(() => this.desplegable.panel()?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
   }
 
-  protected tocarEnMenu(item: JicItem, event: Event): void {
+  protected tocarEnMenu(item: ItemDeBarra, event: Event): void {
     this.desplegable.cerrar();
     item.options()?.onClick?.({ component: null, element: this.elemento, event, itemData: item.options() });
   }
@@ -337,9 +340,9 @@ export class JicToolbar {
     }
     const hueco = parseFloat(getComputedStyle(fila).columnGap) || 0;
     const fijos = this.visibles().filter((i) => i.locateInMenu() !== 'always');
-    const ancho = (i: JicItem) => (this.anchos.get(i) ?? 0) + hueco;
+    const ancho = (i: ItemDeBarra) => (this.anchos.get(i) ?? 0) + hueco;
     // El centro cede hasta 120 px antes de que algo pase al menú.
-    const centro = (i: JicItem) => i.location() !== 'before' && i.location() !== 'after';
+    const centro = (i: ItemDeBarra) => i.location() !== 'before' && i.location() !== 'after';
     const anchoCentro = Math.min(
       120,
       fijos.filter(centro).reduce((s, i) => s + ancho(i), 0),
@@ -349,7 +352,7 @@ export class JicToolbar {
     const hayFijosEnMenu = this.visibles().length !== fijos.length;
     if (hayFijosEnMenu) necesario += botonMenu;
     const disponible = fila.clientWidth;
-    const fuera = new Set<JicItem>();
+    const fuera = new Set<ItemDeBarra>();
     for (const i of [...fijos].reverse()) {
       if (necesario <= disponible) break;
       if (i.locateInMenu() !== 'auto') continue;

@@ -49,6 +49,8 @@ const MAPA: Record<string, string> = {
   revert: 'undo-alt',
   save: 'disk',
   selectall: 'list-check',
+  sortdowntext: 'arrow-small-down',
+  sortuptext: 'arrow-small-up',
   send: 'paper-plane',
   tags: 'tags',
   tel: 'phone-flip',
