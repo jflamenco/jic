@@ -176,4 +176,12 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   y suma los atributos de dos directivas con la misma etiqueta (`jico-label`). 166 pruebas. La copia de HSCloud
   compila con 367 componentes migrados; faltan 15: un solo uso (8), arranque de la app (5), `dxo-search` suelto (1) y
   `panel-lateral` (1).
+- 2026-12-26 (noche): fase 7 en la rama `fase-7-un-solo-uso`: `jic-autocomplete` (el combo que sugiere al escribir:
+  su valor es el texto, `filterOperation`, `minSearchLength`, `maxItemCount`), `jic-box` (`ratio`, `baseSize`,
+  `shrink`), `jic-stepper` (con `linear` el clic sólo vuelve atrás; adelante decide la pantalla), `jic-sortable`
+  (arrastrar desde `handle` o Alt + flechas, `onReorder`) y `jic-html-editor` propio, sin dependencias: área editable
+  con la barra que usa HSCloud, HTML sanitizado, corrector en español y la clase `ql-editor`. Las barras de popup
+  aceptan opciones de cualquier forma. 171 pruebas. La copia de HSCloud compila con 373 componentes migrados; faltan
+  9: árbol de cuentas (`dx-tree-list`), planificador (`dx-scheduler`), arranque de la app (5), `dxo-search` suelto y
+  `panel-lateral`.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

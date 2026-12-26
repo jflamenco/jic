@@ -245,3 +245,14 @@
     animation: none;
   }
 }
+
+/* jic-sortable: lo que se arrastra y dónde caería (son elementos de la pantalla, por eso van aquí). */
+.jic-arrastrando {
+  opacity: 0.9;
+  box-shadow: var(--jic-sombra-flotante);
+  cursor: grabbing;
+}
+.jic-destino {
+  outline: 2px dashed var(--jic-acento);
+  outline-offset: 2px;
+}

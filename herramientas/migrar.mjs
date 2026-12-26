@@ -153,6 +153,7 @@ const DE_RUTAS = new Map(
     'devextreme/ui/select_box': { default: 'JicSelectBox' },
     'devextreme/excel_exporter': { exportDataGrid: 'exportDataGridExcel' },
     'devextreme/pdf_exporter': { exportDataGrid: 'exportDataGridPdf' },
+    'devextreme/ui/sortable': { ReorderEvent: 'SortableReorderEvent' },
   }),
 );
 /** `{ a, b as c }` o `Defecto` → pares [nombre en DevExtreme, nombre local]. */

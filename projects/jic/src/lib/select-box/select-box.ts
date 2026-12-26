@@ -57,7 +57,7 @@ interface Fila<T> {
 }
 
 @Component({
-  selector: 'jic-select-box, jic-lookup',
+  selector: 'jic-select-box, jic-lookup, jic-autocomplete',
   providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicSelectBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, JicIcono, JicButton],
@@ -147,7 +147,7 @@ interface Fila<T> {
               </button>
             }
           } @else if (b === 'dropDown') {
-            @if (showDropDownButton() && !readOnly()) {
+            @if (showDropDownButton() && !esAuto && !readOnly()) {
               <button
                 type="button"
                 class="boton-campo flecha"
@@ -238,7 +238,12 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   readonly displayExpr = input<Expr<T>>();
   /** Sin valor: no en el combo, sí en `jic-lookup` (como `dx-lookup`). */
   readonly searchEnabled = input(undefined, { transform: (v: unknown) => (v === undefined ? undefined : booleanAttribute(v)) });
-  protected readonly buscable = computed(() => this.searchEnabled() ?? this.elemento.localName === 'jic-lookup');
+  protected readonly buscable = computed(() => this.searchEnabled() ?? (this.elemento.localName === 'jic-lookup' || this.esAuto));
+  /** `jic-autocomplete` es el combo que sugiere mientras se escribe: su valor es el texto, esté o no en la lista. */
+  protected readonly esAuto = this.elemento.localName === 'jic-autocomplete';
+  /** De `dx-autocomplete`: cómo filtra y cuántas sugerencias muestra. */
+  readonly filterOperation = input<'contains' | 'startswith' | undefined>();
+  readonly maxItemCount = input<number | undefined>();
   readonly searchExpr = input<Expr<T> | Expr<T>[]>();
   readonly searchMode = input<'contains' | 'startswith'>('contains');
   readonly minSearchLength = input(0);
@@ -290,7 +295,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
     valueExpr: () => this.valueExpr(),
     displayExpr: () => this.displayExpr(),
     searchExpr: () => this.searchExpr(),
-    searchMode: () => this.searchMode(),
+    searchMode: () => this.filterOperation() ?? this.searchMode(),
     minSearchLength: () => this.minSearchLength(),
     searchTimeout: () => this.searchTimeout(),
     cargarAlCambiar: () => this.desplegable.abierto(),
@@ -298,7 +303,8 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
 
   /** Ítems y encabezados de grupo en una sola lista plana, con su índice para el teclado. */
   protected readonly filas = computed<Fila<T>[]>(() => {
-    const items = this.fuente.items();
+    const todos = this.fuente.items();
+    const items = this.maxItemCount() ? todos.slice(0, this.maxItemCount()) : todos;
     if (!this.grouped()) return items.map((item, indice) => ({ item, indice }));
     const filas: Fila<T>[] = [];
     let i = 0;
@@ -312,7 +318,9 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
     return filas;
   });
   private readonly opciones = computed(() => this.filas().filter((f) => f.item !== undefined));
-  protected readonly textoVisible = computed(() => this.texto() ?? this.fuente.textoDe(this.elegido()));
+  protected readonly textoVisible = computed(
+    () => this.texto() ?? (this.esAuto ? String(this.valor() ?? '') : this.fuente.textoDe(this.elegido())),
+  );
   protected readonly textoVacio = computed(() =>
     this.texto() && this.minSearchLength() > (this.texto() ?? '').length
       ? `Escriba al menos ${this.minSearchLength()} letras`
@@ -382,7 +390,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   }
 
   protected tocarCampo(event: PointerEvent): void {
-    if (!this.openOnFieldClick() || (event.target as HTMLElement).closest('button')) return;
+    if (this.esAuto || !this.openOnFieldClick() || (event.target as HTMLElement).closest('button')) return;
     if (!this.buscable()) event.preventDefault();
     this.focus();
     if (this.desplegable.abierto() && !this.buscable()) this.close();
@@ -392,8 +400,10 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   protected escribir(event: Event): void {
     const t = (event.target as HTMLInputElement).value;
     this.texto.set(t);
+    if (this.esAuto && t.trim().length < Math.max(1, this.minSearchLength())) return this.close();
     this.open();
-    this.resaltado.set(0);
+    // En el autocompletar, Enter sin flechas deja lo escrito: ninguna sugerencia queda marcada de entrada.
+    this.resaltado.set(this.esAuto ? -1 : 0);
     if (!this.grouped()) this.fuente.buscar(t);
   }
 
@@ -413,7 +423,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
         if (this.desplegable.abierto() && f) {
           event.preventDefault();
           this.elegir(f.item!, event);
-        } else if (this.acceptCustomValue() && this.texto()) {
+        } else if ((this.acceptCustomValue() || this.esAuto) && this.texto()) {
           event.preventDefault();
           void this.crearPropio(event);
         }
@@ -486,6 +496,11 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   private confirmarTexto(): void {
     const t = this.texto();
     if (t == null) return;
+    if (this.esAuto) {
+      this.texto.set(null);
+      if (t !== (this.valor() ?? '')) this.fijarValor(t as unknown as T, new Event('change'));
+      return;
+    }
     if (this.acceptCustomValue() && t && t !== this.fuente.textoDe(this.elegido())) {
       void this.crearPropio(new Event('change'));
       return;
@@ -527,3 +542,4 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
 export const JicSelectBoxModule = [JicSelectBox, JicTemplate] as const;
 /** `dx-lookup` es el mismo combo con búsqueda: en JIC, `jic-lookup` es `jic-select-box` con `searchEnabled` por defecto. */
 export const JicLookupModule = [JicSelectBox, JicTemplate] as const;
+export const JicAutocompleteModule = [JicSelectBox, JicTemplate] as const;

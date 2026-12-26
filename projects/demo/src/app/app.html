@@ -450,6 +450,29 @@
         </div>
       </section>
 
+      <section class="tarjeta ancha">
+        <h3>Asistente, sugerencias, tablero y editor</h3>
+        <jic-stepper [items]="pasos" [selectedIndex]="pasoActual" (onItemClick)="pasoActual = $event.itemIndex" [linear]="false" />
+        <jic-autocomplete label="Dieta" [dataSource]="dietas" [(value)]="dieta" [minSearchLength]="2" filterOperation="contains" />
+        <jic-sortable class="tablero" [data]="tarjetas" handle=".asa" itemOrientation="horizontal" (onReorder)="reordenar($event)">
+          @for (t of tarjetas; track t) {
+            <div class="mini" tabindex="0"><span class="asa" title="Arrastrar para reordenar">⠿</span>{{ t }}</div>
+          }
+        </jic-sortable>
+        <jic-box direction="row" width="100%">
+          <jici-item [ratio]="1"><jic-button *jicTemplate icon="trash" stylingMode="text" type="danger" /></jici-item>
+          <jici-item [ratio]="8"><span>Gasa estéril 10x10 (caja con ratio 1 · 8 · 1)</span></jici-item>
+          <jici-item [ratio]="1"><jic-check-box *jicTemplate /></jici-item>
+        </jic-box>
+        <jic-html-editor [(value)]="hallazgos" [height]="140" placeholder="Hallazgos">
+          <jico-toolbar>
+            <jici-item name="bold" /><jici-item name="italic" /><jici-item name="underline" /><jici-item name="separator" />
+            <jici-item name="orderedList" /><jici-item name="bulletList" />
+          </jico-toolbar>
+        </jic-html-editor>
+        <p class="nota">dieta = {{ dieta | json }} · orden = {{ tarjetas.join(', ') }}</p>
+      </section>
+
       <section class="tarjeta">
         <h3>Diálogos, avisos y carga</h3>
         <div class="fila">

@@ -24,6 +24,7 @@ import { JicTagBox } from '../tag-box/tag-box';
 import { JicTextArea } from '../text-area/text-area';
 import { JicTextBox } from '../text-box/text-box';
 import { JicDateRangeBox } from '../date-range-box/date-range-box';
+import { JicHtmlEditor } from '../html-editor/html-editor';
 
 /** Los `widget="dx…"` que una barra sabe armar, y los `editorType` de un formulario. migrar.mjs lee esta lista para avisar de los que faltan. */
 export const WIDGETS: Record<string, Type<unknown>> = {
@@ -32,6 +33,7 @@ export const WIDGETS: Record<string, Type<unknown>> = {
   dxCheckBox: JicCheckBox,
   dxDateBox: JicDateBox,
   dxDateRangeBox: JicDateRangeBox,
+  dxHtmlEditor: JicHtmlEditor,
   dxNumberBox: JicNumberBox,
   dxRadioGroup: JicRadioGroup,
   dxSelectBox: JicSelectBox,
