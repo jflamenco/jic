@@ -108,4 +108,31 @@ describe('panel de carga y columnas de ancho automático', () => {
       HTMLElement.prototype.getBoundingClientRect = medida;
     }
   });
+
+  it('la columna de botones mide los que se ven en las filas, y el total no se parte', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid [dataSource]="datos()" [wordWrapEnabled]="true">
+        <jici-column type="buttons" width="auto">
+          <jici-button icon="check" [visible]="conciliada" />
+          <jici-button icon="close" [visible]="anulable" />
+        </jici-column>
+        <jici-column dataField="monto" dataType="number" />
+        <jico-summary><jici-total-item column="monto" summaryType="sum" /></jico-summary>
+      </jic-data-grid>`,
+    })
+    class Anfitrion {
+      readonly datos = signal([{ id: 1, monto: -250, estado: 'Anulada' }]);
+      conciliada = () => false;
+      anulable = (e: { row: { data: { estado: string } } }) => e.row.data.estado !== 'Anulada';
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const ancho = () => (f.nativeElement.querySelector('col') as HTMLElement).style.width;
+    expect(ancho()).toBe('calc(var(--jic-alto) * 0 + 12px)');
+    f.componentInstance.datos.set([{ id: 2, monto: 100, estado: 'Completada' }]);
+    await esperar(f);
+    expect(ancho()).toBe('calc(var(--jic-alto) * 1 + 12px)');
+    expect(getComputedStyle(f.nativeElement.querySelector('tfoot td')).whiteSpace).toBe('nowrap');
+  });
 });

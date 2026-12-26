@@ -683,6 +683,19 @@ export class JicDataGrid {
     const total = Math.max(n, e.modo() === 'row' || e.modo() === 'form' ? 2 : 0);
     return total > 2 ? 3 : total;
   });
+  /** Los botones que de verdad se ven en las filas pintadas: la columna mide eso, como `width: 'auto'` en DevExtreme. */
+  protected readonly ranurasEnUso = computed(() => {
+    if (!this.ranurasComandos()) return 0;
+    const desde = this.ventanaDesde();
+    let maximo = 0;
+    this.aPintar().forEach((r, n) => {
+      if (r.tipo !== 'dato') return;
+      // Con las columnas de datos: las pintadas dependen de este ancho.
+      const b = this.botonesDe(r, n + desde, this.columnasDeDatos());
+      maximo = Math.max(maximo, b.enFila.length + (b.enMenu.length ? 1 : 0));
+    });
+    return maximo;
+  });
   private anchoEspeciales(): number {
     return (this.conCasillas() ? 40 : 0) + this.ranurasComandos() * 32 + 12;
   }
@@ -695,7 +708,7 @@ export class JicDataGrid {
         tipo: 'comandos',
         col: cmd,
         clave: cmd.clave,
-        ancho: `calc(var(--jic-alto) * ${this.ranurasComandos()} + 12px)`,
+        ancho: `calc(var(--jic-alto) * ${this.ranurasEnUso()} + 12px)`,
         minimo: null,
         fija: 'left',
       });
@@ -1484,10 +1497,14 @@ export class JicDataGrid {
     return false;
   }
 
-  protected botonesDe(r: Renglon & { tipo: 'dato' }, indice: number): { enFila: BotonDeColumna[]; enMenu: BotonDeColumna[] } {
+  protected botonesDe(
+    r: Renglon & { tipo: 'dato' },
+    indice: number,
+    columnas?: Columna[],
+  ): { enFila: BotonDeColumna[]; enMenu: BotonDeColumna[] } {
     const col = this.columnaComandos();
     if (!col) return { enFila: [], enMenu: [] };
-    const fila = this.filaVisible(r, indice, this.getVisibleColumns());
+    const fila = this.filaVisible(r, indice, columnas ?? this.getVisibleColumns());
     const visibles = this.listaDeBotones(col).filter(
       (b) => (!esPredefinido(b) || this.predefinidoVisible(b, r)) && evaluar(b.visible, { row: fila, column: col }, true),
     );

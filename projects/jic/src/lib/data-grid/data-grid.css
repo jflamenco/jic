@@ -360,7 +360,10 @@ tr.grupo td {
   color: var(--color-nivel);
 }
 
-/* Pie de totales, fijo abajo. */
+/* Pie de totales, fijo abajo y en una línea: un total partido no se lee. */
+:host tfoot td {
+  white-space: nowrap;
+}
 tfoot td {
   position: sticky;
   inset-block-end: 0;
