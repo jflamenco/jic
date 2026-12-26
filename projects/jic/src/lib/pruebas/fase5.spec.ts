@@ -5,6 +5,9 @@ import { JicRadioGroupModule } from '../radio-group/radio-group';
 import { JicFileUploaderModule } from '../file-uploader/file-uploader';
 import { JicPopoverModule, JicTooltipModule } from '../tooltip/tooltip';
 import { ItemDeMenu, JicContextMenuModule } from '../context-menu/context-menu';
+import { JicTabPanelModule } from '../tab-panel/tab-panel';
+import { JicAccordionModule } from '../accordion/accordion';
+import { JicLookupModule } from '../select-box/select-box';
 import { DataGridContextMenuPreparingEvent, JicDataGridModule } from '../data-grid/data-grid';
 
 const esperar = async (f: { whenStable(): Promise<unknown> }) => {
@@ -228,5 +231,79 @@ describe('menú contextual', () => {
     await esperar(f);
     expect(f.componentInstance.elegido).toBe('A PDF');
     expect(document.querySelector('.menu')).toBeNull();
+  });
+});
+
+describe('jic-tab-panel, jic-accordion y jic-lookup', () => {
+  it('el panel pinta la pestaña al abrirla y la conserva al cambiar', async () => {
+    @Component({
+      imports: [JicTabPanelModule],
+      template: `
+        <jic-tab-panel>
+          <jici-item title="Por grupo" icon="columnfield"><div *jicTemplate class="uno">Uno</div></jici-item>
+          <jici-item title="Detalle"><div *jicTemplate class="dos">Dos</div></jici-item>
+        </jic-tab-panel>
+      `,
+    })
+    class Anfitrion {}
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('.uno')).not.toBeNull();
+    expect(el.querySelector('.dos')).toBeNull();
+    const pestanas = [...el.querySelectorAll<HTMLElement>('jic-tabs [role=tab]')];
+    expect(pestanas.map((p) => p.textContent!.trim())).toEqual(['Por grupo', 'Detalle']);
+    pestanas[1].click();
+    await esperar(f);
+    expect(el.querySelector('.dos')).not.toBeNull();
+    expect(el.querySelector<HTMLElement>('.uno')!.closest<HTMLElement>('.panel')!.hidden).toBe(true);
+  });
+
+  it('el acordeón abre la primera, abre varias con multiple y cierra con collapsible', async () => {
+    @Component({
+      imports: [JicAccordionModule],
+      template: `
+        <jic-accordion [multiple]="true" [collapsible]="true" (onSelectionChanged)="cambios = cambios + 1">
+          <div *jicTemplate="let t of 'title'" class="tit">{{ t.title }}</div>
+          <jici-accordion-item title="Admisiones"><div *jicTemplate="let i of 'item'" class="a">A</div></jici-accordion-item>
+          <jici-accordion-item title="Altas"><div *jicTemplate="let i of 'item'" class="b">B</div></jici-accordion-item>
+        </jic-accordion>
+      `,
+    })
+    class Anfitrion {
+      cambios = 0;
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    expect([...el.querySelectorAll('.tit')].map((t) => t.textContent!.trim())).toEqual(['Admisiones', 'Altas']);
+    const titulos = el.querySelectorAll<HTMLButtonElement>('button.titulo');
+    expect(titulos[0].getAttribute('aria-expanded')).toBe('true');
+    titulos[1].click();
+    await esperar(f);
+    expect(titulos[1].getAttribute('aria-expanded')).toBe('true');
+    expect(titulos[0].getAttribute('aria-expanded')).toBe('true');
+    titulos[0].click();
+    await esperar(f);
+    expect(titulos[0].getAttribute('aria-expanded')).toBe('false');
+    expect(f.componentInstance.cambios).toBe(2);
+  });
+
+  it('jic-lookup es el combo con búsqueda por defecto', async () => {
+    @Component({
+      imports: [JicLookupModule],
+      template: `<jic-lookup id="l" [dataSource]="medicos" displayExpr="nombre" valueExpr="id" /><jic-select-box
+          id="s"
+          [items]="medicos"
+          displayExpr="nombre"
+        />`,
+    })
+    class Anfitrion {
+      readonly medicos = [{ id: 1, nombre: 'Dra. Ríos' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    expect(f.nativeElement.querySelector('#l input').readOnly).toBe(false);
+    expect(f.nativeElement.querySelector('#s input').readOnly).toBe(true);
   });
 });

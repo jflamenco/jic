@@ -50,3 +50,5 @@ export * from './lib/button-group/button-group';
 export * from './lib/file-uploader/file-uploader';
 export * from './lib/tooltip/tooltip';
 export * from './lib/context-menu/context-menu';
+export * from './lib/tab-panel/tab-panel';
+export * from './lib/accordion/accordion';
