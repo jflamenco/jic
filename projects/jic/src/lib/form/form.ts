@@ -20,7 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { JicEditor, LabelMode, ValueChangedEvent } from '../nucleo/editor';
-import { JicFormTab, JicItem } from '../nucleo/item';
+import { ItemDeForm, JicFormTab, JicItem, PestanaDeForm, itemDeObjeto } from '../nucleo/item';
 import { Medida, aCss, aplicarAtributos } from '../nucleo/medida';
 import { JicTemplate } from '../nucleo/plantilla';
 import { JicTabs } from '../tabs/tabs';
@@ -154,7 +154,7 @@ const SIN_ETIQUETA_DENTRO = new Set(['dxCheckBox', 'dxSwitch']);
   `,
 })
 export class JicCampoDeForm implements Validable {
-  readonly item = input.required<JicItem>();
+  readonly item = input.required<ItemDeForm>();
   protected readonly form = inject(JicForm);
   private readonly widget = viewChild(JicWidget);
   private validado = false;
@@ -303,14 +303,14 @@ export class JicCampoDeForm implements Validable {
   `,
 })
 export class JicPestanasDeForm {
-  readonly item = input.required<JicItem>();
+  readonly item = input.required<ItemDeForm>();
   readonly rejilla = input.required<TemplateRef<unknown>>();
   protected readonly form = inject(JicForm);
   protected readonly elegida = signal(0);
   protected readonly titulos = computed(() =>
     this.item()
       .tabs()
-      .map((t: JicFormTab) => ({ text: t.title(), icon: t.icon(), disabled: t.disabled(), badge: t.badge() })),
+      .map((t: PestanaDeForm) => ({ text: t.title(), icon: t.icon(), disabled: t.disabled(), badge: t.badge() })),
   );
 }
 
@@ -406,7 +406,7 @@ export class JicPestanasDeForm {
         }
       </div>
     </ng-template>
-    <ng-container *ngTemplateOutlet="rejilla; context: { $implicit: items(), cols: columnas(colCount(), colCountDeForm()) }" />
+    <ng-container *ngTemplateOutlet="rejilla; context: { $implicit: elementos(), cols: columnas(colCount(), colCountDeForm()) }" />
   `,
 })
 export class JicForm {
@@ -439,7 +439,11 @@ export class JicForm {
   readonly onInitialized = output<{ component: JicForm; element: HTMLElement }>();
   readonly onContentReady = output<{ component: JicForm; element: HTMLElement }>();
 
-  protected readonly items = contentChildren(JicItem);
+  /** Los ítems como objetos, como el `items` de DevExtreme; sin ellos, los `<jici-item>` de adentro. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly items = input<readonly (string | ItemDeForm | Record<string, any>)[]>();
+  private readonly itemsHijos = contentChildren(JicItem);
+  protected readonly elementos = computed<readonly ItemDeForm[]>(() => this.items()?.map(itemDeObjeto) ?? this.itemsHijos());
   private readonly porPantalla = contentChildren(JicColCountByScreen);
   private readonly elemento: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly miembros = new Set<Validable>();
@@ -503,21 +507,21 @@ export class JicForm {
     return porPantalla?.[p] ?? (p === 'xs' ? 1 : colCount);
   }
 
-  protected colCountDe(it: JicItem): Partial<Record<Pantalla, number>> | undefined {
+  protected colCountDe(it: ItemDeForm): Partial<Record<Pantalla, number>> | undefined {
     return it.colCountByScreen() ?? it.porPantalla()?.valor();
   }
 
-  protected ocupa(it: JicItem, cols: Columnas): string {
+  protected ocupa(it: ItemDeForm, cols: Columnas): string {
     const n = it.colSpan() ?? 1;
     return `span ${cols === 'auto' ? n : Math.min(n, cols)}`;
   }
 
-  protected alineacion(it: JicItem): string {
+  protected alineacion(it: ItemDeForm): string {
     const a = it.horizontalAlignment() ?? 'right';
     return a === 'left' ? 'flex-start' : a === 'center' ? 'center' : 'flex-end';
   }
 
-  protected opcionesDeBoton(it: JicItem): Record<string, unknown> {
+  protected opcionesDeBoton(it: ItemDeForm): Record<string, unknown> {
     return it.opcionesDeBotonDeForm();
   }
 

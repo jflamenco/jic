@@ -1,6 +1,8 @@
 import { Directive, TemplateRef, booleanAttribute, contentChild, contentChildren, input } from '@angular/core';
 import { leerCampo } from '../datos/consulta';
 import { FormatoNumero, aFecha, formatearFecha, formatearNumero } from '../nucleo/formato';
+import { ValidationRule } from '../validacion/reglas';
+import { JicValidationRule } from '../validacion/validator';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- como DevExtreme: las filas y los valores de una columna no tienen tipo. */
 
@@ -80,16 +82,17 @@ export class JicColumn {
   readonly hint = input<string | undefined>();
   readonly trueText = input('Sí');
   readonly falseText = input('No');
-  // Edición (fase 4): aceptados para que la pantalla compile.
+  // Edición
   readonly allowEditing = input(true);
   readonly editorOptions = input<any>();
-  readonly validationRules = input<any[] | undefined>();
+  readonly validationRules = input<ValidationRule[] | undefined>();
   readonly setCellValue = input<((newData: any, value: any, current: any) => any) | undefined>();
   readonly formItem = input<any>();
   readonly editCellTemplate = input<string | TemplateRef<unknown> | undefined>();
 
   readonly lookup = contentChild(JicLookup);
   readonly buttons = contentChildren(JicColumnButton);
+  readonly reglas = contentChildren(JicValidationRule);
 }
 
 /** Una columna ya resuelta: lo de `<jici-column>` o de `[columns]`, con lo que el usuario cambió (ancho, orden, visible…). */
@@ -137,6 +140,12 @@ export interface Columna {
   falseText: string;
   lookup?: { dataSource?: any; valueExpr?: string; displayExpr?: string | ((item: any) => string) };
   buttons: BotonDeColumna[];
+  allowEditing: boolean;
+  editorOptions?: any;
+  validationRules: ValidationRule[];
+  setCellValue?: (newData: any, value: any, current: any) => any;
+  formItem?: any;
+  editCellTemplate?: string | TemplateRef<unknown>;
   /** Cualquier otra opción de `[columns]`, para `columnOption()`. */
   [opcion: string]: unknown;
 }
@@ -211,6 +220,12 @@ export function columnaDesdeDirectiva(c: JicColumn, indice: number): Columna {
       trueText: c.trueText(),
       falseText: c.falseText(),
       lookup: lookup ? { dataSource: lookup.dataSource(), valueExpr: lookup.valueExpr(), displayExpr: lookup.displayExpr() } : undefined,
+      allowEditing: c.allowEditing(),
+      editorOptions: c.editorOptions(),
+      validationRules: [...(c.validationRules() ?? []), ...c.reglas().map((r) => r.regla())],
+      setCellValue: c.setCellValue(),
+      formItem: c.formItem(),
+      editCellTemplate: c.editCellTemplate(),
       buttons: c.buttons().map((b) => ({
         name: b.name(),
         icon: b.icon(),
@@ -259,6 +274,8 @@ export function normalizar(c: string | Record<string, any>, indice: number): Col
     trueText: o['trueText'] ?? 'Sí',
     falseText: o['falseText'] ?? 'No',
     buttons: o['buttons'] ?? [],
+    allowEditing: o['allowEditing'] ?? true,
+    validationRules: o['validationRules'] ?? [],
   } as Columna;
 }
 

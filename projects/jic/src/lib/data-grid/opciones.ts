@@ -1,4 +1,5 @@
-import { Directive, booleanAttribute, contentChildren, input } from '@angular/core';
+import { Directive, booleanAttribute, contentChild, contentChildren, input } from '@angular/core';
+import { Pantalla } from '../form/opciones';
 import { JicItem } from '../nucleo/item';
 import { Formato } from './columna';
 
@@ -39,6 +40,53 @@ export class JicGridExport {
   readonly formats = input<string[]>(['xlsx']);
   readonly allowExportSelectedData = input(false);
   readonly fileName = input<string | undefined>();
+}
+
+export type ModoDeEdicion = 'row' | 'cell' | 'batch' | 'popup' | 'form';
+type PorFila = boolean | ((e: { component: any; row: any }) => boolean);
+
+/** `<dxo-popup>` dentro de `<dxo-editing>`: el popup de los modos popup; sus `jici-…-toolbar-item` reemplazan Guardar/Cancelar. */
+@Directive({ selector: 'jico-popup, jico-data-grid-editing-popup' })
+export class JicGridEditPopup {
+  readonly title = input<string>('');
+  readonly showTitle = input(true);
+  readonly width = input<number | string>(600);
+  readonly height = input<number | string>('auto');
+  readonly maxWidth = input<number | string>();
+  readonly maxHeight = input<number | string>('90vh');
+  readonly fullScreen = input(false);
+  readonly items = contentChildren(JicItem);
+}
+
+/** `<dxo-form>` dentro de `<dxo-editing>`: los ítems y columnas del formulario de los modos popup y form. */
+@Directive({ selector: 'jico-form, jico-data-grid-editing-form' })
+export class JicGridEditForm {
+  readonly colCount = input<number | 'auto'>(2);
+  readonly colCountByScreen = input<Partial<Record<Pantalla, number>>>();
+  readonly labelLocation = input<'left' | 'top' | 'right'>('left');
+  readonly labelMode = input<'outside' | 'floating' | 'static' | 'hidden'>('outside');
+  readonly showColonAfterLabel = input(true);
+  readonly items = contentChildren(JicItem);
+}
+
+/** `<dxo-editing>`: qué se puede editar y cómo. */
+@Directive({ selector: 'jico-editing, jico-data-grid-editing' })
+export class JicGridEditing {
+  readonly mode = input<ModoDeEdicion | (string & {})>('row');
+  readonly allowUpdating = input<PorFila>(false);
+  readonly allowAdding = input(false);
+  readonly allowDeleting = input<PorFila>(false);
+  readonly newRowPosition = input<'first' | 'last' | 'pageTop' | 'pageBottom' | 'viewportTop' | 'viewportBottom' | (string & {})>(
+    'viewportTop',
+  );
+  readonly useIcons = input(false);
+  readonly confirmDelete = input(true);
+  readonly selectTextOnEditStart = input(false);
+  readonly startEditAction = input<'click' | 'dblClick' | (string & {})>('click');
+  readonly refreshMode = input<'full' | 'reshape' | 'repaint' | (string & {})>('full');
+  readonly texts = input<Record<string, string>>();
+  readonly popup = contentChild(JicGridEditPopup);
+  readonly form = contentChild(JicGridEditForm);
 }
 
 /** `<dxo-filter-row>`: una fila bajo el encabezado con un editor por columna y su operación (contiene, =, <…). */
