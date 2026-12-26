@@ -1,0 +1,14 @@
+{
+  "name": "jic",
+  "version": "0.0.1",
+  "peerDependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/core": "^22.3.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts",
+    "./estilos/jic.css": "./estilos/jic.css"
+  },
+  "description": "Controles Angular para HSCloud con la API de DevExtreme (reemplazo directo)."
+}

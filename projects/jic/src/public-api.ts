@@ -1,0 +1,19 @@
+/*
+ * JIC: controles para HSCloud con la API de atributos y eventos de DevExtreme.
+ * Cada `Jic…Module` reemplaza al `Dx…Module` del mismo nombre: es un arreglo para el `imports` de un componente standalone.
+ */
+export * from './lib/nucleo/plantilla';
+export * from './lib/nucleo/iconos';
+export * from './lib/nucleo/icono';
+export * from './lib/nucleo/formato';
+export * from './lib/nucleo/medida';
+export * from './lib/nucleo/editor';
+export * from './lib/button/button';
+export * from './lib/text-box/text-box';
+export * from './lib/number-box/number-box';
+export * from './lib/check-box/check-box';
+export * from './lib/text-area/text-area';
+export * from './lib/load-indicator/load-indicator';
+export * from './lib/load-panel/load-panel';
+export * from './lib/popup/popup';
+export * from './lib/dialog/dialog';

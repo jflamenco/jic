@@ -1,0 +1,194 @@
+/*
+ * JIC: tokens y piezas globales (diálogos, avisos, capas). Los controles leen sólo --jic-*; cada uno cae primero en el
+ * token de HSCloud que ya existe (--accent-color, --dx-component-height, --hs-font-*), así que dentro de HSCloud el tema
+ * claro, el oscuro y el compacto cambian solos. Fuera de HSCloud quedan los valores de respaldo (el tema claro).
+ */
+:root {
+  --jic-acento: var(--accent-color, #26436b);
+  --jic-texto-sobre-acento: var(--hs-text-on-accent, #ffffff);
+  --jic-texto: var(--base-text-color, #1e293b);
+  --jic-texto-secundario: var(--subtitle-text-color, #5e6b88);
+  --jic-etiqueta: var(--texteditor-label-color, #5e6b88);
+  --jic-fondo-pagina: var(--base-bg, #eef2f6);
+  --jic-fondo: var(--card-background, #ffffff);
+  --jic-fondo-control: var(--dx-component-color-bg, #ffffff);
+  --jic-borde: var(--border-color, #e0e0e0);
+  --jic-exito: var(--success-color, #107c10);
+  --jic-peligro: var(--error-color, #d13438);
+  --jic-aviso: var(--warning-color, #fde300);
+  --jic-aviso-texto: var(--hs-color-aviso, color-mix(in srgb, #fde300 35%, #1e293b));
+  --jic-radio: var(--dx-border-radius, 4px);
+  --jic-alto: var(--dx-component-height, 32px);
+  --jic-relleno-x: var(--filled-texteditor-input-horizontal-padding, 12px);
+  --jic-espacio: 8px;
+  --jic-fuente: var(--hs-font-body, 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --jic-fuente-mono: var(--hs-font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  --jic-tam: var(--hs-font-size-md, 14px);
+  --jic-tam-chico: var(--hs-font-size-sm, 12px);
+  --jic-tam-titulo: var(--hs-font-size-xl, 18px);
+  --jic-sombra: var(--card-shadow, 0 4px 20px 0 rgba(0, 0, 0, 0.04));
+  --jic-sombra-flotante: 0 12px 32px color-mix(in srgb, #000 22%, transparent), 0 2px 6px color-mix(in srgb, #000 10%, transparent);
+  --jic-velo: color-mix(in srgb, #0b1220 45%, transparent);
+  --jic-hover: color-mix(in srgb, var(--jic-texto) 6%, transparent);
+  --jic-activo: color-mix(in srgb, var(--jic-texto) 12%, transparent);
+  --jic-foco: color-mix(in srgb, var(--jic-acento) 35%, transparent);
+  --jic-seleccion: color-mix(in srgb, var(--jic-acento) 12%, transparent);
+  --jic-transicion: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --jic-capa: 1500;
+}
+
+/* Compacto web: con la clase en <html> (la que ya pone el ThemeService de HSCloud) o en cualquier contenedor. */
+:root.dx-compact,
+.dx-compact,
+.jic-compacto {
+  --jic-alto: 24px;
+  --jic-tam: 12px;
+  --jic-tam-chico: 11px;
+  --jic-relleno-x: 8px;
+  --jic-espacio: 6px;
+}
+
+/* ---------- Capas: diálogos y avisos (se crean fuera de Angular) ---------- */
+.jic-velo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--jic-capa);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--jic-velo);
+  animation: jic-aparecer var(--jic-transicion);
+}
+.jic-velo.jic-sin-velo {
+  background: transparent;
+  pointer-events: none;
+}
+.jic-velo.jic-sin-velo > * {
+  pointer-events: auto;
+}
+
+.jic-dialogo {
+  inline-size: min(440px, 100%);
+  background: var(--jic-fondo);
+  color: var(--jic-texto);
+  border-radius: calc(var(--jic-radio) * 2);
+  box-shadow: var(--jic-sombra-flotante);
+  font: var(--jic-tam) / 1.43 var(--jic-fuente);
+  animation: jic-crecer var(--jic-transicion);
+}
+.jic-dialogo-titulo {
+  margin: 0;
+  padding: 20px 24px 0;
+  font-size: var(--jic-tam-titulo);
+  font-weight: 600;
+}
+.jic-dialogo-mensaje {
+  padding: 12px 24px 20px;
+  overflow-wrap: anywhere;
+}
+.jic-dialogo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--jic-espacio);
+  padding: 0 24px 20px;
+}
+
+/* El botón de los diálogos: misma regla que jic-button contenido, sin depender de Angular. */
+.jic-boton-plano {
+  min-block-size: var(--jic-alto);
+  min-inline-size: 72px;
+  padding: 0 var(--jic-relleno-x);
+  border: 1px solid var(--jic-borde);
+  border-radius: var(--jic-radio);
+  background: var(--jic-fondo-control);
+  color: var(--jic-texto);
+  font: 600 var(--jic-tam) var(--jic-fuente);
+  cursor: pointer;
+  transition:
+    background var(--jic-transicion),
+    box-shadow var(--jic-transicion);
+}
+.jic-boton-plano:hover {
+  background: var(--jic-hover);
+}
+.jic-boton-plano:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--jic-foco);
+}
+.jic-boton-plano.jic-principal {
+  border-color: transparent;
+  background: var(--jic-acento);
+  color: var(--jic-texto-sobre-acento);
+}
+.jic-boton-plano.jic-principal:hover {
+  background: color-mix(in srgb, var(--jic-acento) 88%, #000);
+}
+
+.jic-avisos {
+  position: fixed;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  z-index: calc(var(--jic-capa) + 10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.jic-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: min(560px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: var(--jic-radio);
+  border-inline-start: 4px solid var(--jic-acento);
+  background: var(--jic-fondo);
+  color: var(--jic-texto);
+  box-shadow: var(--jic-sombra-flotante);
+  font: var(--jic-tam) / 1.43 var(--jic-fuente);
+  pointer-events: auto;
+  animation: jic-subir var(--jic-transicion);
+}
+.jic-aviso[data-tipo='success'] {
+  border-inline-start-color: var(--jic-exito);
+}
+.jic-aviso[data-tipo='error'] {
+  border-inline-start-color: var(--jic-peligro);
+}
+.jic-aviso[data-tipo='warning'] {
+  border-inline-start-color: var(--jic-aviso);
+}
+.jic-aviso.jic-saliendo {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 160ms,
+    transform 160ms;
+}
+
+@keyframes jic-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes jic-crecer {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes jic-subir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jic-velo,
+  .jic-dialogo,
+  .jic-aviso {
+    animation: none;
+  }
+}

@@ -1,0 +1,24 @@
+/* Lo que pone HSCloud por fuera de los tokens extraídos: familias y escala de texto (src/styles.scss de HSCloud). */
+:root {
+  --hs-font-body: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, sans-serif;
+  --hs-font-mono: 'JetBrains Mono', monospace;
+  --hs-font-size-xs: 11px;
+  --hs-font-size-sm: var(--dx-font-size-xs);
+  --hs-font-size-md: var(--dx-font-size);
+  --hs-font-size-lg: 16px;
+  --hs-font-size-xl: 18px;
+  --hs-text-on-accent: #ffffff;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  background: var(--base-bg);
+  color: var(--base-text-color);
+  font: var(--hs-font-size-md) / 1.43 var(--hs-font-body);
+}
+* {
+  box-sizing: border-box;
+}

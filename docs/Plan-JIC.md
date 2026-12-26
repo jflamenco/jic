@@ -1,0 +1,96 @@
+# Plan: JIC, los controles propios de HSCloud
+
+**Objetivo.** Sacar DevExtreme de HSCloud (licencia de 899.99 USD) con una librería Angular propia que se vea y se
+comporte igual o mejor, y que la migración de cada pantalla sea mecánica: cambiar el prefijo de las etiquetas y los
+imports, sin tocar atributos, eventos ni el código que lee `e.value`, `e.data`, `e.component` o `.instance`.
+
+## Qué hay hoy en HSCloud (medido en `proyecto-hscloud` master 6e994b2, 2026-12-26)
+
+382 archivos `.ts` importan DevExtreme 26.1.4. Instancias de cada control (y en cuántos archivos):
+
+| Control | Instancias | Archivos | Fase |
+|---|---|---|---|
+| dx-button | 1,133 | 274 | 1 ✓ |
+| dx-select-box | 415 | 161 | 2 |
+| dx-text-box | 280 | 122 | 1 ✓ |
+| dx-data-grid | 237 | 162 | 3 y 4 |
+| dx-popup | 222 | 148 | 1 ✓ |
+| dx-number-box | 197 | 100 | 1 ✓ |
+| dx-date-box | 156 | 78 | 2 |
+| dx-check-box | 124 | 61 | 1 ✓ |
+| dx-text-area | 85 | 65 | 1 ✓ |
+| dx-load-indicator | 48 | 42 | 1 ✓ |
+| dx-scroll-view | 44 | 39 | 5 |
+| dx-form | 43 | 34 | 4 |
+| dx-toolbar | 33 | 30 | 3 |
+| dx-load-panel | 30 | 26 | 1 ✓ |
+| dx-validation-group / dx-validator | 17 / 12 | 15 / 6 | 4 |
+| dx-tag-box, dx-list, dx-drop-down-button, dx-lookup | 17, 17, 16, 3 | | 2 |
+| dx-radio-group, dx-button-group, dx-switch, dx-tabs, dx-tab-panel, dx-file-uploader, dx-tooltip, dx-popover, dx-accordion, dx-tree-view, dx-date-range-box | 11 o menos | | 5 |
+| dx-html-editor, dx-chart, dx-scheduler, dx-tree-list, dx-stepper, dx-drawer, dx-sortable, dx-speed-dial-action, dx-box, dx-calendar, dx-autocomplete | 6 o menos | | 5 (al final) |
+
+Dentro de la grilla: 1,747 `dxi-column`; desplazamiento virtual en 101; edición en 44 (cell 19, row 17, popup 6, batch 1,
+form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19); totales en 82; agrupación en 28;
+`remoteOperations` en 4. Más: `confirm` de `devextreme/ui/dialog` (104 llamadas en 68 archivos), `alert` (6), `custom` (1),
+`CustomStore` (109, casi todos por `core/data/store-remoto.ts`), `DataSource` (31). Métodos por instancia más usados:
+`refresh` 23, `validate` 16, `addRow` 11, `updateData` 10, `saveEditData` 10, `cancelEditData` 8.
+
+175 hojas `.scss` retocan clases internas de DevExtreme (`.dx-toolbar` 110, `.dx-datagrid-header-panel` 94, `.dx-row`
+38…): al migrar una pantalla, esos retoques dejan de aplicar y se revisan a mano (el script los avisa).
+
+## Decisiones
+
+- **Angular 22 standalone, signals, OnPush, sin dependencias** fuera de Angular. Exportar a Excel/PDF usará exceljs y
+  jspdf, que HSCloud ya tiene (claude, 2026-12-26).
+- **Prefijo `jic-`** (usuario, 2026-12-26): `dx-button` → `jic-button`, `dxi-column` → `jici-column`, `dxo-scrolling` →
+  `jico-scrolling`, `*dxTemplate` → `*jicTemplate`. Con un prefijo propio DevExtreme y JIC conviven y se migra una
+  pantalla a la vez.
+- **Misma API que DevExtreme** en nombres de inputs, outputs y forma de los eventos. `Jic…Module` reemplaza a
+  `Dx…Module`; `Dx…Component` pasa a la clase `Jic…` (`DxPopupComponent` → `JicPopup`). Las opciones que en HSCloud se
+  escriben como objetos sueltos (`[options]` de un ítem de toolbar) aceptan strings, como en DevExtreme.
+- **Tokens.** Los controles leen sólo `--jic-*` (`estilos/jic.css`), y cada uno cae primero en el token de HSCloud
+  (`--accent-color`, `--dx-component-height`, `--dx-border-radius`, `--hs-font-*`, `--hs-color-aviso`…). Dentro de HSCloud
+  el tema claro, el oscuro y el compacto cambian solos, sin revisar pantallas.
+- **Compacto web en cada control**: con `.dx-compact` en `<html>` (la que ya pone `ThemeService`) o `.jic-compacto` en
+  cualquier contenedor: 24 px de alto, 12 px de letra, rellenos menores.
+- **Íconos**: los nombres de DevExtreme (`save`, `overflow`, `exportxlsx`…) se dibujan con Flaticon UIcons, que HSCloud ya
+  carga; una clase completa (`fi fi-tr-…`) o una imagen pasan tal cual. Los 102 nombres que usa HSCloud resuelven.
+- **Fechas del servidor**: «yyyy-MM-dd» se lee como día local, no UTC (el error que corre un día las fechas del PACS).
+- **El `onValueChanged` de los editores también avisa cambios hechos desde el código** (sin `e.event`), como DevExtreme.
+
+## Entregas
+
+1. **Básicos** — button, text-box, number-box, check-box, text-area, load-indicator, load-panel, popup con
+   `jici-popup-toolbar-item`, `confirm`/`alert`/`custom`/`notify`; app demo; script de migración. *(rama
+   `fase-1-controles-basicos`)*
+2. **Listas y fechas** — select-box, tag-box, lookup, list, drop-down-button, `CustomStore`/`DataSource`/`ArrayStore`
+   con las `loadOptions` de DevExtreme (searchValue, filter, skip, take); date-box (date, datetime, time), date-range-box,
+   calendar.
+3. **Grilla de consulta** — columnas (`width="auto"`, `minWidth`, `hidingPriority`, plantillas, `calculateCellValue`,
+   formatos), orden, header filter, search panel, selector de columnas, redimensionar, fila enfocada y selección,
+   desplazamiento virtual, totales, toolbar, exportar a Excel/PDF (reemplaza `devextreme/excel_exporter` y
+   `pdf_exporter` en `core/utils/exportar-grilla.ts`), y la API (`refresh`, `searchByText`, `showColumnChooser`,
+   `columnOption`, `getVisibleColumns`, `getVisibleRows`).
+4. **Edición y formularios** — edición cell/row/popup/batch, agrupación, `remoteOperations`, dx-form, validator y
+   validation-group.
+5. **Lo demás** — scroll-view, toolbar con menú ⋮ automático, tabs, tab-panel, radio-group, switch, button-group,
+   file-uploader, tooltip, popover, accordion, tree-view. Al final html-editor, chart y scheduler (uso de 1 a 6
+   pantallas): ahí se decide si se hace propio o se usa otra pieza.
+6. **Retiro** — cuando ninguna pantalla importa DevExtreme: definir en HSCloud los `--dx-*` que hoy emite el tema
+   fluent (están en `.design-sync/tokens`), quitar `devextreme`, `devextreme-angular` y los bundles de tema.
+
+Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente.
+
+## Reglas que no cambian
+
+- Ningún valor fijo de color, letra o radio en un control: todo `var(--jic-*)`.
+- Un atributo que HSCloud enlaza (`[x]`, `(x)`) y JIC no declara impide migrar ese componente: el script lo informa.
+- Cada control nuevo entra con sus pruebas (`pnpm test`) y su sección en la demo.
+
+## Avance
+
+- 2026-12-26: inventario, decisiones y fase 1 completa en la rama `fase-1-controles-basicos`: 8 controles, diálogos,
+  55 pruebas verdes, demo y `herramientas/migrar.mjs`. Contra HSCloud master 6e994b2 el script deja listos 42 de 382
+  componentes (los que sólo usan controles de la fase 1); el resto espera select-box, date-box y la grilla.
+- Pendiente: GitHub no deja subir a `jflamenco/jic` hasta que la app de Claude tenga acceso a ese repo. Sin probar
+  aún: compilar HSCloud con pantallas migradas (requiere instalar sus dependencias) y verlo en un navegador.
