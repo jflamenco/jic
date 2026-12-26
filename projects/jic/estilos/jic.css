@@ -190,12 +190,12 @@
 .jic-desplazable::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--jic-texto) 32%, transparent) padding-box;
+  background: color-mix(in srgb, var(--jic-texto) 22%, transparent) padding-box;
 }
 .jic-desplazable::-webkit-scrollbar-thumb:hover,
 .jic-desplazable::-webkit-scrollbar-thumb:active {
   border-width: 1px;
-  background-color: color-mix(in srgb, var(--jic-texto) 48%, transparent);
+  background-color: color-mix(in srgb, var(--jic-texto) 40%, transparent);
 }
 .jic-desplazable:not(.jic-siempre):not(:hover):not(:focus-within)::-webkit-scrollbar-thumb {
   background-color: transparent;
@@ -203,7 +203,7 @@
 @supports not selector(::-webkit-scrollbar) {
   .jic-desplazable {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--jic-texto) 32%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--jic-texto) 22%, transparent) transparent;
   }
   .jic-desplazable:not(.jic-siempre):not(:hover):not(:focus-within) {
     scrollbar-color: transparent transparent;
