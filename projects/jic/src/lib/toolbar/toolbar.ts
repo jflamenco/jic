@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { JicButton } from '../button/button';
-import { JicAparienciaNombre, TOKENS_SOBRE_MARCA, aparienciaEfectiva } from '../nucleo/apariencia';
+import { JicApariencia, JicAparienciaNombre, TOKENS_SOBRE_MARCA, aparienciaEfectiva } from '../nucleo/apariencia';
 import { Desplegable, ESTILOS_DESPLEGABLE } from '../nucleo/desplegable';
 import { enfocables, moverFoco } from '../nucleo/capa';
 import { JicIcono } from '../nucleo/icono';
@@ -38,6 +38,8 @@ type Lado = 'before' | 'center' | 'after';
     role: 'toolbar',
     '[class]': 'clases()',
     '[style.display]': 'visible() ? null : "none"',
+    '[style.padding-inline-start]': 'corrimiento()?.inicio',
+    '[style.padding-inline-end]': 'corrimiento()?.fin',
     '(keydown)': 'teclado($event)',
   },
   styles: [
@@ -126,6 +128,11 @@ type Lado = 'before' | 'center' | 'after';
       }
       :host(.jic-principal.jic-riel) .fila {
         min-block-size: calc(var(--jic-alto) + 16px);
+      }
+      /* lateral: transparente sobre la página, corrida lo que ocupa el menú (que le pasa por encima). */
+      :host(.jic-principal.jic-lateral) {
+        background: transparent;
+        transition: padding 250ms cubic-bezier(0.2, 0, 0, 1);
       }
 
       .desplegable .item-menu {
@@ -238,7 +245,7 @@ type Lado = 'before' | 'center' | 'after';
 export class JicToolbar {
   readonly visible = input(true);
   readonly disabled = input(false, { transform: booleanAttribute });
-  /** La barra de la app: toma la apariencia (`marca`, `flotante`, `riel`). Las barras de una pantalla no la llevan. */
+  /** La barra de la app: toma la apariencia (`marca`, `flotante`, `riel`, `lateral`). Las barras de una pantalla no la llevan. */
   readonly principal = input(false, { transform: booleanAttribute });
   readonly apariencia = input<JicAparienciaNombre | undefined>();
   /** Las entradas, si las arma el control dueño (la grilla); si no, los `jici-item` de adentro. */
@@ -258,6 +265,12 @@ export class JicToolbar {
   private readonly anchos = new WeakMap<ItemDeBarra, number>();
 
   protected readonly clases = computed(() => (this.principal() ? `jic-principal jic-${this.aparienciaActual()}` : ''));
+  private readonly reserva = inject(JicApariencia).reservaDelMenu;
+  protected readonly corrimiento = computed(() => {
+    if (!this.principal() || this.aparienciaActual() !== 'lateral') return null;
+    const { inicio, fin } = this.reserva();
+    return { inicio: `${inicio + 12}px`, fin: `${fin + 12}px` };
+  });
   private readonly visibles = computed(() => this.items().filter((i) => i.visible()));
   protected readonly enMenu = computed(() => this.visibles().filter((i) => i.locateInMenu() === 'always' || this.desbordados().has(i)));
   protected readonly desplegable = new Desplegable(

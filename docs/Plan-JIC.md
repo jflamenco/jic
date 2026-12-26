@@ -57,6 +57,12 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
   carga; una clase completa (`fi fi-tr-…`) o una imagen pasan tal cual. Los 102 nombres que usa HSCloud resuelven.
 - **Fechas del servidor**: «yyyy-MM-dd» se lee como día local, no UTC (el error que corre un día las fechas del PACS).
 - **El `onValueChanged` de los editores también avisa cambios hechos desde el código** (sin `e.event`), como DevExtreme.
+- **Cuarta apariencia `lateral`** (usuario, 2026-12-26): menú a todo el alto de la pantalla con la marca arriba y la barra
+  transparente a su derecha. El drawer avisa por `JicApariencia.reservaDelMenu` cuánto ocupa, y la barra se corre eso.
+  La app pone la marca en `*jicTemplate="'marca'"` del drawer y oculta la de la barra con `[visible]`.
+- **Paletas de color** (usuario, 2026-12-26): `azul` (la de HSCloud), `turquesa`, `uva` y `granate`, con
+  `provideJic({ paleta })` y `JicApariencia.cambiarPaleta()`. Una clase en `<html>` cambia `--accent-color`, así que
+  también cambian las pantallas propias de HSCloud. Los gráficos no cambian de colores (son datos, no marca).
 - **Editor de texto sin dependencias** (usuario, 2026-12-26): la barra completa de DevExtreme se hace con los comandos de
   edición del navegador y código propio, no con Quill. Las tablas se editan sobre el DOM y no entran a Deshacer. El HTML
   pasa por un sanitizador propio de lista blanca (`limpiarHtml`), porque el de Angular borra los estilos de color,
@@ -198,4 +204,6 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   de fondo, enlace (sólo web, correo y teléfono), imagen por dirección o archivo de hasta 2 MB, `clear`, `codeBlock`,
   `blockquote`, tablas (insertar, borrar, filas arriba y abajo, columnas a los lados, borrar fila y columna) y
   `codeView` (extra de JIC: editar el HTML). 178 pruebas. La copia de HSCloud sigue compilando con 376 componentes.
+- 2026-12-26 (noche): rama `fase-10-lateral`: apariencia `lateral` (también en riel) y las cuatro paletas, en claro y
+  oscuro con contraste AA del texto sobre el acento. 180 pruebas. La copia de HSCloud sigue compilando con 376.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

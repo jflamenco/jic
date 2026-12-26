@@ -9,8 +9,17 @@
   gap: 10px;
   white-space: nowrap;
 }
-.marca strong {
+.logo strong {
   font-size: var(--hs-font-size-xl);
+}
+/* La marca dentro del menú (apariencia lateral): en el riel sólo queda la sigla. */
+.logo.en-menu {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.2;
+}
+.logo.en-menu .sub {
+  font-size: var(--jic-tam-chico);
 }
 .cuerpo {
   flex: 1 1 auto;
@@ -98,7 +107,7 @@ h3 {
   .acciones {
     margin-left: 0;
   }
-  .marca .sub {
+  .logo .sub {
     display: none;
   }
 }

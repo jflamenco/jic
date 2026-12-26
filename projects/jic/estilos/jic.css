@@ -50,6 +50,46 @@
   --jic-serie-8: var(--hs-serie-8, #ec4647);
 }
 
+/*
+ * Paletas (provideJic({ paleta }) o JicApariencia.cambiarPaleta): cambian --accent-color, el token de HSCloud del que
+ * cuelga --jic-acento, para que las pantallas propias de HSCloud cambien igual. HSCloud lo define en `:root.theme-*` y
+ * en `body.theme-*`, así que la paleta va en los dos y con más peso. En el oscuro el acento es claro y el texto encima
+ * va oscuro (contraste AA).
+ */
+html:root.jic-paleta-turquesa,
+html.jic-paleta-turquesa > body {
+  --accent-color: #0f766e;
+  --hs-text-on-accent: #ffffff;
+}
+html:root.jic-paleta-uva,
+html.jic-paleta-uva > body {
+  --accent-color: #6d28d9;
+  --hs-text-on-accent: #ffffff;
+}
+html:root.jic-paleta-granate,
+html.jic-paleta-granate > body {
+  --accent-color: #9f1239;
+  --hs-text-on-accent: #ffffff;
+}
+html:root.theme-dark.jic-paleta-turquesa,
+html.theme-dark.jic-paleta-turquesa > body,
+html.jic-paleta-turquesa > body.theme-dark {
+  --accent-color: #3fb8a9;
+  --hs-text-on-accent: #0b1220;
+}
+html:root.theme-dark.jic-paleta-uva,
+html.theme-dark.jic-paleta-uva > body,
+html.jic-paleta-uva > body.theme-dark {
+  --accent-color: #a78bfa;
+  --hs-text-on-accent: #0b1220;
+}
+html:root.theme-dark.jic-paleta-granate,
+html.theme-dark.jic-paleta-granate > body,
+html.jic-paleta-granate > body.theme-dark {
+  --accent-color: #fb7185;
+  --hs-text-on-accent: #0b1220;
+}
+
 /* Compacto web: con la clase en <html> (la que ya pone el ThemeService de HSCloud) o en cualquier contenedor. */
 :root.dx-compact,
 .dx-compact,

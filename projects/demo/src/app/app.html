@@ -1,7 +1,7 @@
 <div class="app">
   <jic-toolbar principal>
     <jici-item location="before" widget="dxButton" [options]="{ icon: 'menu', stylingMode: 'text', hint: 'Menú', onClick: alternarMenu }" />
-    <jici-item location="before">
+    <jici-item location="before" [visible]="apariencia.actual() !== 'lateral'">
       <div class="logo"><strong>JIC</strong><span class="sub">controles para HSCloud</span></div>
     </jici-item>
     <jici-item location="center">
@@ -10,6 +10,17 @@
         keyExpr="id"
         [selectedItemKeys]="[apariencia.actual()]"
         (onItemClick)="apariencia.cambiar($event.itemData.id)"
+      />
+    </jici-item>
+    <jici-item location="after" locateInMenu="auto">
+      <jic-select-box
+        [items]="paletas"
+        displayExpr="text"
+        valueExpr="id"
+        [value]="apariencia.paleta()"
+        [width]="130"
+        [inputAttr]="{ 'aria-label': 'Paleta' }"
+        (onValueChanged)="apariencia.cambiarPaleta($event.value)"
       />
     </jici-item>
     <jici-item location="after" locateInMenu="auto">
@@ -40,6 +51,12 @@
   </jic-toolbar>
 
   <jic-drawer class="cuerpo" revealMode="expand" [minSize]="48" [maxSize]="250" [(opened)]="menuAbierto">
+    <div *jicTemplate="let m of 'marca'" class="logo en-menu">
+      <strong>JIC</strong>
+      @if (m.opened) {
+        <span class="sub">controles para HSCloud</span>
+      }
+    </div>
     <div *jicTemplate="let d of 'panel'" class="panel-menu">
       <jic-tree-view
         [items]="menu"

@@ -40,6 +40,7 @@ import {
   JicHtmlEditorModule,
   JicApariencia,
   JicAparienciaNombre,
+  JicPaletaNombre,
   JicValidationGroup,
   DataGridContextMenuPreparingEvent,
   CustomStore,
@@ -110,6 +111,13 @@ export class App {
     { id: 'marca', text: 'Marca' },
     { id: 'flotante', text: 'Flotante' },
     { id: 'riel', text: 'Riel' },
+    { id: 'lateral', text: 'Lateral' },
+  ];
+  protected readonly paletas: { id: JicPaletaNombre; text: string }[] = [
+    { id: 'azul', text: 'Azul' },
+    { id: 'turquesa', text: 'Turquesa' },
+    { id: 'uva', text: 'Uva' },
+    { id: 'granate', text: 'Granate' },
   ];
   protected readonly menuAbierto = signal(true);
   protected readonly alternarMenu = () => this.menuAbierto.update((v) => !v);

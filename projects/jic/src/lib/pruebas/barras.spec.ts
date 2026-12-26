@@ -270,6 +270,9 @@ describe('un combo dentro de la app (barra principal + drawer + menú)', () => {
     flecha!.click();
     await esperar(f);
     expect(document.querySelectorAll('.desplegable .item').length).toBe(3);
+    // La lista va en <body>: dentro de la barra flotante (que tiene backdrop-filter) la tapaba la grilla.
+    expect(document.querySelector('.desplegable')?.parentElement).toBe(document.body);
+    expect(combo.querySelector('.desplegable')).toBeNull();
     const campo = combo.querySelector('input') as HTMLInputElement;
     campo.value = 'mar';
     campo.dispatchEvent(new Event('input', { bubbles: true }));
@@ -281,5 +284,60 @@ describe('un combo dentro de la app (barra principal + drawer + menú)', () => {
     items[1].click();
     await esperar(f);
     expect(f.componentInstance.elegido()).toBe(3);
+  });
+});
+
+@Component({
+  imports: [JicToolbarModule, JicDrawerModule],
+  template: `
+    <jic-toolbar id="barra" principal apariencia="lateral"
+      ><jici-item location="before"><span>Compras</span></jici-item></jic-toolbar
+    >
+    <jic-drawer id="cajon" apariencia="lateral" [minSize]="48" [maxSize]="250" [(opened)]="abierto">
+      <div *jicTemplate="let m of 'marca'" class="logo">{{ m.opened ? 'HSCloud' : 'H' }}</div>
+      <div *jicTemplate="let d of 'panel'" class="menu-propio">menú</div>
+      <p>Contenido</p>
+    </jic-drawer>
+  `,
+})
+class AnfitrionLateral {
+  readonly abierto = signal(true);
+}
+
+describe('apariencia lateral', () => {
+  it('pone la marca arriba del menú y corre la barra lo que el menú ocupa, también en riel', async () => {
+    const f = TestBed.createComponent(AnfitrionLateral);
+    await esperar(f);
+    f.detectChanges();
+    const barra: HTMLElement = f.nativeElement.querySelector('#barra');
+    const cajon: HTMLElement = f.nativeElement.querySelector('#cajon');
+    expect(barra.classList).toContain('jic-lateral');
+    expect(cajon.classList).toContain('jic-lateral');
+    expect(cajon.querySelector('.marca')?.textContent?.trim()).toBe('HSCloud');
+    expect(cajon.querySelector('.menu .menu-propio')).toBeTruthy();
+    expect(barra.style.paddingInlineStart).toBe('262px');
+    f.componentInstance.abierto.set(false);
+    await esperar(f);
+    f.detectChanges();
+    expect(cajon.querySelector('.marca')?.textContent?.trim()).toBe('H');
+    expect(barra.style.paddingInlineStart).toBe('60px');
+  });
+});
+
+describe('paletas', () => {
+  afterEach(() => document.documentElement.classList.remove('jic-paleta-uva', 'jic-paleta-granate'));
+
+  it('provideJic pone la paleta en <html> al arrancar y cambiarPaleta la cambia en vivo; azul no deja clase', async () => {
+    TestBed.configureTestingModule({ providers: [provideJic({ paleta: 'uva' })] });
+    const apariencia = TestBed.inject(JicApariencia);
+    TestBed.tick();
+    const clases = () => [...document.documentElement.classList].filter((c) => c.startsWith('jic-paleta-'));
+    expect(clases()).toEqual(['jic-paleta-uva']);
+    apariencia.cambiarPaleta('granate');
+    TestBed.tick();
+    expect(clases()).toEqual(['jic-paleta-granate']);
+    apariencia.cambiarPaleta('azul');
+    TestBed.tick();
+    expect(clases()).toEqual([]);
   });
 });

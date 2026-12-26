@@ -2164,9 +2164,6 @@ export class JicDataGrid {
 
   private medirFijas(): void {
     const cuerpo = this.cuerpo().nativeElement;
-    // La fila de filtro se pega debajo del encabezado: necesita su alto.
-    const alto = cuerpo.querySelector<HTMLElement>('thead tr.encabezado')?.getBoundingClientRect().height ?? 0;
-    cuerpo.style.setProperty('--alto-encabezado', `${alto}px`);
     const encabezados = Array.from(cuerpo.querySelectorAll<HTMLElement>('thead th[data-clave]'));
     if (!encabezados.length) return;
     const pintadas = this.columnasPintadas();
