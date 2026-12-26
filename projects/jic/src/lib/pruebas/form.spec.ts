@@ -135,3 +135,30 @@ describe('jic-form con etiquetas dentro', () => {
     expect(activo.querySelector('.etiqueta')!.textContent!.trim()).toBe('Activo');
   });
 });
+
+describe('jic-form: botón en la fila', () => {
+  it('sólo guarda el alto de una etiqueta cuando las etiquetas van arriba', async () => {
+    @Component({
+      imports: [JicFormModule],
+      template: `
+        <jic-form id="arriba" [formData]="{ a: '' }" labelLocation="top" [colCount]="2">
+          <jici-item dataField="a" />
+          <jici-item itemType="button" horizontalAlignment="left"><jico-button-options text="Buscar" /></jici-item>
+        </jic-form>
+        <jic-form id="dentro" [formData]="{ a: '' }" labelMode="floating" [colCount]="2">
+          <jici-item dataField="a" />
+          <jici-item itemType="button"><jico-button-options text="Buscar" /></jici-item>
+        </jic-form>
+      `,
+    })
+    class Anfitrion {}
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const arriba = f.nativeElement.querySelector('#arriba .boton') as HTMLElement;
+    const dentro = f.nativeElement.querySelector('#dentro .boton') as HTMLElement;
+    expect(arriba.classList.contains('con-espacio')).toBe(true);
+    expect(arriba.style.justifyItems).toBe('start');
+    expect(dentro.classList.contains('con-espacio')).toBe(false);
+    expect(dentro.querySelector('jic-button')).not.toBeNull();
+  });
+});

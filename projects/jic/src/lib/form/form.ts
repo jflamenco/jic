@@ -377,10 +377,15 @@ export class JicPestanasDeForm {
       font-weight: 600;
       color: var(--jic-texto);
     }
+    /* Un botón no lleva etiqueta: sólo con etiquetas arriba guarda su alto, para quedar en la línea de los editores vecinos. */
     .boton {
-      display: flex;
-      align-items: end;
-      min-block-size: 100%;
+      display: grid;
+      gap: calc(var(--jic-espacio) / 2);
+      align-content: start;
+    }
+    .boton.con-espacio::before {
+      content: '\\00a0';
+      line-height: 1.43;
     }
   `,
   template: `
@@ -413,8 +418,9 @@ export class JicPestanasDeForm {
                 <div
                   class="boton"
                   [class]="it.cssClass() ?? ''"
+                  [class.con-espacio]="labelLocation() === 'top' && labelMode() === 'outside'"
                   [style.grid-column]="ocupa(it, cols)"
-                  [style.justify-content]="alineacion(it)"
+                  [style.justify-items]="alineacion(it)"
                 >
                   <ng-container [jicWidget]="'dxButton'" [jicWidgetOptions]="opcionesDeBoton(it)" />
                 </div>
@@ -539,7 +545,7 @@ export class JicForm {
 
   protected alineacion(it: ItemDeForm): string {
     const a = it.horizontalAlignment() ?? 'right';
-    return a === 'left' ? 'flex-start' : a === 'center' ? 'center' : 'flex-end';
+    return a === 'left' ? 'start' : a === 'center' ? 'center' : 'end';
   }
 
   protected opcionesDeBoton(it: ItemDeForm): Record<string, unknown> {

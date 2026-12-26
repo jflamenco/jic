@@ -208,7 +208,36 @@ export class App {
 
   protected readonly pacienteForm = { nombre: '', identidad: '', correo: '', edad: null, asegurado: false, notas: '' };
   protected interruptor = true;
+  protected readonly modosEdicion = [
+    { id: 'row', text: 'Fila' },
+    { id: 'cell', text: 'Celda' },
+    { id: 'batch', text: 'Lote' },
+    { id: 'popup', text: 'Popup' },
+    { id: 'form', text: 'Formulario' },
+  ];
+  protected readonly modoEdicion = signal('row');
+  protected readonly categorias = [
+    { id: 1, nombre: 'Material de curación' },
+    { id: 2, nombre: 'Medicamentos' },
+    { id: 3, nombre: 'Laboratorio' },
+  ];
+  protected readonly productos = [
+    { id: 1, nombre: 'Gasa estéril 10x10', categoria: 1, cantidad: 20, precio: 4.5, total: 90, activo: true },
+    { id: 2, nombre: 'Paracetamol 500 mg', categoria: 2, cantidad: 100, precio: 0.8, total: 80, activo: true },
+    { id: 3, nombre: 'Tubo de ensayo', categoria: 3, cantidad: 50, precio: 2.25, total: 112.5, activo: false },
+    { id: 4, nombre: 'Jeringa 5 ml', categoria: 1, cantidad: 200, precio: 1.1, total: 220, activo: true },
+  ];
+  protected readonly fijarCantidad = (nuevo: { cantidad?: number; total?: number }, valor: number, fila: { precio?: number }) => {
+    nuevo.cantidad = valor;
+    nuevo.total = (valor ?? 0) * (fila.precio ?? 0);
+  };
+  protected readonly fijarPrecio = (nuevo: { precio?: number; total?: number }, valor: number, fila: { cantidad?: number }) => {
+    nuevo.precio = valor;
+    nuevo.total = (valor ?? 0) * (fila.cantidad ?? 0);
+  };
   protected filaFiltro: boolean | null = true;
+
+  protected readonly buscarPaciente = () => this.anotar('buscar paciente');
 
   protected validarPaciente(): void {
     const r = this.grupo().instance.validate();

@@ -113,6 +113,43 @@
         </jic-data-grid>
       </section>
 
+      <section class="tarjeta ancha">
+        <div class="encabezado">
+          <div class="titulo">Grilla · edición de productos</div>
+          <jic-tabs
+            [items]="modosEdicion"
+            keyExpr="id"
+            [selectedItemKeys]="[modoEdicion()]"
+            (onItemClick)="modoEdicion.set($event.itemData.id)"
+          />
+        </div>
+        <jic-data-grid
+          [dataSource]="productos"
+          keyExpr="id"
+          height="320"
+          [showBorders]="true"
+          (onInitNewRow)="$event.data.cantidad = 1; $event.data.activo = true"
+          (onSaved)="anotar('guardado: ' + $event.changes.length + ' cambio(s)')"
+        >
+          <jico-editing [mode]="modoEdicion()" [allowUpdating]="true" [allowAdding]="true" [allowDeleting]="true">
+            <jico-popup title="Producto" [width]="520" />
+            <jico-form [colCount]="2" labelLocation="top" />
+          </jico-editing>
+          <jici-column dataField="nombre" caption="Producto">
+            <jici-validation-rule type="required" message="Escriba el producto" />
+          </jici-column>
+          <jici-column dataField="categoria" caption="Categoría">
+            <jico-lookup [dataSource]="categorias" valueExpr="id" displayExpr="nombre" />
+          </jici-column>
+          <jici-column dataField="cantidad" caption="Cantidad" dataType="number" [setCellValue]="fijarCantidad">
+            <jici-validation-rule type="range" [min]="1" message="Mínimo 1" />
+          </jici-column>
+          <jici-column dataField="precio" caption="Precio" dataType="number" format="#,##0.00" [setCellValue]="fijarPrecio" />
+          <jici-column dataField="total" caption="Total" dataType="number" format="#,##0.00" [allowEditing]="false" />
+          <jici-column dataField="activo" caption="Activo" dataType="boolean" />
+        </jic-data-grid>
+      </section>
+
       <!-- Encabezado de grilla como el molde de HSCloud: título, principal, secundarios solo ícono a la derecha. -->
       <section class="tarjeta ancha">
         <div class="encabezado">
@@ -173,11 +210,14 @@
             labelMode="floating"
             (onFieldDataChanged)="anotar($event.dataField + ' = ' + $event.value)"
           >
-            <jici-item dataField="nombre" [colSpan]="2">
+            <jici-item dataField="nombre">
               <jici-validation-rule type="required" message="Escriba el nombre" />
             </jici-item>
             <jici-item dataField="identidad" [editorOptions]="{ maxLength: 15 }">
               <jici-validation-rule type="pattern" pattern="^\d{4}-\d{4}-\d{5}$" message="Use el formato 0801-1990-12345" />
+            </jici-item>
+            <jici-item itemType="button" horizontalAlignment="left">
+              <jico-button-options text="Buscar paciente" icon="search" stylingMode="outlined" [onClick]="buscarPaciente" />
             </jici-item>
             <jici-item dataField="correo" [editorOptions]="{ mode: 'email' }">
               <jici-validation-rule type="email" />
