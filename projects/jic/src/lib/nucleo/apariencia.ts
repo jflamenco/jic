@@ -4,8 +4,10 @@ import {
   InjectionToken,
   Signal,
   computed,
+  effect,
   inject,
   makeEnvironmentProviders,
+  provideEnvironmentInitializer,
   signal,
 } from '@angular/core';
 
@@ -14,12 +16,22 @@ import {
  * - `marca`: barra y menú en el color de acento, con el texto claro encima.
  * - `flotante`: barra y menú como tarjetas despegadas del borde, con sombra (la que se eligió para HSCloud).
  * - `riel`: barra y menú sobre el fondo de la página, sin sombra; el menú cerrado queda como una columna de íconos.
+ * - `lateral`: el menú ocupa todo el alto de la pantalla y lleva la marca arriba (`*jicTemplate="'marca'"` del drawer);
+ *   la barra queda transparente, a la derecha del menú.
  */
-export type JicAparienciaNombre = 'marca' | 'flotante' | 'riel';
+export type JicAparienciaNombre = 'marca' | 'flotante' | 'riel' | 'lateral';
+
+/**
+ * La paleta de color de la app: `azul` es la de HSCloud; las otras cambian el acento (y con él la marca, la selección y
+ * el foco) en el tema claro y en el oscuro. Los colores de los gráficos no cambian: son datos, no marca.
+ */
+export type JicPaletaNombre = 'azul' | 'turquesa' | 'uva' | 'granate';
 
 export interface JicConfig {
   /** La apariencia de toda la app. Por defecto `flotante`. */
   apariencia?: JicAparienciaNombre;
+  /** La paleta de color. Por defecto `azul`. */
+  paleta?: JicPaletaNombre;
   /**
    * Qué hace el botón de exportar de una grilla cuando la pantalla no cancela `onExporting` (como `dxDataGrid.defaultOptions`
    * con `onExporting` en HSCloud). Recibe el mismo evento.
@@ -32,17 +44,39 @@ export const JIC_CONFIG = new InjectionToken<JicConfig>('JIC_CONFIG', { provided
 
 /** En `app.config.ts`: `providers: [provideJic({ apariencia: 'marca' })]`. */
 export function provideJic(config: JicConfig): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: JIC_CONFIG, useValue: config }]);
+  // La paleta se pinta al arrancar aunque ninguna pantalla use la barra o el menú.
+  return makeEnvironmentProviders([{ provide: JIC_CONFIG, useValue: config }, provideEnvironmentInitializer(() => inject(JicApariencia))]);
 }
 
-/** La apariencia vigente; `cambiar()` la cambia en vivo (p. ej. desde las preferencias del usuario). */
+/** La apariencia y la paleta vigentes; `cambiar()` y `cambiarPaleta()` las cambian en vivo (p. ej. desde las preferencias). */
 @Injectable({ providedIn: 'root' })
 export class JicApariencia {
-  private readonly valor = signal<JicAparienciaNombre>(inject(JIC_CONFIG).apariencia ?? 'flotante');
+  private readonly config = inject(JIC_CONFIG);
+  private readonly valor = signal<JicAparienciaNombre>(this.config.apariencia ?? 'flotante');
   readonly actual = this.valor.asReadonly();
+  private readonly paletaActual = signal<JicPaletaNombre>(this.config.paleta ?? 'azul');
+  readonly paleta = this.paletaActual.asReadonly();
+  /**
+   * En `lateral`, el ancho que el menú le quita a la pantalla por cada lado: lo escribe el drawer y la barra principal
+   * se corre lo mismo, porque el menú le pasa por encima.
+   */
+  readonly reservaDelMenu = signal({ inicio: 0, fin: 0 });
+
+  constructor() {
+    // Una clase en <html>: los tokens de jic.css cambian el acento de toda la app, pantallas de HSCloud incluidas.
+    effect(() => {
+      const raiz = document.documentElement;
+      for (const c of [...raiz.classList]) if (c.startsWith('jic-paleta-')) raiz.classList.remove(c);
+      if (this.paleta() !== 'azul') raiz.classList.add(`jic-paleta-${this.paleta()}`);
+    });
+  }
 
   cambiar(apariencia: JicAparienciaNombre): void {
     this.valor.set(apariencia);
+  }
+
+  cambiarPaleta(paleta: JicPaletaNombre): void {
+    this.paletaActual.set(paleta);
   }
 }
 

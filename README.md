@@ -42,5 +42,8 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 | `confirm`, `alert`, `custom`, `notify` desde `'jic'`                           | `devextreme/ui/dialog`, `devextreme/ui/notify`                         |
 | `*jicTemplate`                                                                 | `*dxTemplate`                                                          |
 
-La barra principal (`<jic-toolbar principal>`), el drawer y su menú vienen en tres apariencias, `marca`, `flotante` y
-`riel`: `provideJic({ apariencia })` la elige para toda la app y `JicApariencia.cambiar()` la cambia en vivo.
+La barra principal (`<jic-toolbar principal>`), el drawer y su menú vienen en cuatro apariencias, `marca`, `flotante`,
+`riel` y `lateral` (menú a todo el alto con la marca arriba, `*jicTemplate="let m of 'marca'"` en el drawer, y la barra
+transparente): `provideJic({ apariencia })` la elige para toda la app y `JicApariencia.cambiar()` la cambia en vivo. La
+paleta de color (`azul`, `turquesa`, `uva`, `granate`) se elige igual, con `provideJic({ paleta })` y
+`JicApariencia.cambiarPaleta()`.

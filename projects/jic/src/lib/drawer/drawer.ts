@@ -5,6 +5,7 @@ import {
   ElementRef,
   booleanAttribute,
   computed,
+  effect,
   contentChildren,
   inject,
   input,
@@ -13,7 +14,7 @@ import {
   output,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { JicAparienciaNombre, TOKENS_SOBRE_MARCA, aparienciaEfectiva } from '../nucleo/apariencia';
+import { JicApariencia, JicAparienciaNombre, TOKENS_SOBRE_MARCA, aparienciaEfectiva } from '../nucleo/apariencia';
 import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 
 export type DrawerOpenedStateMode = 'shrink' | 'overlap' | 'push';
@@ -146,6 +147,50 @@ const MARGEN_FLOTANTE = 8;
     :host(.jic-flotante.slide.en-riel) .interior {
       inline-size: calc(var(--ancho) - ${MARGEN_FLOTANTE}px);
     }
+    /* lateral: el panel va de arriba abajo de la pantalla, sobre la barra, y el contenido se corre lo que mide. */
+    :host(.jic-lateral) .panel {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 5;
+    }
+    :host(.jic-lateral.despues) .panel {
+      inset-inline: auto 0;
+    }
+    :host(.jic-lateral:not(.overlap)) .contenido {
+      margin-inline-start: var(--ancho);
+      transition: margin var(--duracion) cubic-bezier(0.2, 0, 0, 1);
+    }
+    :host(.jic-lateral.despues:not(.overlap)) .contenido {
+      margin-inline: 0 var(--ancho);
+    }
+    :host(.jic-lateral.push) .contenido {
+      inline-size: 100%;
+    }
+    :host(.jic-lateral) .interior {
+      display: flex;
+      flex-direction: column;
+      background: var(--jic-fondo);
+      box-shadow: 0 0 24px color-mix(in srgb, #000 10%, transparent);
+    }
+    .marca {
+      flex: none;
+      display: flex;
+      align-items: center;
+      min-block-size: calc(var(--jic-alto) + 24px);
+      margin-inline: 12px;
+      border-block-end: 1px solid var(--jic-borde);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    :host(.en-riel) .marca {
+      margin-inline: 0;
+      justify-content: center;
+    }
+    .menu {
+      flex: 1;
+      min-block-size: 0;
+    }
     :host(.jic-riel) .interior {
       background: var(--jic-fondo-pagina);
       border-inline-end: 1px solid var(--jic-borde);
@@ -163,8 +208,15 @@ const MARGEN_FLOTANTE = 8;
   template: `
     <div class="panel" (pointerdown)="empezarDeslizar($event)">
       <div class="interior jic-desplazable">
+        @if (lateral() && plantillaMarca(); as t) {
+          <div class="marca"><ng-container *ngTemplateOutlet="t; context: { $implicit: { opened: opened() } }" /></div>
+        }
         @if (plantillaPanel(); as t) {
-          <ng-container *ngTemplateOutlet="t; context: { $implicit: {} }" />
+          @if (lateral()) {
+            <div class="menu"><ng-container *ngTemplateOutlet="t; context: { $implicit: {} }" /></div>
+          } @else {
+            <ng-container *ngTemplateOutlet="t; context: { $implicit: {} }" />
+          }
         }
       </div>
     </div>
@@ -194,6 +246,8 @@ export class JicDrawer {
   private readonly elemento: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly plantillas = contentChildren(JicTemplate);
   protected readonly plantillaPanel = computed(() => plantillaPorNombre(this.plantillas(), this.template()));
+  /** Sólo en `lateral`: lo que va arriba del menú (logo y nombre de la app); recibe `opened` para achicarse en el riel. */
+  protected readonly plantillaMarca = computed(() => plantillaPorNombre(this.plantillas(), 'marca'));
   readonly aparienciaActual = aparienciaEfectiva(this.apariencia);
   private readonly extra = computed(() => (this.aparienciaActual() === 'flotante' ? MARGEN_FLOTANTE : 0));
   protected readonly anchoAbierto = computed(() => this.maxSize() + this.extra());
@@ -202,6 +256,7 @@ export class JicDrawer {
   /** El menú de adentro va en riel: el panel está cerrado pero se ve. */
   readonly enRiel = computed(() => !this.opened() && this.minSize() > 0);
   private readonly despues = computed(() => ['after', 'right'].includes(this.position()));
+  protected readonly lateral = computed(() => this.aparienciaActual() === 'lateral');
   protected readonly clases = computed(
     () =>
       `${this.openedStateMode()} ${this.revealMode()} jic-${this.aparienciaActual()}` +
@@ -217,6 +272,13 @@ export class JicDrawer {
     document.addEventListener('pointerdown', fuera, true);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('pointerdown', fuera, true));
     queueMicrotask(() => this.onInitialized.emit({ component: this, element: this.elemento }));
+    // En lateral la barra principal se corre lo que el menú ocupa; en overlap el menú abierto la tapa, como al contenido.
+    const apariencia = inject(JicApariencia);
+    effect(() => {
+      const px = this.lateral() ? (this.openedStateMode() === 'overlap' ? this.anchoCerrado() : this.anchoActual()) : 0;
+      apariencia.reservaDelMenu.set(this.despues() ? { inicio: 0, fin: px } : { inicio: px, fin: 0 });
+    });
+    inject(DestroyRef).onDestroy(() => apariencia.reservaDelMenu.set({ inicio: 0, fin: 0 }));
   }
 
   get instance(): this {
