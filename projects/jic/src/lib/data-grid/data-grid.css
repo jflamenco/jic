@@ -9,6 +9,8 @@
   font: var(--jic-tam) / 1.43 var(--jic-fuente);
   --borde-celda: var(--jic-borde);
   --fondo-encabezado: var(--jic-fondo);
+  /* El alto de control de la grilla (normal o compacto), para los editores de celda que redefinen --jic-alto. */
+  --alto-base: var(--jic-alto);
 }
 :host(.bordes) {
   border: 1px solid var(--jic-borde);
@@ -92,11 +94,14 @@ td {
   border-inline-start: 1px solid var(--borde-celda);
 }
 
-/* Encabezado fijo arriba al desplazar. */
-thead th {
+/* Encabezado fijo arriba al desplazar: el thead entero, así la fila de filtro va pegada al encabezado sin medir nada
+   (medido, el hueco quedaba viejo al cambiar a compacto y las filas se asomaban por él). */
+thead {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
+}
+thead th {
   background: var(--fondo-encabezado);
   border-block-end: 1px solid var(--jic-borde);
   color: var(--jic-texto-secundario);
@@ -172,7 +177,6 @@ th {
 
 /* Fila de filtro: pegada bajo el encabezado, con editores compactos del alto de una fila. */
 thead .fila-filtro th {
-  inset-block-start: var(--alto-encabezado, 0);
   padding: 2px 4px;
   font-weight: 400;
 }
@@ -180,7 +184,8 @@ thead .fila-filtro th {
   display: flex;
   align-items: center;
   gap: 2px;
-  --jic-alto: calc(var(--alto-fila, 32px) - 4px);
+  /* Del alto de una fila de datos, también en compacto. */
+  --jic-alto: var(--alto-base);
   /* Como DevExtreme: campos sin borde; sólo la línea de abajo al pasar el mouse o al escribir. */
   --jic-borde: transparent;
   --jic-fondo-control: transparent;
@@ -529,7 +534,7 @@ button.item:disabled {
 td.editando {
   padding-block: 1px;
   padding-inline: 2px;
-  --jic-alto: calc(var(--alto-fila, 32px) - 2px);
+  --jic-alto: calc(var(--alto-base) - 2px);
 }
 td.modificada {
   background: color-mix(in srgb, var(--jic-aviso) 18%, transparent);
