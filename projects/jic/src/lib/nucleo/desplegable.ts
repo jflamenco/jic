@@ -45,8 +45,8 @@ export class Desplegable {
   abrir(): void {
     if (this.abierto()) return;
     this.ubicar();
-    this.capa.mostrar();
     this.abierto.set(true);
+    this.capa.mostrar();
     document.addEventListener('pointerdown', this.tocarAfuera, true);
     window.addEventListener('resize', this.seguir);
     window.addEventListener('scroll', this.seguir, true);

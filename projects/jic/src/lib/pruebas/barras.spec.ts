@@ -270,6 +270,9 @@ describe('un combo dentro de la app (barra principal + drawer + menú)', () => {
     flecha!.click();
     await esperar(f);
     expect(document.querySelectorAll('.desplegable .item').length).toBe(3);
+    // La lista va en <body>: dentro de la barra flotante (que tiene backdrop-filter) la tapaba la grilla.
+    expect(document.querySelector('.desplegable')?.parentElement).toBe(document.body);
+    expect(combo.querySelector('.desplegable')).toBeNull();
     const campo = combo.querySelector('input') as HTMLInputElement;
     campo.value = 'mar';
     campo.dispatchEvent(new Event('input', { bubbles: true }));

@@ -14,13 +14,12 @@ export class Capa {
   ) {}
 
   mostrar(): HTMLElement[] {
-    if (!this.vista) {
-      this.vista = this.vcr.createEmbeddedView(this.plantilla());
-      this.vista.detectChanges();
-    }
-    const nodos = this.nodos();
-    for (const n of nodos) if (n.parentNode !== document.body) document.body.appendChild(n);
-    return nodos;
+    this.vista ??= this.vcr.createEmbeddedView(this.plantilla());
+    this.vista.detectChanges();
+    // También los comentarios: son las anclas de los @if de la plantilla, y lo que un @if pinte después nace junto a su
+    // ancla. Si el ancla se quedara en el control, la lista se pintaría ahí, dentro de quien la recorte o la tape.
+    for (const n of this.vista.rootNodes as Node[]) if (n.parentNode !== document.body) document.body.appendChild(n);
+    return this.nodos();
   }
 
   nodos(): HTMLElement[] {
