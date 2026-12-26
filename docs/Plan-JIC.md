@@ -238,6 +238,8 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
 - 2026-12-26: una columna `width="auto"` con `wordWrapEnabled` partía las cifras dígito a dígito (el `overflow-wrap:
 anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del ancho de lo que tiene, y el resto de las
   celdas parte con `break-word`.
+- 2026-12-26: un editor que pasa al menú de la barra (`locateInMenu`) ocupa todo el ancho del menú, como en
+  DevExtreme; HSCloud lo forzaba con reglas `.dx-toolbar-menu-section` en cada pantalla.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

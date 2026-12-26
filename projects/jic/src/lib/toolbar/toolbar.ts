@@ -205,7 +205,7 @@ type Lado = 'before' | 'center' | 'after';
     <ng-template #panel>
       @if (desplegable.abierto()) {
         <div
-          class="desplegable"
+          class="desplegable jic-menu-barra"
           role="menu"
           [class.arriba]="desplegable.posicion().arriba"
           [style.top.px]="desplegable.posicion().top"
