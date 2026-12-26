@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
   viewChild,
+  forwardRef,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { JicButton } from '../button/button';
@@ -56,6 +57,7 @@ interface Fila<T> {
 
 @Component({
   selector: 'jic-select-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicSelectBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, JicIcono, JicButton],
   styles: [
@@ -168,7 +170,7 @@ interface Fila<T> {
           }
         }
       </div>
-      @if (errorPropio(); as error) {
+      @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>

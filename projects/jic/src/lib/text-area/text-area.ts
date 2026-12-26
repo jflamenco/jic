@@ -8,6 +8,7 @@ import {
   input,
   output,
   viewChild,
+  forwardRef,
 } from '@angular/core';
 import { JicEditor } from '../nucleo/editor';
 import { ESTILOS_CAMPO } from '../nucleo/estilos-campo';
@@ -15,6 +16,7 @@ import { Medida, aCss } from '../nucleo/medida';
 
 @Component({
   selector: 'jic-text-area',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicTextArea) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_CAMPO,
@@ -74,7 +76,7 @@ import { Medida, aCss } from '../nucleo/medida';
           <label class="etiqueta" [class.arriba]="etiquetaArriba()" [for]="idCampo()">{{ label() }}</label>
         }
       </div>
-      @if (errorPropio(); as error) {
+      @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>

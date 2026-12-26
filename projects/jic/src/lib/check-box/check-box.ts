@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild, forwardRef } from '@angular/core';
 import { JicEditor } from '../nucleo/editor';
 
 @Component({
   selector: 'jic-check-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicCheckBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -62,6 +63,13 @@ import { JicEditor } from '../nucleo/editor';
       inline-size: 75%;
       block-size: 75%;
     }
+    :host:has(.mensaje-error) {
+      flex-direction: column;
+    }
+    .mensaje-error {
+      font-size: var(--jic-tam-chico);
+      color: var(--jic-peligro);
+    }
     .invalido .marca {
       border-color: var(--jic-peligro);
     }
@@ -94,6 +102,9 @@ import { JicEditor } from '../nucleo/editor';
       }
       <ng-content />
     </label>
+    @if (mensajeError(); as error) {
+      <span class="mensaje-error">{{ error }}</span>
+    }
   `,
 })
 export class JicCheckBox extends JicEditor<boolean> {

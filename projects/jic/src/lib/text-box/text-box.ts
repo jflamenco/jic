@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, signal, viewChild, forwardRef } from '@angular/core';
 import { JicEditor } from '../nucleo/editor';
 import { ESTILOS_CAMPO } from '../nucleo/estilos-campo';
 import { JicIcono } from '../nucleo/icono';
@@ -7,6 +7,7 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
 
 @Component({
   selector: 'jic-text-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicTextBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [JicIcono],
   styles: [ESTILOS_CAMPO],
@@ -59,7 +60,7 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
         }
         <ng-content />
       </div>
-      @if (errorPropio(); as error) {
+      @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>

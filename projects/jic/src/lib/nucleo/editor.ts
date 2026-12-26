@@ -99,6 +99,10 @@ export abstract class JicEditor<T> {
   protected readonly invalido = computed(() => this.isValid() === false || this.errorPropio() !== null);
   /** El error que puso un validador (jic-validator); null si está bien. */
   readonly errorPropio = signal<string | null>(null);
+  /** El texto bajo el campo: el del validador o, con `[isValid]="false"`, el de `validationError`. */
+  protected readonly mensajeError = computed(
+    () => this.errorPropio() ?? (this.isValid() === false ? (this.validationError()?.message ?? null) : null),
+  );
 
   private readonly idAuto = idUnico('jic-campo');
   private ultimoEmitido: T | null | undefined = null;

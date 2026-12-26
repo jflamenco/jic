@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
   viewChild,
+  forwardRef,
 } from '@angular/core';
 import { JicCalendar, ZoomLevel } from '../calendar/calendar';
 import { Desplegable, ESTILOS_DESPLEGABLE } from '../nucleo/desplegable';
@@ -38,6 +39,7 @@ export function formatoDeSerializacion(valor: unknown): string | null {
  */
 @Component({
   selector: 'jic-date-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicDateBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [JicIcono, JicCalendar],
   styles: [
@@ -141,7 +143,7 @@ export function formatoDeSerializacion(valor: unknown): string | null {
           </button>
         }
       </div>
-      @if (errorPropio(); as error) {
+      @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>

@@ -44,7 +44,7 @@ function leerJic() {
   const clases = new Map();
   for (const archivo of archivosDe(raiz, ['.ts'])) {
     const s = readFileSync(archivo, 'utf8');
-    const re = /@(?:Component|Directive)\(\{([\s\S]*?)\}\)\s*export (?:abstract )?class (\w+)(?:<[^>]*>)?(?: extends (\w+))?/g;
+    const re = /@(?:Component|Directive)\(\{([\s\S]*?)\}\)\s*(?:\/\/[^\n]*\n\s*)*export (?:abstract )?class (\w+)(?:<[^>]*>)?(?: extends (\w+))?/g;
     let m;
     while ((m = re.exec(s))) {
       const selector = /selector:\s*'([^']+)'/.exec(m[1])?.[1];
@@ -144,7 +144,7 @@ function revisarTs(ts) {
         .split(',')
         .map((x) => x.trim())
         .filter(Boolean)) {
-        const sin = n.replace(/^Dx/, '').replace(/(Module|Component)$/, '');
+        const sin = n.replace(/^Dx[io]?(?=[A-Z])/, '').replace(/(Module|Component)$/, '');
         if (!clasePorDx.has(sin)) faltas.push(`import ${n} de ${origen}`);
       }
     } else if (!datos && DE_DATOS.test(origen)) {
@@ -193,7 +193,7 @@ function migrarTs(ts) {
       .split(',')
       .map((x) => x.trim())
       .filter(Boolean)) {
-      const sin = n.replace(/^Dx/, '').replace(/(Module|Component)$/, '');
+      const sin = n.replace(/^Dx[io]?(?=[A-Z])/, '').replace(/(Module|Component)$/, '');
       nombres.push(n.endsWith('Module') ? `Jic${sin}Module` : (clasePorDx.get(sin) ?? n));
     }
     return marca;
