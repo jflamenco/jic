@@ -1,0 +1,110 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { CustomStore } from '../datos/stores';
+import { DataSource } from '../datos/data-source';
+import { JicSelectBoxModule, SelectionChangedEvent } from '../select-box/select-box';
+
+const cuentas = [
+  { id: 1, codigo: '1101', nombre: 'Caja general' },
+  { id: 2, codigo: '1102', nombre: 'Bancos' },
+  { id: 3, codigo: '2101', nombre: 'Proveedores' },
+];
+
+@Component({
+  imports: [JicSelectBoxModule],
+  template: `
+    <jic-select-box
+      id="a"
+      [items]="cuentas"
+      valueExpr="id"
+      [displayExpr]="texto"
+      [searchEnabled]="true"
+      [searchTimeout]="0"
+      [(value)]="elegida"
+      (onSelectionChanged)="cambios.push($event)"
+    />
+    <jic-select-box id="b" [dataSource]="remoto" valueExpr="id" displayExpr="nombre" [(value)]="remota" />
+    <jic-select-box id="c" [items]="['Contado', 'Crédito']" [(value)]="forma" />
+  `,
+})
+class Anfitrion {
+  readonly cuentas = cuentas;
+  readonly elegida = signal<number | null>(2);
+  readonly remota = signal<number | null>(3);
+  readonly forma = signal<string | null>(null);
+  readonly cambios: SelectionChangedEvent<unknown>[] = [];
+  pedidosPorClave: unknown[] = [];
+  readonly texto = (c: { codigo: string; nombre: string } | null) => (c ? `${c.codigo} ${c.nombre}` : '');
+  readonly remoto = new DataSource({
+    store: new CustomStore({
+      key: 'id',
+      load: () => Promise.resolve(cuentas.slice(0, 1)),
+      byKey: (id: number) => (this.pedidosPorClave.push(id), Promise.resolve(cuentas.find((c) => c.id === id))),
+    }),
+  });
+}
+
+const esperar = () => new Promise((r) => setTimeout(r, 0));
+const opciones = () => Array.from(document.querySelectorAll<HTMLElement>('.desplegable .item'));
+
+describe('jic-select-box', () => {
+  afterEach(() => document.querySelectorAll('.desplegable').forEach((n) => n.remove()));
+
+  async function montar() {
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    await esperar();
+    await f.whenStable();
+    const campo = (id: string) => f.nativeElement.querySelector(`#${id} input`) as HTMLInputElement;
+    return { f, a: f.componentInstance, campo };
+  }
+
+  it('muestra el texto del valor con displayExpr de función', async () => {
+    const { campo } = await montar();
+    expect(campo('a').value).toBe('1102 Bancos');
+  });
+
+  it('pide por byKey el ítem que no está en la página cargada', async () => {
+    const { a, campo } = await montar();
+    expect(a.pedidosPorClave).toEqual([3]);
+    expect(campo('b').value).toBe('Proveedores');
+  });
+
+  it('busca lo tecleado y elige con flecha y Enter', async () => {
+    const { f, a, campo } = await montar();
+    const c = campo('a');
+    c.dispatchEvent(new FocusEvent('focus'));
+    c.value = 'prov';
+    c.dispatchEvent(new Event('input'));
+    await esperar();
+    await f.whenStable();
+    expect(opciones().map((o) => o.textContent?.trim())).toEqual(['2101 Proveedores']);
+    c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await f.whenStable();
+    expect(a.elegida()).toBe(3);
+    expect(a.cambios.at(-1)?.selectedItem).toEqual(cuentas[2]);
+    expect(c.value).toBe('2101 Proveedores');
+  });
+
+  it('Escape cierra y deja el texto del valor', async () => {
+    const { f, campo } = await montar();
+    const c = campo('a');
+    c.value = 'xx';
+    c.dispatchEvent(new Event('input'));
+    await f.whenStable();
+    c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await f.whenStable();
+    expect(opciones()).toHaveLength(0);
+    expect(c.value).toBe('1102 Bancos');
+  });
+
+  it('con un arreglo de textos el valor es el texto y el clic elige', async () => {
+    const { f, a } = await montar();
+    (f.nativeElement.querySelector('#c .caja') as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await f.whenStable();
+    expect(opciones().map((o) => o.textContent?.trim())).toEqual(['Contado', 'Crédito']);
+    opciones()[1].click();
+    await f.whenStable();
+    expect(a.forma()).toBe('Crédito');
+  });
+});

@@ -98,7 +98,23 @@ function migrarPlantilla(html) {
 
 // ---------- TypeScript ----------
 const IMPORT = /import\s+(type\s+)?(\{[^}]*\}|[\w$]+)\s+from\s+'(devextreme(?:-angular)?(?:\/[\w/.-]+)?)';?(\r?\n)?/g;
-const DESTINO_DIRECTO = new Set(['devextreme/ui/dialog']);
+// Imports que pasan a 'jic' con el mismo nombre; los de import por defecto llevan el nombre que exporta JIC.
+const DESTINO_DIRECTO = new Set(['devextreme/ui/dialog', 'devextreme/common/data']);
+const POR_DEFECTO = new Map([
+  ['devextreme/ui/notify', 'notify'],
+  ['devextreme/data/custom_store', 'CustomStore'],
+  ['devextreme/data/data_source', 'DataSource'],
+  ['devextreme/data/array_store', 'ArrayStore'],
+]);
+const NOMBRES_DATOS = new Set([
+  'CustomStore',
+  'DataSource',
+  'ArrayStore',
+  'LoadOptions',
+  'CustomStoreOptions',
+  'DataSourceOptions',
+  'ArrayStoreOptions',
+]);
 
 function revisarTs(ts) {
   const faltas = [];
@@ -113,7 +129,14 @@ function revisarTs(ts) {
         const sin = n.replace(/^Dx/, '').replace(/(Module|Component)$/, '');
         if (!clasePorDx.has(sin)) faltas.push(`import ${n} de ${origen}`);
       }
-    } else if (!DESTINO_DIRECTO.has(origen) && origen !== 'devextreme/ui/notify') {
+    } else if (origen === 'devextreme/common/data') {
+      for (const n of m[2]
+        .replace(/[{}]/g, '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean))
+        if (!NOMBRES_DATOS.has(n)) faltas.push(`import ${n} de ${origen}`);
+    } else if (!DESTINO_DIRECTO.has(origen) && !POR_DEFECTO.has(origen)) {
       faltas.push(`import de ${origen}`);
     }
   }
@@ -126,9 +149,10 @@ function migrarTs(ts) {
   // El import de 'jic' queda donde estaba el primero de DevExtreme; los demás se quitan con su salto de línea.
   const lugar = () => (nombres.length ? '' : MARCA);
   let salida = ts.replace(IMPORT, (todo, tipo, que, origen) => {
-    if (origen === 'devextreme/ui/notify') {
+    if (POR_DEFECTO.has(origen)) {
       const marca = lugar();
-      nombres.push(que.trim() === 'notify' ? 'notify' : `notify as ${que.trim()}`);
+      const nombre = POR_DEFECTO.get(origen);
+      nombres.push(que.trim() === nombre ? nombre : `${nombre} as ${que.trim()}`);
       return marca;
     }
     if (DESTINO_DIRECTO.has(origen)) {

@@ -99,3 +99,12 @@ h3 {
     display: none;
   }
 }
+.dos-lineas {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.dos-lineas small {
+  color: var(--subtitle-text-color);
+  font-size: var(--hs-font-size-xs);
+}

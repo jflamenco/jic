@@ -4,11 +4,14 @@ import {
   JicButtonModule,
   JicCheckBoxModule,
   JicLoadIndicatorModule,
+  JicSelectBoxModule,
   JicLoadPanelModule,
   JicNumberBoxModule,
   JicPopupModule,
   JicTextAreaModule,
   JicTextBoxModule,
+  CustomStore,
+  DataSource,
   alert,
   confirm,
   notify,
@@ -25,6 +28,7 @@ import {
     JicCheckBoxModule,
     JicTextAreaModule,
     JicLoadIndicatorModule,
+    JicSelectBoxModule,
     JicLoadPanelModule,
     JicPopupModule,
     JsonPipe,
@@ -49,6 +53,50 @@ export class App {
   protected tres: boolean | null = null;
   protected nota = '';
   protected alta = { descripcion: '', precio: null as number | null, exento: false };
+
+  // Un catálogo «remoto» de 300 pacientes: pagina de 20, busca en el servidor y resuelve el elegido por byKey,
+  // igual que core/data/store-remoto.ts de HSCloud.
+  private readonly todos = Array.from({ length: 300 }, (_, i) => ({
+    pacienteId: i + 1,
+    nombre: `Paciente ${String(i + 1).padStart(3, '0')}`,
+    dni: `0801-19${80 + (i % 20)}-${10000 + i}`,
+  }));
+  protected readonly pacientes = new DataSource({
+    store: new CustomStore({
+      key: 'pacienteId',
+      load: async (o) => {
+        await new Promise((r) => setTimeout(r, 350));
+        const t = String(o.searchValue ?? '').toLowerCase();
+        const lista = this.todos.filter((p) => !t || p.nombre.toLowerCase().includes(t) || p.dni.includes(t));
+        return { data: lista.slice(o.skip ?? 0, (o.skip ?? 0) + (o.take ?? 50)), totalCount: lista.length };
+      },
+      byKey: async (id: number) => this.todos.find((p) => p.pacienteId === id)!,
+    }),
+  });
+  protected paciente: number | null = 187;
+  protected readonly cuentas = [
+    { id: 1, codigo: '1101', nombre: 'Caja general' },
+    { id: 2, codigo: '1102', nombre: 'Bancos' },
+    { id: 3, codigo: '1201', nombre: 'Clientes' },
+    { id: 4, codigo: '2101', nombre: 'Proveedores' },
+    { id: 5, codigo: '4101', nombre: 'Ingresos por servicios' },
+  ];
+  protected readonly textoCuenta = (c: { codigo: string; nombre: string } | null) => (c ? `${c.codigo} · ${c.nombre}` : '');
+  protected cuenta: number | null = 2;
+  protected forma: string | null = 'Contado';
+  protected readonly botonesCuenta = [
+    'clear' as const,
+    {
+      name: 'recargar',
+      location: 'after' as const,
+      options: {
+        icon: 'refresh',
+        hint: 'Recargar cuentas',
+        stylingMode: 'text',
+        onClick: () => notify('Cuentas recargadas', 'info', 1500),
+      },
+    },
+  ];
 
   protected readonly opcionesGuardar = { text: 'Guardar', type: 'default', stylingMode: 'contained', onClick: () => this.guardar() };
   protected readonly opcionesCancelar = { text: 'Cancelar', type: 'danger', stylingMode: 'text', onClick: () => this.popup.set(false) };

@@ -1,0 +1,186 @@
+import { LoadOptions, consultar, leerCampo } from './consulta';
+
+export type { LoadOptions } from './consulta';
+
+type Resultado<T> = T[] | { data: T[]; totalCount?: number } | null | undefined;
+type Async<V> = V | PromiseLike<V>;
+
+/** Lo que devuelve `load`: la página y, si se sabe, el total sin paginar. */
+export interface Pagina<T> {
+  data: T[];
+  totalCount: number | null;
+}
+
+export interface CustomStoreOptions<T = any, K = any> {
+  key?: string | string[];
+  load?: (loadOptions: LoadOptions<T>) => Async<Resultado<T>>;
+  byKey?: (key: K, extra?: unknown) => Async<T>;
+  insert?: (values: T) => Async<unknown>;
+  update?: (key: K, values: T) => Async<unknown>;
+  remove?: (key: K) => Async<unknown>;
+  totalCount?: (loadOptions: LoadOptions<T>) => Async<number>;
+  /** 'raw': `load` trae todo una vez y el resto (filtro, orden, página) se hace en memoria. */
+  loadMode?: 'processed' | 'raw';
+  cacheRawData?: boolean;
+  onLoaded?: (resultado: T[]) => void;
+}
+
+/** La base de los dos stores: clave, y lo que DevExtreme expone como `key()` y `keyOf()`. */
+abstract class StoreBase<T, K> {
+  constructor(protected readonly clave?: string | string[]) {}
+
+  key(): string | string[] | undefined {
+    return this.clave;
+  }
+
+  keyOf(item: T): K {
+    if (!this.clave) return item as unknown as K;
+    if (Array.isArray(this.clave)) return Object.fromEntries(this.clave.map((c) => [c, leerCampo(item, c)])) as K;
+    return leerCampo(item, this.clave) as K;
+  }
+
+  abstract load(loadOptions?: LoadOptions<T>): Promise<T[]>;
+  /** Como `load`, pero con el total: lo que necesitan la grilla paginada y el combo con desplazamiento. */
+  abstract cargar(loadOptions?: LoadOptions<T>): Promise<Pagina<T>>;
+  abstract byKey(key: K): Promise<T | undefined>;
+}
+
+function normalizar<T>(r: Resultado<T>): Pagina<T> {
+  if (Array.isArray(r)) return { data: r, totalCount: null };
+  return { data: r?.data ?? [], totalCount: r?.totalCount ?? null };
+}
+
+const iguales = (a: unknown, b: unknown) => a === b || (typeof a === 'object' && a !== null && JSON.stringify(a) === JSON.stringify(b));
+
+export class CustomStore<T = any, K = any> extends StoreBase<T, K> {
+  private crudo: Promise<T[]> | null = null;
+
+  constructor(private readonly o: CustomStoreOptions<T, K> = {}) {
+    super(o.key);
+  }
+
+  async cargar(loadOptions: LoadOptions<T> = {}): Promise<Pagina<T>> {
+    if (this.o.loadMode === 'raw') {
+      const r = consultar(await this.todo(), loadOptions);
+      return { data: r.data, totalCount: r.totalCount };
+    }
+    if (!this.o.load) return { data: [], totalCount: 0 };
+    const pagina = normalizar(await this.o.load(loadOptions));
+    if (pagina.totalCount == null && loadOptions.requireTotalCount && this.o.totalCount)
+      pagina.totalCount = await this.o.totalCount(loadOptions);
+    this.o.onLoaded?.(pagina.data);
+    return pagina;
+  }
+
+  async load(loadOptions: LoadOptions<T> = {}): Promise<T[]> {
+    return (await this.cargar(loadOptions)).data;
+  }
+
+  async byKey(key: K): Promise<T | undefined> {
+    if (this.o.byKey) return await this.o.byKey(key);
+    // Sin byKey, DevExtreme busca con un filtro por la clave; en modo crudo, en lo ya cargado.
+    const clave = this.clave;
+    if (this.o.loadMode === 'raw' || !clave || Array.isArray(clave)) return (await this.todo()).find((i) => iguales(this.keyOf(i), key));
+    return (await this.load({ filter: [clave, '=', key] }))[0];
+  }
+
+  async totalCount(loadOptions: LoadOptions<T> = {}): Promise<number> {
+    if (this.o.totalCount && this.o.loadMode !== 'raw') return await this.o.totalCount(loadOptions);
+    const p = await this.cargar({ ...loadOptions, skip: undefined, take: undefined, requireTotalCount: true });
+    return p.totalCount ?? p.data.length;
+  }
+
+  async insert(values: T): Promise<unknown> {
+    const r = await this.o.insert?.(values);
+    this.clearRawDataCache();
+    return r;
+  }
+
+  async update(key: K, values: T): Promise<unknown> {
+    const r = await this.o.update?.(key, values);
+    this.clearRawDataCache();
+    return r;
+  }
+
+  async remove(key: K): Promise<unknown> {
+    const r = await this.o.remove?.(key);
+    this.clearRawDataCache();
+    return r;
+  }
+
+  /** Puede editar o dar de alta: DevExtreme lo decide por la presencia de insert/update/remove. */
+  puede(operacion: 'insert' | 'update' | 'remove'): boolean {
+    return !!this.o[operacion];
+  }
+
+  clearRawDataCache(): void {
+    this.crudo = null;
+  }
+
+  private todo(): Promise<T[]> {
+    if (!this.crudo || this.o.cacheRawData === false) {
+      this.crudo = Promise.resolve(this.o.load?.({})).then((r) => normalizar(r).data);
+      // Si falla, no se queda guardado el error: el siguiente intento vuelve a pedir.
+      this.crudo.catch(() => (this.crudo = null));
+    }
+    return this.crudo;
+  }
+}
+
+export interface ArrayStoreOptions<T = any> {
+  data?: T[];
+  key?: string | string[];
+}
+
+export class ArrayStore<T = any, K = any> extends StoreBase<T, K> {
+  private datos: T[];
+
+  constructor(o: ArrayStoreOptions<T> | T[] = {}) {
+    const opciones = Array.isArray(o) ? { data: o } : o;
+    super(opciones.key);
+    this.datos = opciones.data ?? [];
+  }
+
+  async cargar(loadOptions: LoadOptions<T> = {}): Promise<Pagina<T>> {
+    const r = consultar(this.datos, loadOptions);
+    return { data: r.data, totalCount: r.totalCount };
+  }
+
+  async load(loadOptions: LoadOptions<T> = {}): Promise<T[]> {
+    return (await this.cargar(loadOptions)).data;
+  }
+
+  async byKey(key: K): Promise<T | undefined> {
+    return this.datos.find((i) => iguales(this.keyOf(i), key));
+  }
+
+  async totalCount(loadOptions: LoadOptions<T> = {}): Promise<number> {
+    return consultar(this.datos, { ...loadOptions, skip: undefined, take: undefined }).totalCount;
+  }
+
+  async insert(values: T): Promise<T> {
+    this.datos = [...this.datos, values];
+    return values;
+  }
+
+  async update(key: K, values: Partial<T>): Promise<T | undefined> {
+    const i = this.datos.findIndex((d) => iguales(this.keyOf(d), key));
+    if (i < 0) return undefined;
+    this.datos = this.datos.map((d, j) => (j === i ? { ...d, ...values } : d));
+    return this.datos[i];
+  }
+
+  async remove(key: K): Promise<void> {
+    this.datos = this.datos.filter((d) => !iguales(this.keyOf(d), key));
+  }
+
+  puede(): boolean {
+    return true;
+  }
+
+  clear(): void {
+    this.datos = [];
+  }
+}
+
+export type Store<T = any, K = any> = CustomStore<T, K> | ArrayStore<T, K>;

@@ -67,6 +67,42 @@
   </section>
 
   <section class="tarjeta">
+    <h3>Combos</h3>
+    <div class="campos">
+      <jic-select-box
+        label="Paciente"
+        [dataSource]="pacientes"
+        valueExpr="pacienteId"
+        displayExpr="nombre"
+        [searchEnabled]="true"
+        searchMode="contains"
+        [searchExpr]="['nombre', 'dni']"
+        [minSearchLength]="2"
+        [searchTimeout]="350"
+        [showClearButton]="true"
+        [(value)]="paciente"
+      >
+        <div *jicTemplate="let p of 'item'" class="dos-lineas">
+          <span>{{ p.nombre }}</span
+          ><small>{{ p.dni }}</small>
+        </div>
+      </jic-select-box>
+      <jic-select-box
+        label="Cuenta"
+        [items]="cuentas"
+        valueExpr="id"
+        [displayExpr]="textoCuenta"
+        [searchEnabled]="true"
+        [buttons]="botonesCuenta"
+        [(value)]="cuenta"
+      />
+      <jic-select-box label="Forma de pago" labelMode="outside" [items]="['Contado', 'Crédito', 'Seguro']" [(value)]="forma" />
+      <jic-select-box label="Sólo lectura" [items]="cuentas" valueExpr="id" displayExpr="nombre" [value]="4" [readOnly]="true" />
+    </div>
+    <p class="nota">paciente = {{ paciente | json }} · cuenta = {{ cuenta | json }} · forma = {{ forma | json }}</p>
+  </section>
+
+  <section class="tarjeta">
     <h3>Casillas y área</h3>
     <div class="fila">
       <jic-check-box text="Activo" [(value)]="activo" />

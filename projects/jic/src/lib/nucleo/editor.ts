@@ -30,6 +30,7 @@ export interface EditorEvent {
     '[class.jic-deshabilitado]': 'disabled()',
     '[class.jic-solo-lectura]': 'readOnly()',
     '[attr.title]': 'hint() || null',
+    '[style.display]': 'visible() ? null : "none"',
   },
 })
 export abstract class JicEditor<T> {
@@ -43,6 +44,7 @@ export abstract class JicEditor<T> {
   readonly showClearButton = input(false, { transform: booleanAttribute });
   readonly width = input<Medida>();
   readonly hint = input<string | undefined>();
+  readonly visible = input(true);
   readonly inputId = input<string | undefined>();
   readonly inputAttr = input<Record<string, string> | undefined>();
   readonly elementAttr = input<Record<string, string> | undefined>();
@@ -68,7 +70,7 @@ export abstract class JicEditor<T> {
   );
   protected readonly etiquetaDentro = computed(() => !!this.label() && (this.labelMode() === 'static' || this.labelMode() === 'floating'));
   protected readonly placeholderVisible = computed(() =>
-    this.labelMode() === 'floating' && this.label() && !this.enfocado() ? '' : this.placeholder(),
+    this.labelMode() === 'floating' && this.label() && !this.enfocado() ? '' : this.placeholder() || this.placeholderPorDefecto(),
   );
   protected readonly borrable = computed(() => this.showClearButton() && !this.readOnly() && !this.disabled() && !this.vacio());
   protected readonly invalido = computed(() => this.isValid() === false || this.errorPropio() !== null);
@@ -109,6 +111,11 @@ export abstract class JicEditor<T> {
     if (this.iguales(nuevo, this.value())) return;
     this.eventoPendiente = event;
     this.value.set(nuevo);
+  }
+
+  /** El texto de ayuda cuando no se pasa `placeholder` (el combo dice «Seleccione...», como DevExtreme en español). */
+  protected placeholderPorDefecto(): string {
+    return '';
   }
 
   protected estaVacio(v: T | null): boolean {
