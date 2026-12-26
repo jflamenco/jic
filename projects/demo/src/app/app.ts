@@ -194,6 +194,16 @@ export class App {
     { titulo: 'Diagnósticos', texto: 'Hipertensión arterial controlada.' },
   ];
   protected readonly popoverVisible = signal(false);
+  protected readonly cuentas = [
+    { cuentaId: 1, padreId: null, nomenclatura: '1', nombre: 'Activo', esDetalle: false },
+    { cuentaId: 2, padreId: 1, nomenclatura: '1.1', nombre: 'Activo corriente', esDetalle: false },
+    { cuentaId: 3, padreId: 2, nomenclatura: '1.1.01', nombre: 'Caja general', esDetalle: true },
+    { cuentaId: 4, padreId: 2, nomenclatura: '1.1.02', nombre: 'Bancos', esDetalle: true },
+    { cuentaId: 5, padreId: 1, nomenclatura: '1.2', nombre: 'Activo no corriente', esDetalle: false },
+    { cuentaId: 6, padreId: 5, nomenclatura: '1.2.01', nombre: 'Equipo médico', esDetalle: true },
+    { cuentaId: 7, padreId: null, nomenclatura: '2', nombre: 'Pasivo', esDetalle: false },
+    { cuentaId: 8, padreId: 7, nomenclatura: '2.1', nombre: 'Proveedores', esDetalle: true },
+  ];
   protected readonly pasos = [
     { label: 'Datos de admisión', icon: 'event' },
     { label: 'Información personal', icon: 'user' },

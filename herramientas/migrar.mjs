@@ -148,6 +148,7 @@ const POR_DEFECTO = new Map([
 const DE_RUTAS = new Map(
   Object.entries({
     'devextreme/common': { EditorStyle: 'EditorStyle', ValidationRule: 'ValidationRule' },
+    'devextreme/ui/tree_list': { default: 'JicDataGrid' },
     'devextreme/ui/data_grid': { default: 'JicDataGrid', RowUpdatingEvent: 'RowUpdatingEvent', ExportingEvent: 'DataGridExportingEvent' },
     'devextreme/ui/text_box': { default: 'JicTextBox' },
     'devextreme/ui/select_box': { default: 'JicSelectBox' },

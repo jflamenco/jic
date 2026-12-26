@@ -150,6 +150,14 @@ export class JicGridColumnFixing {
   readonly enabled = input(false);
 }
 
+/** `<dxo-search>`: aceptado. Suelto en la grilla DevExtreme lo ignora; la búsqueda es `jico-search-panel`. */
+@Directive({ selector: 'jico-search' })
+export class JicGridSearch {
+  readonly enabled = input(false);
+  readonly timeout = input<number | undefined>();
+  readonly mode = input<string | undefined>();
+}
+
 /** `<dxo-filter-row>`: una fila bajo el encabezado con un editor por columna y su operación (contiene, =, <…). */
 @Directive({ selector: 'jico-filter-row, jico-data-grid-filter-row' })
 export class JicGridFilterRow {

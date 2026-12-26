@@ -20,7 +20,14 @@ export interface Grupo {
   hijos: Grupo[];
 }
 
-export type Renglon = { tipo: 'dato'; dato: any; clave: any; indice: number } | { tipo: 'grupo'; grupo: Grupo; expandido: boolean };
+/** En una fila de dato del modo árbol: su nivel, si tiene hijos y si están a la vista. */
+export interface Rama {
+  nivel: number;
+  hijos: boolean;
+  abierta: boolean;
+}
+export type Renglon =
+  { tipo: 'dato'; dato: any; clave: any; indice: number; rama?: Rama } | { tipo: 'grupo'; grupo: Grupo; expandido: boolean };
 
 export type TextoLookup = (c: Columna, v: any) => string | undefined;
 
@@ -200,6 +207,55 @@ export function agrupar(datos: readonly any[], columnas: readonly Columna[], loo
 }
 
 /** La lista que se pinta: grupos y filas de datos, respetando lo plegado. */
+/**
+ * El árbol de `jic-tree-list` en filas, en el orden de `todos`. Con un filtro o búsqueda (`visibles` menor que
+ * `todos`), se ven las encontradas con sus antepasados, y esas ramas quedan abiertas, como en DevExtreme.
+ */
+export function aplanarArbol(
+  todos: readonly any[],
+  visibles: readonly any[],
+  claveDe: (dato: any) => any,
+  padreDe: (dato: any) => any,
+  esRaiz: (padre: any) => boolean,
+  abierta: (clave: any) => boolean,
+): Renglon[] {
+  const hijos = new Map<any, any[]>();
+  const porClave = new Map<any, any>();
+  for (const d of todos) {
+    porClave.set(claveDe(d), d);
+    const p = padreDe(d);
+    if (!hijos.has(p)) hijos.set(p, []);
+    hijos.get(p)!.push(d);
+  }
+  const filtrando = visibles.length < todos.length;
+  const conRastro = new Set<any>();
+  if (filtrando)
+    for (const d of visibles) {
+      // La encontrada y sus antepasados, hasta la raíz (con tope por si los datos traen un ciclo).
+      for (let n: any = d, vueltas = 0; n !== undefined && vueltas < 1000; n = porClave.get(padreDe(n)), vueltas++) {
+        if (conRastro.has(claveDe(n))) break;
+        conRastro.add(claveDe(n));
+      }
+    }
+  const salida: Renglon[] = [];
+  let indice = 0;
+  const recorrer = (lista: readonly any[], nivel: number) => {
+    for (const dato of lista) {
+      const clave = claveDe(dato);
+      if (filtrando && !conRastro.has(clave)) continue;
+      const propios = (hijos.get(clave) ?? []).filter((h) => !filtrando || conRastro.has(claveDe(h)));
+      const abiertaAhora = propios.length > 0 && (filtrando || abierta(clave));
+      salida.push({ tipo: 'dato', dato, clave, indice: indice++, rama: { nivel, hijos: propios.length > 0, abierta: abiertaAhora } });
+      if (abiertaAhora) recorrer(propios, nivel + 1);
+    }
+  };
+  recorrer(
+    todos.filter((d) => esRaiz(padreDe(d))),
+    0,
+  );
+  return salida;
+}
+
 export function aplanar(
   datos: readonly any[],
   grupos: readonly Grupo[],

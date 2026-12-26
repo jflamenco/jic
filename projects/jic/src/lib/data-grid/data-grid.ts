@@ -80,6 +80,7 @@ import {
   TipoDeFiltro,
   agrupar,
   aplanar,
+  aplanarArbol,
   calcularTotal,
   columnasDeGrupo,
   filtrar,
@@ -106,6 +107,7 @@ import {
   JicGridPaging,
   JicGridScrolling,
   JicGridSearchPanel,
+  JicGridSearch,
   JicGridSelection,
   JicGridSorting,
   JicGridSummary,
@@ -232,7 +234,7 @@ const NIVELES_DE_GRUPO = 6;
  * - la columna de comandos mide exactamente sus botones, va primera y fija al desplazar, y desde el tercer comando los demás van a un ⋮.
  */
 @Component({
-  selector: 'jic-data-grid',
+  selector: 'jic-data-grid, jic-tree-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
@@ -736,7 +738,44 @@ export class JicDataGrid {
   protected readonly grupos = computed<Grupo[]>(() =>
     this.gruposActivos().length ? agrupar(this.ordenados(), this.columnas(), this.textoLookup) : [],
   );
+  // ---------- Modo árbol (`jic-tree-list`) ----------
+  readonly parentIdExpr = input<string | undefined>();
+  readonly rootValue = input<any>(0);
+  /** En el árbol: las ramas abiertas de entrada. En la grilla, agrupar usa `jico-grouping [autoExpandAll]`. */
+  readonly autoExpandAll = input(false, { transform: booleanAttribute });
+  protected readonly esArbol = computed(() => !!this.parentIdExpr() || this.elemento.localName === 'jic-tree-list');
+  /** Las ramas que difieren de `autoExpandAll`. */
+  private readonly ramasAlternadas = signal<ReadonlySet<any>>(new Set());
+  private ramaAbierta(clave: any): boolean {
+    return [...this.ramasAlternadas()].some((k) => igual(k, clave)) !== this.autoExpandAll();
+  }
+  protected alternarRama(clave: any, event?: Event): void {
+    event?.stopPropagation();
+    this.ramasAlternadas.update((s) => {
+      const actual = [...s].find((k) => igual(k, clave));
+      const n = new Set(s);
+      if (actual !== undefined) n.delete(actual);
+      else n.add(clave);
+      return n;
+    });
+  }
+  /** La primera columna de datos a la vista: lleva la sangría y la flecha de la rama. */
+  protected readonly columnaDeRama = computed(() => (this.esArbol() ? this.columnasDeCelda()[0]?.col : undefined));
+
   private readonly renglonesBase = computed<Renglon[]>(() => {
+    if (this.esArbol()) {
+      this.ramasAlternadas();
+      const padre = this.parentIdExpr() ?? 'parentId';
+      const raiz = this.rootValue();
+      return aplanarArbol(
+        ordenar(this.datos(), this.columnas()),
+        this.ordenados(),
+        (d) => this.claveDe(d),
+        (d) => d?.[padre],
+        (p) => igual(p, raiz) || (raiz == null && p == null),
+        (k) => this.ramaAbierta(k),
+      );
+    }
     const auto = this.groupingOpc()?.autoExpandAll() ?? true;
     const alternados = this.alternados();
     return aplanar(
@@ -892,7 +931,14 @@ export class JicDataGrid {
     { ancho: () => 200 },
   );
 
+  /** Como `DataGrid.getInstance(el)` de DevExtreme: la grilla (o el árbol) que vive en ese elemento. */
+  private static readonly instancias = new WeakMap<Element, JicDataGrid>();
+  static getInstance(elemento: Element): JicDataGrid | undefined {
+    return JicDataGrid.instancias.get(elemento);
+  }
+
   constructor() {
+    JicDataGrid.instancias.set(this.elemento, this);
     effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
     // Al terminar o cambiar de fila/celda, los editores se vuelven a preparar la próxima vez.
     effect(() => {
@@ -1574,16 +1620,17 @@ export class JicDataGrid {
   }
 
   isRowExpanded(clave: any): boolean {
+    if (this.esArbol()) return this.ramaAbierta(clave);
     return [...this.maestrosAlternados()].some((k) => igual(k, clave)) !== !!this.maestroOpc()?.autoExpandAll();
   }
 
   expandRow(clave: any): Promise<void> {
-    if (!this.isRowExpanded(clave)) this.alternarMaestro(clave);
+    if (!this.isRowExpanded(clave)) this.esArbol() ? this.alternarRama(clave) : this.alternarMaestro(clave);
     return Promise.resolve();
   }
 
   collapseRow(clave: any): Promise<void> {
-    if (this.isRowExpanded(clave)) this.alternarMaestro(clave);
+    if (this.isRowExpanded(clave)) this.esArbol() ? this.alternarRama(clave) : this.alternarMaestro(clave);
     return Promise.resolve();
   }
 
@@ -1601,6 +1648,13 @@ export class JicDataGrid {
   protected teclado(e: KeyboardEvent): void {
     const evento = { component: this, element: this.elemento, event: e, handled: false };
     this.onKeyDown.emit(evento);
+    // En el árbol, derecha abre y izquierda cierra la rama de la fila enfocada.
+    if (!evento.handled && this.esArbol() && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && this.enfocada() != null) {
+      const abrir = e.key === 'ArrowRight';
+      if (abrir !== this.ramaAbierta(this.enfocada())) this.alternarRama(this.enfocada());
+      e.preventDefault();
+      return;
+    }
     if (evento.handled || !this.focusedRowEnabled() || !['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(e.key))
       return;
     const filas = this.enPagina();
@@ -2200,6 +2254,7 @@ export const JicDataGridModule = [
   JicGridScrolling,
   JicGridColumnChooser,
   JicGridSearchPanel,
+  JicGridSearch,
   JicGridExport,
   JicGridHeaderFilter,
   JicGridFilterRow,
@@ -2224,3 +2279,5 @@ export const JicDataGridModule = [
   JicFormLabel,
   JicTemplate,
 ] as const;
+/** `DxTreeListModule`: el árbol es la misma grilla con `parentIdExpr` (`<jic-tree-list>`). */
+export const JicTreeListModule = JicDataGridModule;

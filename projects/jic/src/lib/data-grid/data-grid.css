@@ -554,3 +554,29 @@ tr.fila-form > td {
   gap: var(--jic-espacio);
   margin-block-start: calc(var(--jic-espacio) * 2);
 }
+
+/* Árbol: sangría por nivel y la flecha de la rama, en la primera columna de datos. */
+.sangria {
+  display: inline-block;
+}
+.rama {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-inline-end: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jic-radio);
+  background: none;
+  color: var(--jic-texto-secundario);
+  vertical-align: middle;
+  cursor: pointer;
+}
+span.rama {
+  cursor: default;
+}
+button.rama:hover {
+  background: var(--jic-hover);
+  color: var(--jic-texto);
+}
