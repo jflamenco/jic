@@ -110,3 +110,27 @@ describe('jic-form', () => {
     expect(f.componentInstance.modelo['correo']).toBeNull();
   });
 });
+
+describe('jic-form con etiquetas dentro', () => {
+  it('no arma la columna de etiqueta cuando la etiqueta va dentro del editor, y la del interruptor va arriba', async () => {
+    @Component({
+      imports: [JicFormModule],
+      template: `
+        <jic-form [formData]="modelo" labelMode="floating">
+          <jici-item dataField="nombre" />
+          <jici-item dataField="activo" editorType="dxSwitch" />
+        </jic-form>
+      `,
+    })
+    class Anfitrion {
+      readonly modelo = { nombre: '', activo: false };
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const [nombre, activo] = [...f.nativeElement.querySelectorAll('jic-campo-form')] as HTMLElement[];
+    expect(nombre.className).not.toMatch(/izquierda|derecha|arriba/);
+    expect(nombre.querySelector<HTMLElement>('jic-text-box')!.style.inlineSize).toBe('100%');
+    expect(activo.classList.contains('arriba')).toBe(true);
+    expect(activo.querySelector('.etiqueta')!.textContent!.trim()).toBe('Activo');
+  });
+});

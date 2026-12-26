@@ -87,8 +87,9 @@ const SIN_ETIQUETA_DENTRO = new Set(['dxCheckBox', 'dxSwitch']);
   host: {
     class: 'campo',
     '[class]': 'item().cssClass() ?? ""',
-    '[class.izquierda]': 'ubicacion() === "left"',
-    '[class.derecha]': 'ubicacion() === "right"',
+    '[class.izquierda]': 'etiquetaFuera() && ubicacion() === "left"',
+    '[class.derecha]': 'etiquetaFuera() && ubicacion() === "right"',
+    '[class.arriba]': 'etiquetaFuera() && ubicacion() === "top"',
     '[class.sin-etiqueta]': '!etiquetaFuera()',
   },
   styles: `
@@ -105,6 +106,9 @@ const SIN_ETIQUETA_DENTRO = new Set(['dxCheckBox', 'dxSwitch']);
     }
     :host(.derecha) .etiqueta {
       order: 2;
+    }
+    :host(.arriba) .etiqueta {
+      font-size: var(--jic-tam-chico);
     }
     .etiqueta {
       color: var(--jic-texto-secundario);
@@ -180,7 +184,11 @@ export class JicCampoDeForm implements Validable {
       !!this.textoEtiqueta() &&
       !this.etiquetaDentro(),
   );
-  protected readonly ubicacion = computed(() => this.item().etiquetaDeItem().location ?? this.form.labelLocation());
+  /** Con etiquetas dentro de los editores (floating/static), las que quedan fuera (casillas, contenido) van arriba, como las demás. */
+  protected readonly ubicacion = computed(
+    () =>
+      this.item().etiquetaDeItem().location ?? (['floating', 'static'].includes(this.form.labelMode()) ? 'top' : this.form.labelLocation()),
+  );
   protected readonly dosPuntos = computed(
     () => this.ubicacion() !== 'top' && this.form.showColonAfterLabel() && this.item().etiquetaDeItem().showColon !== false,
   );
