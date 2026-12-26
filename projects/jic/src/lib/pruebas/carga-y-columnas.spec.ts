@@ -69,4 +69,43 @@ describe('panel de carga y columnas de ancho automático', () => {
     const celda = getComputedStyle(f.nativeElement.querySelector('.filtro-celda'));
     expect([celda.inlineSize || celda.width, celda.minInlineSize || celda.minWidth]).toEqual(['0px', '100%']);
   });
+
+  it('maxWidth: del ancho de su contenido en una línea, y si no cabe queda en su tope', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid [dataSource]="datos()" [wordWrapEnabled]="true">
+        <jici-column dataField="nombre" [maxWidth]="120" />
+      </jic-data-grid>`,
+    })
+    class Anfitrion {
+      readonly datos = signal([{ nombre: 'Activo corriente' }]);
+    }
+    const medida = HTMLElement.prototype.getBoundingClientRect;
+    let ancho = 80;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      const r = medida.call(this);
+      return {
+        top: r.top,
+        left: r.left,
+        right: r.right,
+        bottom: r.bottom,
+        height: r.height,
+        width: this.dataset['clave'] === 'nombre' ? ancho : 0,
+      } as DOMRect;
+    };
+    try {
+      const f = TestBed.createComponent(Anfitrion);
+      await esperar(f);
+      const col = () => f.nativeElement.querySelector('col') as HTMLElement;
+      const celda = () => f.nativeElement.querySelector('tbody td') as HTMLElement;
+      expect([col().style.width, celda().classList.contains('natural')]).toEqual(['1px', true]);
+
+      ancho = 300;
+      f.componentInstance.datos.set([{ nombre: 'Un nombre mucho más largo que el tope de la columna' }]);
+      await esperar(f);
+      expect([col().style.width, celda().classList.contains('natural')]).toEqual(['120px', false]);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = medida;
+    }
+  });
 });

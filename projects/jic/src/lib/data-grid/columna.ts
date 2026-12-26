@@ -50,6 +50,8 @@ export class JicColumn {
   readonly alignment = input<Alineacion | (string & {}) | undefined>();
   readonly width = input<number | string | undefined>();
   readonly minWidth = input<number | undefined>();
+  /** El ancho de su contenido sin pasar de aquí (DevExtreme no lo tiene): lo que no cabe baja de línea o se corta. */
+  readonly maxWidth = input<number | undefined>();
   readonly visible = input(true);
   readonly visibleIndex = input<number | undefined>();
   readonly hidingPriority = input<number | undefined>();
@@ -110,6 +112,7 @@ export interface Columna {
   alignment: Alineacion;
   width?: number | string;
   minWidth?: number;
+  maxWidth?: number;
   visible: boolean;
   visibleIndex?: number;
   hidingPriority?: number;
@@ -191,6 +194,7 @@ export function columnaDesdeDirectiva(c: JicColumn, indice: number): Columna {
       alignment: c.alignment(),
       width: c.width(),
       minWidth: c.minWidth(),
+      maxWidth: c.maxWidth(),
       visible: c.visible(),
       visibleIndex: c.visibleIndex(),
       hidingPriority: c.hidingPriority(),

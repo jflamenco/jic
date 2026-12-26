@@ -228,6 +228,9 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   se podían angostar, porque los editores de la fila de filtro aportaban su ancho natural (~170 px) a cada columna. Ahora
   la celda de filtro no aporta ancho (lo da el contenido) y el embudo del filtro de encabezado se ve siempre, como en
   DevExtreme.
+- 2026-12-26: `maxWidth` de columna, que DevExtreme no tiene (Julio lo pidió el mismo día): ancho de su contenido en una
+  línea hasta el tope; si no cabe, queda en el tope y el texto baja de línea. Se mide después de pintar y se vuelve a
+  medir cuando cambian los datos o las columnas.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

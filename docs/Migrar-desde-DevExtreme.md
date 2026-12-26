@@ -62,6 +62,9 @@ color de la apariencia `marca` (por defecto, el acento).
   el script no toca esas grillas.
 - Con un arreglo en `[dataSource]`, la edición cambia ese mismo arreglo (como el ArrayStore de DevExtreme); con un
   store o DataSource llama a su `insert`/`update`/`remove` y recarga.
+- `maxWidth` en `jici-column` (DevExtreme no lo tiene): la columna toma el ancho de su contenido en una línea y, si no cabe,
+  se queda en ese tope y el texto baja de línea (o se corta, sin `wordWrapEnabled`). Donde hoy hay `width="auto"` como
+  sustituto, se puede pasar a `[maxWidth]`. Un `width` en número manda sobre él.
 
 ## Tipos y arreglos a mano
 

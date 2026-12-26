@@ -130,6 +130,8 @@ interface Pintada {
   /** Ancho CSS (px o calc); sin él, el navegador reparte. */
   ancho: string | null;
   minimo: number | null;
+  /** Con maxWidth y mientras su contenido quepa: en una línea, del ancho de lo que tiene. */
+  natural?: boolean;
   fija: 'left' | 'right' | null;
 }
 
@@ -702,12 +704,15 @@ export class JicDataGrid {
     const ocultas = new Set(this.ocultasPorAncho());
     for (const c of this.columnasDeDatos()) {
       if (ocultas.has(c)) continue;
-      const ancho = c.width === 'auto' ? '1px' : aCss(c.width as Medida);
+      const tope = c.maxWidth != null && typeof c.width !== 'number' ? c.maxWidth : null;
+      const topada = tope != null && this.topadas().has(c.clave);
+      const ancho = topada ? `${tope}px` : c.width === 'auto' || tope != null ? '1px' : aCss(c.width as Medida);
       salida.push({
         tipo: 'dato',
         col: c,
         clave: c.clave,
         ancho,
+        natural: tope != null && !topada,
         minimo: c.minWidth ?? this.columnMinWidth() ?? null,
         fija: c.fixed ? (c.fixedPosition === 'right' ? 'right' : 'left') : null,
       });
@@ -716,7 +721,11 @@ export class JicDataGrid {
   });
   protected readonly columnasDeCelda = computed(() => this.columnasPintadas().filter((p) => p.tipo === 'dato'));
   /** Con una columna `width="auto"` la tabla mide por contenido, aunque no traiga columnAutoWidth: si no, esa columna medía 1 px. */
-  protected readonly ajusteAuto = computed(() => this.columnAutoWidth() || this.columnasDeCelda().some((p) => p.col?.width === 'auto'));
+  protected readonly ajusteAuto = computed(
+    () => this.columnAutoWidth() || this.columnasDeCelda().some((p) => p.col?.width === 'auto' || p.natural != null),
+  );
+  /** Columnas con maxWidth cuyo contenido no cabe en él: se miden después de pintar y quedan en su tope. */
+  private readonly topadas = signal<ReadonlySet<string>>(new Set());
   /** Distancia de cada columna fija a su borde, medida después de pintar. */
   protected readonly desplazamientos = signal<ReadonlyMap<string, number>>(new Map());
 
@@ -975,9 +984,16 @@ export class JicDataGrid {
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([e]) => this.anchoDisponible.set(e.contentRect.width));
     observador?.observe(this.elemento);
     inject(DestroyRef).onDestroy(() => observador?.disconnect());
+    // Otros datos u otras columnas: los topes se vuelven a medir.
+    effect(() => {
+      this.aPintar();
+      this.columnasDeDatos();
+      untracked(() => this.topadas().size && this.topadas.set(new Set()));
+    });
     afterRenderEffect(() => {
       this.columnasPintadas();
       this.aPintar();
+      this.medirTopes();
       this.medirFijas();
       this.medirFila();
     });
@@ -2162,6 +2178,15 @@ export class JicDataGrid {
       if (fila) fila.scrollIntoView?.({ block: 'nearest' });
       else if (this.virtual()) cuerpo.scrollTop = i * this.altoFila() - cuerpo.clientHeight / 2;
     });
+  }
+
+  private medirTopes(): void {
+    const naturales = this.columnasDeCelda().filter((p) => p.natural);
+    if (!naturales.length) return;
+    const encabezados = this.cuerpo().nativeElement.querySelectorAll<HTMLElement>('thead th[data-clave]');
+    const anchos = new Map(Array.from(encabezados, (th) => [th.dataset['clave'], th.getBoundingClientRect().width]));
+    const pasan = naturales.filter((p) => (anchos.get(p.clave) ?? 0) > p.col!.maxWidth! + 0.5);
+    if (pasan.length) this.topadas.set(new Set([...this.topadas(), ...pasan.map((p) => p.clave)]));
   }
 
   private medirFijas(): void {

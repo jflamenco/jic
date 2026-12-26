@@ -86,6 +86,11 @@ td {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* maxWidth mientras el contenido quepa: una línea, del ancho de lo que tiene. */
+th.natural,
+:host td.natural {
+  white-space: nowrap;
+}
 :host(.lineas-fila) tbody td {
   border-block-end-color: var(--borde-celda);
 }
