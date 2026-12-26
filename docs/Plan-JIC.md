@@ -133,6 +133,6 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
   Los tres pedidos de Julio quedaron: agrupar sin columnas de sangría, totales del grupo en su fila bajo su columna, y
   la columna de comandos primera, fija y a ancho exacto con ⋮ desde el tercer comando. `exportDataGridExcel` y
   `exportDataGridPdf` escriben en la hoja de exceljs o el documento de jsPDF que la app ya crea; `provideJic({
-exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 115 pruebas. La copia de HSCloud compila con
+exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 pruebas. La copia de HSCloud compila con
   234 componentes migrados (90 de las 162 grillas); las demás esperan la edición (fase 4: `dxo-editing`, `dx-form`).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
