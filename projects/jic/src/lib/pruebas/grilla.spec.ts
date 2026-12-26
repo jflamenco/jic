@@ -291,3 +291,56 @@ describe('jic-data-grid con fila de filtro', () => {
     expect(proveedores(el).length).toBe(4);
   });
 });
+
+describe('jic-data-grid: detalle de fila, [lookup] y [editing] como objetos', () => {
+  @Component({
+    imports: [JicDataGridModule],
+    template: `
+      <jic-data-grid [dataSource]="datos" keyExpr="id" [editing]="{ mode: 'cell', allowUpdating: true }" [activeStateEnabled]="false">
+        <jico-master-detail [enabled]="true" template="detalle" />
+        <jici-column dataField="proveedor" />
+        <jici-column dataField="estado" [lookup]="{ dataSource: estados, valueExpr: 'id', displayExpr: 'texto' }" />
+        <div *jicTemplate="let d of 'detalle'" class="det">Detalle de {{ d.data.proveedor }}</div>
+      </jic-data-grid>
+    `,
+  })
+  class Anfitrion {
+    readonly grilla = viewChild.required(JicDataGrid);
+    readonly estados = [
+      { id: 'P', texto: 'Pagada' },
+      { id: 'N', texto: 'Pendiente' },
+    ];
+    readonly datos = [
+      { id: 1, proveedor: 'Kielsa', estado: 'P' },
+      { id: 2, proveedor: 'Simán', estado: 'N' },
+    ];
+  }
+
+  it('abre y cierra el detalle con la flecha y por la API', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelectorAll('.det').length).toBe(0);
+    el.querySelector<HTMLButtonElement>('tbody tr[data-indice] button.detalle')!.click();
+    await esperar(f);
+    expect([...el.querySelectorAll('.det')].map((d) => d.textContent!.trim())).toEqual(['Detalle de Kielsa']);
+    await f.componentInstance.grilla().expandRow(2);
+    await esperar(f);
+    expect(el.querySelectorAll('.det').length).toBe(2);
+    expect(f.componentInstance.grilla().isRowExpanded(1)).toBe(true);
+    await f.componentInstance.grilla().collapseRow(1);
+    await esperar(f);
+    expect(el.querySelectorAll('.det').length).toBe(1);
+  });
+
+  it('[lookup] muestra el texto y [editing] abre la celda al tocarla', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    const celdas = [...el.querySelectorAll<HTMLElement>('tbody tr[data-indice] td[data-col]')];
+    expect(celdas.map((c) => c.textContent!.trim())).toEqual(['Kielsa', 'Pagada', 'Simán', 'Pendiente']);
+    celdas[0].click();
+    await esperar(f);
+    expect(el.querySelector('td.editando input')).not.toBeNull();
+  });
+});

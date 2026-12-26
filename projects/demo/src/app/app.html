@@ -64,6 +64,7 @@
           <jic-check-box text="Líneas horizontales" [(value)]="lineas.filas" />
           <jic-check-box text="Líneas verticales" [(value)]="lineas.columnas" />
           <jic-check-box text="Filas alternas" [(value)]="lineas.alternas" />
+          <jic-check-box text="Detalle de fila" [(value)]="conDetalle" />
         </div>
         <jic-data-grid
           class="grilla-demo"
@@ -96,6 +97,7 @@
           <jico-filter-row [visible]="!!filaFiltro" />
           <jico-grouping [contextMenuEnabled]="true" />
           <jico-column-fixing [enabled]="true" />
+          <jico-master-detail [enabled]="conDetalle" template="detalle" />
           <jico-selection mode="multiple" showCheckBoxesMode="always" />
           <jico-paging [enabled]="false" />
           <jico-summary>
@@ -120,6 +122,10 @@
           <div *jicTemplate="let c of 'estado'">
             <span class="estado" [class.pagado]="c.value === 'Pagado'">{{ c.value }}</span>
           </div>
+          <p *jicTemplate="let d of 'detalle'" class="nota">
+            {{ d.data.numero }} de {{ d.data.proveedor }}: vence {{ d.data.vence | date: 'dd/MM/yyyy' }}, saldo
+            {{ d.data.saldo | number: '1.2-2' }}.
+          </p>
         </jic-data-grid>
       </section>
 
@@ -401,7 +407,14 @@
             <span *jicTemplate>Ayuda breve sobre el botón</span>
           </jic-tooltip>
           <jic-button id="con-popover" text="Popover" stylingMode="outlined" (onClick)="popoverVisible.set(!popoverVisible())" />
-          <jic-popover target="#con-popover" [visible]="popoverVisible()" (visibleChange)="popoverVisible.set($event)" title="Próxima cita" [showCloseButton]="true" [width]="260">
+          <jic-popover
+            target="#con-popover"
+            [visible]="popoverVisible()"
+            (visibleChange)="popoverVisible.set($event)"
+            title="Próxima cita"
+            [showCloseButton]="true"
+            [width]="260"
+          >
             <p *jicTemplate class="nota">Martes 29 a las 9:30, consulta externa.</p>
           </jic-popover>
         </div>

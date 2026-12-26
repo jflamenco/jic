@@ -52,3 +52,18 @@ export * from './lib/tooltip/tooltip';
 export * from './lib/context-menu/context-menu';
 export * from './lib/tab-panel/tab-panel';
 export * from './lib/accordion/accordion';
+export * from './lib/tipos';
+export type {
+  CambioDeGrilla,
+  InitNewRowEvent,
+  RowInsertingEvent,
+  RowInsertedEvent,
+  RowUpdatingEvent,
+  RowUpdatedEvent,
+  RowRemovingEvent,
+  RowRemovedEvent,
+  SavingEvent,
+  SavedEvent,
+  EditingStartEvent,
+  EditCancelingEvent,
+} from './lib/data-grid/edicion';

@@ -453,3 +453,4 @@ export class JicPopup {
 }
 
 export const JicPopupModule = [JicPopup, JicPopupToolbarItem, JicTemplate] as const;
+export const JicPopupToolbarItemModule = [JicPopupToolbarItem, JicTemplate] as const;

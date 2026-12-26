@@ -39,6 +39,7 @@ import { JicAlCrear } from './al-crear';
 import { confirm } from '../dialog/dialog';
 import { JicPopup, JicPopupToolbarItem } from '../popup/popup';
 import { JicForm } from '../form/form';
+import { JicFormLabel } from '../form/opciones';
 import { ItemDeForm, itemDeObjeto } from '../nucleo/item';
 import { JicWidget } from '../toolbar/widget';
 import { ItemDeMenu, JicContextMenu } from '../context-menu/context-menu';
@@ -100,6 +101,7 @@ import {
   JicGridEditPopup,
   JicGridEditForm,
   JicGridLoadPanel,
+  JicGridMasterDetail,
   JicGridPager,
   JicGridPaging,
   JicGridScrolling,
@@ -110,7 +112,9 @@ import {
   JicGridToolbar,
   JicGroupItem,
   JicTotalItem,
+  OpcionesDeEdicion,
   Total,
+  edicionDeObjeto,
   leerTotal,
 } from './opciones';
 
@@ -118,7 +122,7 @@ import {
 
 /** Una columna tal como se pinta: las de datos y las propias de la grilla (selección, comandos, detalle oculto). */
 interface Pintada {
-  tipo: 'dato' | 'seleccion' | 'comandos' | 'adaptable';
+  tipo: 'dato' | 'seleccion' | 'comandos' | 'adaptable' | 'maestro';
   col?: Columna;
   clave: string;
   /** Ancho CSS (px o calc); sin él, el navegador reparte. */
@@ -266,6 +270,8 @@ export class JicDataGrid {
   readonly showColumnHeaders = input(true);
   readonly rowAlternationEnabled = input(false, { transform: booleanAttribute });
   readonly hoverStateEnabled = input(false, { transform: booleanAttribute });
+  /** Aceptado: JIC no oscurece la fila al presionarla. */
+  readonly activeStateEnabled = input(false, { transform: booleanAttribute });
   readonly columnAutoWidth = input(false, { transform: booleanAttribute });
   readonly columnMinWidth = input<number | undefined>();
   readonly allowColumnResizing = input(false, { transform: booleanAttribute });
@@ -324,7 +330,13 @@ export class JicDataGrid {
   protected readonly exportOpc = contentChild(JicGridExport);
   protected readonly headerFilterOpc = contentChild(JicGridHeaderFilter);
   protected readonly filterRowOpc = contentChild(JicGridFilterRow);
-  protected readonly editingOpc = contentChild(JicGridEditing);
+  private readonly editingHijo = contentChild(JicGridEditing);
+  /** `[editing]="{ mode, allowUpdating… }"`, como DevExtreme; un `<jico-editing>` adentro gana. */
+  readonly editing = input<Partial<Record<keyof OpcionesDeEdicion, unknown>>>();
+  protected readonly editingOpc = computed<OpcionesDeEdicion | undefined>(() => {
+    const o = this.editing();
+    return this.editingHijo() ?? (o ? edicionDeObjeto(o) : undefined);
+  });
   protected readonly fixingOpc = contentChild(JicGridColumnFixing);
   protected readonly sortingOpc = contentChild(JicGridSorting);
   protected readonly groupingOpc = contentChild(JicGridGrouping);
@@ -579,6 +591,11 @@ export class JicDataGrid {
   private readonly tamanoPagina = linkedSignal(() => this.pagingOpc()?.pageSize() ?? 20);
   private readonly anchoDisponible = signal(0);
   protected readonly detallesAbiertos = signal<ReadonlySet<any>>(new Set());
+  private readonly maestroOpc = contentChild(JicGridMasterDetail);
+  protected readonly conMaestro = computed(() => !!this.maestroOpc()?.enabled());
+  /** Las filas cuyo detalle difiere de `autoExpandAll` (abiertas si no abre todas, cerradas si sí). */
+  private readonly maestrosAlternados = signal<ReadonlySet<any>>(new Set());
+  protected readonly plantillaMaestro = computed(() => this.plantilla(this.maestroOpc()?.template()));
   private readonly ventana = signal({ desde: 0, hasta: 80 });
   private readonly altoFila = signal(36);
   private readonly mapasLookup = signal<ReadonlyMap<string, ReadonlyMap<any, string>>>(new Map());
@@ -665,6 +682,7 @@ export class JicDataGrid {
         minimo: null,
         fija: 'left',
       });
+    if (this.conMaestro()) salida.push({ tipo: 'maestro', clave: '#maestro', ancho: '32px', minimo: null, fija: 'left' });
     if (this.ocultasPorAncho().length) salida.push({ tipo: 'adaptable', clave: '#adaptable', ancho: '32px', minimo: null, fija: 'left' });
     const ocultas = new Set(this.ocultasPorAncho());
     for (const c of this.columnasDeDatos()) {
@@ -998,7 +1016,7 @@ export class JicDataGrid {
 
   getVisibleColumns(): Columna[] {
     return this.columnasPintadas()
-      .filter((p) => p.tipo !== 'adaptable')
+      .filter((p) => p.tipo !== 'adaptable' && p.tipo !== 'maestro')
       .map((p) => p.col ?? ({ type: p.tipo === 'seleccion' ? 'selection' : p.tipo, caption: '', visible: true } as unknown as Columna));
   }
 
@@ -1538,6 +1556,31 @@ export class JicDataGrid {
       const n = new Set(s);
       if (n.has(r.clave)) n.delete(r.clave);
       else n.add(r.clave);
+      return n;
+    });
+  }
+
+  isRowExpanded(clave: any): boolean {
+    return [...this.maestrosAlternados()].some((k) => igual(k, clave)) !== !!this.maestroOpc()?.autoExpandAll();
+  }
+
+  expandRow(clave: any): Promise<void> {
+    if (!this.isRowExpanded(clave)) this.alternarMaestro(clave);
+    return Promise.resolve();
+  }
+
+  collapseRow(clave: any): Promise<void> {
+    if (this.isRowExpanded(clave)) this.alternarMaestro(clave);
+    return Promise.resolve();
+  }
+
+  protected alternarMaestro(clave: any, event?: Event): void {
+    event?.stopPropagation();
+    this.maestrosAlternados.update((s) => {
+      const actual = [...s].find((k) => igual(k, clave));
+      const n = new Set(s);
+      if (actual !== undefined) n.delete(actual);
+      else n.add(clave);
       return n;
     });
   }
@@ -2130,6 +2173,7 @@ export const JicDataGridModule = [
   JicGridFilterRow,
   JicGridColumnFixing,
   JicGridEditing,
+  JicGridMasterDetail,
   JicGridEditPopup,
   JicGridEditForm,
   JicValidationRule,
@@ -2145,5 +2189,6 @@ export const JicDataGridModule = [
   JicTotalItem,
   JicGroupItem,
   JicItem,
+  JicFormLabel,
   JicTemplate,
 ] as const;

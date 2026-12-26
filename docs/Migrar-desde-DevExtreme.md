@@ -63,6 +63,17 @@ color de la apariencia `marca` (por defecto, el acento).
 - Con un arreglo en `[dataSource]`, la edición cambia ese mismo arreglo (como el ArrayStore de DevExtreme); con un
   store o DataSource llama a su `insert`/`update`/`remove` y recarga.
 
+## Tipos y arreglos a mano
+
+- `DxDataGridTypes.RowClickEvent` pasa a `JicDataGridTypes.RowClickEvent` (igual con Button, List, TreeView,
+  DropDownButton y Calendar). El migrador cambia el import y los usos.
+- `import type dxDataGrid from 'devextreme/ui/data_grid'` pasa a `JicDataGrid as dxDataGrid`; lo mismo con
+  `dxTextBox` y `dxSelectBox`. Los exportadores pasan a `exportDataGridExcel` y `exportDataGridPdf` con el nombre
+  local que tenían.
+- `buscador-pacientes-internos` tiene un `<dxo-search>` dentro de la grilla que DevExtreme ignora: se borra la línea.
+- `panel-lateral` llama `DataGrid.getInstance(el)` para recalcular el tamaño: con JIC sobra, porque la grilla se
+  mide sola al cambiar de tamaño; se borra ese llamado al quitar el árbol de cuentas de DevExtreme.
+
 ## Diferencias a propósito
 
 - `jic-number-box` alinea a la derecha y con cifras tabulares (regla de distribución de HSCloud).

@@ -138,6 +138,8 @@ export interface ExportarPdfOpciones {
   margin?: { left?: number; right?: number; top?: number; bottom?: number };
   topLeft?: { x: number; y: number };
   selectedRowsOnly?: boolean;
+  /** Aceptado: los grupos van en su propia fila, sin sangría. */
+  indent?: number;
   customizeCell?: (e: { gridCell: CeldaDeGrilla; pdfCell: CeldaPdf }) => void;
 }
 
