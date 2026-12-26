@@ -135,4 +135,29 @@ describe('panel de carga y columnas de ancho automático', () => {
     expect(ancho()).toBe('calc(var(--jic-alto) * 1 + 12px)');
     expect(getComputedStyle(f.nativeElement.querySelector('tfoot td')).whiteSpace).toBe('nowrap');
   });
+
+  it('el selector de columnas abre bajo el botón que lo pidió, aunque la barra de la grilla esté oculta', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<button id="propio" (click)="grilla.showColumnChooser()">Columnas</button>
+        <jic-data-grid #grilla [dataSource]="datos">
+          <jico-column-chooser [enabled]="true" />
+          <jico-toolbar [visible]="false" />
+          <jici-column dataField="codigo" />
+        </jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const boton: HTMLButtonElement = f.nativeElement.querySelector('#propio');
+    boton.getBoundingClientRect = () => ({ top: 300, left: 500, right: 532, bottom: 332, width: 32, height: 32 }) as DOMRect;
+    boton.focus();
+    boton.click();
+    await esperar(f);
+    const panel = document.querySelector<HTMLElement>('.panel-columnas')!;
+    expect([panel.style.top, panel.style.left]).toEqual(['336px', '500px']);
+    panel.remove();
+  });
 });

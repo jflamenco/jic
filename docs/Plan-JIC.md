@@ -233,6 +233,8 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   medir cuando cambian los datos o las columnas.
 - 2026-12-26 (segunda prueba de Julio): la columna de botones mide los que se ven en las filas pintadas (como `width:
 'auto'` en DevExtreme) en vez de reservar dos, y el pie de totales no baja de línea.
+- 2026-12-26: el selector de columnas abre bajo el botón que lo pidió (HSCloud oculta la barra de la grilla y lo abre
+  desde la suya); antes se anclaba a la barra oculta y salía arriba a la izquierda de la pantalla.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

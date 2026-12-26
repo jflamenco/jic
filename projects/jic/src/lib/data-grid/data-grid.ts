@@ -1296,8 +1296,15 @@ export class JicDataGrid {
     return t ? calcularTotal(t, this.filtrados(), this.columnas(), this.summaryOpc()?.calculateCustomSummary()) : undefined;
   }
 
+  /**
+   * Bajo el botón que lo abrió, sea el de la barra de la grilla o uno propio de la pantalla (HSCloud oculta la barra y lo
+   * abre desde la suya). Sin botón a la vista, bajo la barra; y sin barra visible, arriba de la grilla.
+   */
   showColumnChooser(): void {
-    this.anclaColumnas = this.elemento.querySelector<HTMLElement>('.barra') ?? this.elemento;
+    const seVe = (el: Element | null): el is HTMLElement => !!el && el !== document.body && el.getBoundingClientRect().width > 0;
+    const activo = document.activeElement;
+    const barra = this.elemento.querySelector('.barra');
+    this.anclaColumnas = seVe(activo) ? activo : seVe(barra) ? barra : this.elemento;
     this.desplegableColumnas.abrir();
   }
 
