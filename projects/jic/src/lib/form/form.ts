@@ -89,7 +89,8 @@ const SIN_ETIQUETA_DENTRO = new Set(['dxCheckBox', 'dxSwitch']);
     '[class]': 'item().cssClass() ?? ""',
     '[class.izquierda]': 'etiquetaFuera() && ubicacion() === "left"',
     '[class.derecha]': 'etiquetaFuera() && ubicacion() === "right"',
-    '[class.arriba]': 'etiquetaFuera() && ubicacion() === "top"',
+    '[class.arriba]': 'etiquetaFuera() && ubicacion() === "top" && !enLinea()',
+    '[class.en-linea]': 'etiquetaFuera() && enLinea()',
     '[class.sin-etiqueta]': '!etiquetaFuera()',
   },
   styles: `
@@ -106,6 +107,19 @@ const SIN_ETIQUETA_DENTRO = new Set(['dxCheckBox', 'dxSwitch']);
     }
     :host(.derecha) .etiqueta {
       order: 2;
+    }
+    :host(.en-linea) {
+      display: flex;
+      align-items: center;
+      gap: var(--jic-espacio);
+      min-block-size: var(--jic-alto);
+    }
+    :host(.en-linea) .etiqueta {
+      order: 2;
+      color: var(--jic-texto);
+    }
+    :host(.en-linea) .control {
+      flex: none;
     }
     :host(.arriba) .etiqueta {
       font-size: var(--jic-tam-chico);
@@ -185,6 +199,13 @@ export class JicCampoDeForm implements Validable {
       !this.etiquetaDentro(),
   );
   /** Con etiquetas dentro de los editores (floating/static), las que quedan fuera (casillas, contenido) van arriba, como las demás. */
+  /**
+   * Interruptor o casilla con las demás etiquetas dentro de sus editores: la etiqueta va al lado, en la misma altura de un
+   * editor, para que la fila no crezca ni se desalinee con las columnas vecinas.
+   */
+  protected readonly enLinea = computed(
+    () => ['floating', 'static'].includes(this.form.labelMode()) && !this.item().conContenido() && SIN_ETIQUETA_DENTRO.has(this.tipo()),
+  );
   protected readonly ubicacion = computed(
     () =>
       this.item().etiquetaDeItem().location ?? (['floating', 'static'].includes(this.form.labelMode()) ? 'top' : this.form.labelLocation()),

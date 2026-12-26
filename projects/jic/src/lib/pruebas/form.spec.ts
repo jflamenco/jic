@@ -112,7 +112,7 @@ describe('jic-form', () => {
 });
 
 describe('jic-form con etiquetas dentro', () => {
-  it('no arma la columna de etiqueta cuando la etiqueta va dentro del editor, y la del interruptor va arriba', async () => {
+  it('no arma la columna de etiqueta cuando la etiqueta va dentro del editor, y la del interruptor va al lado', async () => {
     @Component({
       imports: [JicFormModule],
       template: `
@@ -130,7 +130,8 @@ describe('jic-form con etiquetas dentro', () => {
     const [nombre, activo] = [...f.nativeElement.querySelectorAll('jic-campo-form')] as HTMLElement[];
     expect(nombre.className).not.toMatch(/izquierda|derecha|arriba/);
     expect(nombre.querySelector<HTMLElement>('jic-text-box')!.style.inlineSize).toBe('100%');
-    expect(activo.classList.contains('arriba')).toBe(true);
+    expect(activo.classList.contains('en-linea')).toBe(true);
+    expect(activo.classList.contains('arriba')).toBe(false);
     expect(activo.querySelector('.etiqueta')!.textContent!.trim()).toBe('Activo');
   });
 });
