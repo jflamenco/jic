@@ -8,6 +8,7 @@ import {
   inject,
   input,
   reflectComponentType,
+  signal,
   untracked,
 } from '@angular/core';
 import { JicButton } from '../button/button';
@@ -15,17 +16,25 @@ import { JicCheckBox } from '../check-box/check-box';
 import { JicDateBox } from '../date-box/date-box';
 import { JicNumberBox } from '../number-box/number-box';
 import { JicSelectBox } from '../select-box/select-box';
+import { JicSwitch } from '../switch/switch';
 import { JicTabs } from '../tabs/tabs';
+import { JicTagBox } from '../tag-box/tag-box';
+import { JicTextArea } from '../text-area/text-area';
 import { JicTextBox } from '../text-box/text-box';
+import { JicDateRangeBox } from '../date-range-box/date-range-box';
 
-/** Los `widget="dx…"` que una barra sabe armar. migrar.mjs lee esta lista para avisar de los que faltan. */
+/** Los `widget="dx…"` que una barra sabe armar, y los `editorType` de un formulario. migrar.mjs lee esta lista para avisar de los que faltan. */
 export const WIDGETS: Record<string, Type<unknown>> = {
   dxButton: JicButton,
   dxCheckBox: JicCheckBox,
   dxDateBox: JicDateBox,
+  dxDateRangeBox: JicDateRangeBox,
   dxNumberBox: JicNumberBox,
   dxSelectBox: JicSelectBox,
+  dxSwitch: JicSwitch,
   dxTabs: JicTabs,
+  dxTagBox: JicTagBox,
+  dxTextArea: JicTextArea,
   dxTextBox: JicTextBox,
 };
 
@@ -38,6 +47,10 @@ export class JicWidget {
   readonly jicWidget = input.required<string>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- las opciones de DevExtreme, de cualquier control.
   readonly jicWidgetOptions = input<Record<string, any> | null | undefined>();
+  /** Enfoca el control al crearlo (el editor de una celda que se empieza a editar). */
+  readonly jicWidgetEnfocar = input(false);
+  /** El control creado, para `getEditor()` y para marcarle errores. */
+  readonly instancia = signal<unknown>(undefined);
 
   constructor() {
     const vcr = inject(ViewContainerRef);
@@ -53,11 +66,15 @@ export class JicWidget {
         entradas = new Set(meta.inputs.map((i) => i.templateName));
         salidas = new Set(meta.outputs.map((o) => o.templateName));
         ref = vcr.createComponent(tipo) as typeof ref;
+        this.instancia.set(ref!.instance);
+        const creado = ref!.instance as unknown as { focus?: () => void };
+        if (this.jicWidgetEnfocar()) setTimeout(() => creado.focus?.());
       });
       limpiar(() => {
         suscripciones.forEach((s) => s.unsubscribe());
         ref?.destroy();
         ref = undefined;
+        this.instancia.set(undefined);
       });
     });
     effect(() => {

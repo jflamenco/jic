@@ -24,6 +24,8 @@ export const ESTILOS_CAMPO = `
 .caja[data-modo='filled'].foco, .caja[data-modo='underlined'].foco { border-color: transparent; border-block-end-color: var(--jic-acento); box-shadow: 0 1px 0 0 var(--jic-acento); }
 .caja.invalido, .caja.invalido:hover { border-color: var(--jic-peligro); }
 .caja.invalido.foco { box-shadow: 0 0 0 1px var(--jic-peligro); }
+.caja[data-modo='filled'].invalido, .caja[data-modo='underlined'].invalido { border-color: transparent; border-block-end-color: var(--jic-peligro); }
+.caja[data-modo='filled'].invalido.foco, .caja[data-modo='underlined'].invalido.foco { box-shadow: 0 1px 0 0 var(--jic-peligro); }
 :host(.jic-solo-lectura) .caja { --fondo-caja: color-mix(in srgb, var(--jic-texto) 3%, var(--jic-fondo-control)); border-style: dashed; }
 :host(.jic-solo-lectura) .caja.foco { box-shadow: none; border-color: var(--jic-borde); }
 
@@ -56,5 +58,8 @@ input[readonly] { cursor: default; }
 .boton-campo:hover { background: var(--jic-hover); color: var(--jic-texto); }
 .prefijo { display: inline-flex; padding-inline-start: calc(var(--jic-relleno-x) - 4px); color: var(--jic-texto-secundario); }
 
+/* Los botones propios ([buttons], dxi-text-box-button) van más bajos que la caja, como los del campo. */
+.boton-propio { display: inline-flex; --jic-alto: calc(var(--alto-caja, var(--jic-alto)) - 8px); }
+.caja { --alto-caja: var(--jic-alto); }
 .mensaje-error { font-size: var(--jic-tam-chico); color: var(--jic-peligro); line-height: 1.2; }
 `;

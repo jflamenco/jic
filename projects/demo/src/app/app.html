@@ -59,6 +59,7 @@
         <div class="encabezado">
           <div class="titulo">Grilla · cuentas por pagar</div>
           <jic-check-box text="Agrupar por proveedor" [value]="agruparGrilla()" (onValueChanged)="agruparGrilla.set(!!$event.value)" />
+          <jic-check-box text="Fila de filtro" [(value)]="filaFiltro" />
         </div>
         <jic-data-grid
           class="grilla-demo"
@@ -84,6 +85,7 @@
           <jico-export [enabled]="true" />
           <jico-column-chooser [enabled]="true" mode="select" />
           <jico-header-filter [visible]="true" />
+          <jico-filter-row [visible]="!!filaFiltro" />
           <jico-selection mode="multiple" showCheckBoxesMode="always" />
           <jico-paging [enabled]="false" />
           <jico-summary>
@@ -108,6 +110,43 @@
           <div *jicTemplate="let c of 'estado'">
             <span class="estado" [class.pagado]="c.value === 'Pagado'">{{ c.value }}</span>
           </div>
+        </jic-data-grid>
+      </section>
+
+      <section class="tarjeta ancha">
+        <div class="encabezado">
+          <div class="titulo">Grilla · edición de productos</div>
+          <jic-tabs
+            [items]="modosEdicion"
+            keyExpr="id"
+            [selectedItemKeys]="[modoEdicion()]"
+            (onItemClick)="modoEdicion.set($event.itemData.id)"
+          />
+        </div>
+        <jic-data-grid
+          [dataSource]="productos"
+          keyExpr="id"
+          height="320"
+          [showBorders]="true"
+          (onInitNewRow)="$event.data.cantidad = 1; $event.data.activo = true"
+          (onSaved)="anotar('guardado: ' + $event.changes.length + ' cambio(s)')"
+        >
+          <jico-editing [mode]="modoEdicion()" [allowUpdating]="true" [allowAdding]="true" [allowDeleting]="true">
+            <jico-popup title="Producto" [width]="520" />
+            <jico-form [colCount]="2" labelLocation="top" />
+          </jico-editing>
+          <jici-column dataField="nombre" caption="Producto">
+            <jici-validation-rule type="required" message="Escriba el producto" />
+          </jici-column>
+          <jici-column dataField="categoria" caption="Categoría">
+            <jico-lookup [dataSource]="categorias" valueExpr="id" displayExpr="nombre" />
+          </jici-column>
+          <jici-column dataField="cantidad" caption="Cantidad" dataType="number" [setCellValue]="fijarCantidad">
+            <jici-validation-rule type="range" [min]="1" message="Mínimo 1" />
+          </jici-column>
+          <jici-column dataField="precio" caption="Precio" dataType="number" format="#,##0.00" [setCellValue]="fijarPrecio" />
+          <jici-column dataField="total" caption="Total" dataType="number" format="#,##0.00" [allowEditing]="false" />
+          <jici-column dataField="activo" caption="Activo" dataType="boolean" />
         </jic-data-grid>
       </section>
 
@@ -156,7 +195,48 @@
           <jic-text-box label="Correo" labelMode="outside" mode="email" stylingMode="filled" />
           <jic-text-box label="Contraseña" labelMode="floating" mode="password" [(value)]="clave" />
           <jic-text-box label="Sólo lectura" value="F-001-0042" [readOnly]="true" />
-          <jic-text-box label="Con error" value="xx" [isValid]="false" stylingMode="underlined" />
+          <jic-text-box label="Con error" value="xx" [isValid]="false" [validationError]="{ message: 'Escriba al menos 3 letras' }" />
+          <jic-text-box label="Con error, subrayado" value="xx" [isValid]="false" stylingMode="underlined" />
+          <jic-text-box label="Con hint" value="Pase el mouse" hint="El hint sale como tooltip del navegador" />
+        </div>
+      </section>
+
+      <section class="tarjeta ancha">
+        <h3>Formulario y validación</h3>
+        <jic-validation-group #grupoPaciente>
+          <jic-form
+            [formData]="pacienteForm"
+            [colCount]="3"
+            labelMode="floating"
+            (onFieldDataChanged)="anotar($event.dataField + ' = ' + $event.value)"
+          >
+            <jici-item dataField="nombre">
+              <jici-validation-rule type="required" message="Escriba el nombre" />
+            </jici-item>
+            <jici-item dataField="identidad" [editorOptions]="{ maxLength: 15 }">
+              <jici-validation-rule type="pattern" pattern="^\d{4}-\d{4}-\d{5}$" message="Use el formato 0801-1990-12345" />
+            </jici-item>
+            <jici-item itemType="button" horizontalAlignment="left">
+              <jico-button-options text="Buscar paciente" icon="search" stylingMode="outlined" [onClick]="buscarPaciente" />
+            </jici-item>
+            <jici-item dataField="correo" [editorOptions]="{ mode: 'email' }">
+              <jici-validation-rule type="email" />
+            </jici-item>
+            <jici-item dataField="edad" editorType="dxNumberBox" [isRequired]="true">
+              <jici-validation-rule type="range" [min]="0" [max]="120" />
+            </jici-item>
+            <jici-item dataField="asegurado" editorType="dxSwitch" [label]="{ text: 'Tiene seguro' }" />
+            <jici-item itemType="group" caption="Notas" [colSpan]="3">
+              <jici-item dataField="notas" editorType="dxTextArea" [editorOptions]="{ height: 70 }" />
+            </jici-item>
+          </jic-form>
+        </jic-validation-group>
+        <div class="fila">
+          <jic-button text="Validar" type="default" (onClick)="validarPaciente()" />
+          <jic-button text="Limpiar" stylingMode="text" (onClick)="grupoPaciente.instance.reset()" />
+          <span class="nota">Interruptor suelto:</span>
+          <jic-switch [(value)]="interruptor" />
+          <span class="nota">{{ interruptor ? 'Activo' : 'Inactivo' }}</span>
         </div>
       </section>
 

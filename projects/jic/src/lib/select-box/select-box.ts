@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
   viewChild,
+  forwardRef,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { JicButton } from '../button/button';
@@ -34,7 +35,8 @@ export interface SelectionChangedEvent<T> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- igual que DevExtreme.
   component: any;
   element: HTMLElement;
-  selectedItem: T | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DevExtreme lo tipa any y HSCloud lo asigna a su tipo.
+  selectedItem: any;
   addedItems: T[];
   removedItems: T[];
 }
@@ -56,6 +58,7 @@ interface Fila<T> {
 
 @Component({
   selector: 'jic-select-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicSelectBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, JicIcono, JicButton],
   styles: [
@@ -81,13 +84,6 @@ interface Fila<T> {
         display: flex;
         align-items: center;
         padding-inline: calc(var(--jic-relleno-x) - 2px);
-      }
-      .caja {
-        --alto-boton: calc(var(--jic-alto) - 8px);
-      }
-      .boton-propio {
-        display: inline-flex;
-        --jic-alto: var(--alto-boton);
       }
     `,
   ],
@@ -168,7 +164,7 @@ interface Fila<T> {
           }
         }
       </div>
-      @if (errorPropio(); as error) {
+      @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>

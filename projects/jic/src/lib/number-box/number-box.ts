@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, viewChild, forwardRef } from '@angular/core';
 import { JicEditor } from '../nucleo/editor';
 import { ESTILOS_CAMPO } from '../nucleo/estilos-campo';
 import { FormatoNumero, decimalesDelFormato, formatearNumero, interpretarNumero } from '../nucleo/formato';
@@ -11,6 +11,7 @@ import { JicIcono } from '../nucleo/icono';
  */
 @Component({
   selector: 'jic-number-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicNumberBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [JicIcono],
   styles: [
@@ -79,7 +80,7 @@ import { JicIcono } from '../nucleo/icono';
           </span>
         }
       </div>
-      @if (errorPropio(); as error) {
+      @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>

@@ -90,6 +90,75 @@
             </th>
           }
         </tr>
+        @if (filaFiltroVisible()) {
+          <tr class="fila-filtro">
+            @for (p of columnasPintadas(); track p.clave) {
+              <th
+                [class.fija-izq]="p.fija === 'left'"
+                [class.fija-der]="p.fija === 'right'"
+                [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"
+                [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
+              >
+                @if (p.tipo === 'dato' && p.col!.allowFiltering) {
+                  @let col = p.col!;
+                  @let tipo = tipoFiltro(col);
+                  <div class="filtro-celda">
+                    @if (tipo !== 'lookup' && tipo !== 'booleano' && (filterRowOpc()?.showOperationChooser() ?? true)) {
+                      <jic-drop-down-button
+                        class="operacion"
+                        [items]="menuOperaciones(col)"
+                        keyExpr="id"
+                        displayExpr="text"
+                        [text]="simboloOperacion(col).simbolo"
+                        [hint]="simboloOperacion(col).texto"
+                        [showArrowIcon]="false"
+                        stylingMode="text"
+                        (onItemClick)="elegirOperacion(col, $event.itemData.id)"
+                      />
+                    }
+                    @switch (tipo) {
+                      @case ('numero') {
+                        <jic-number-box
+                          [value]="valorFiltroFila(col)"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                      @case ('fecha') {
+                        <jic-date-box
+                          [value]="valorFiltroFila(col)"
+                          [showClearButton]="true"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                      @case ('texto') {
+                        <jic-text-box
+                          valueChangeEvent="keyup input"
+                          [value]="valorFiltroFila(col)"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                      @default {
+                        <jic-select-box
+                          [items]="opcionesFiltroLookup(col)"
+                          valueExpr="v"
+                          displayExpr="t"
+                          placeholder="(Todos)"
+                          [showClearButton]="true"
+                          [value]="valorFiltroFila(col)"
+                          [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
+                          (valueChange)="fijarFiltroFila(col, $event)"
+                        />
+                      }
+                    }
+                  </div>
+                }
+              </th>
+            }
+          </tr>
+        }
       </thead>
     }
 
@@ -129,10 +198,30 @@
               <td class="total-grupo" [style.text-align]="p.col?.alignment">{{ tramo.totales.porColumna.get(p.clave) }}</td>
             }
           </tr>
+        } @else if (edicion.modo() === 'form' && edicion.filaEditando() === r.clave) {
+          <tr class="fila-form">
+            <td [attr.colspan]="columnasPintadas().length">
+              <ng-container *ngTemplateOutlet="formularioEdicion" />
+              <div class="acciones-form">
+                @for (b of botonesDePopup(); track $index) {
+                  <jic-button
+                    [text]="b.options?.text ?? ''"
+                    [icon]="b.options?.icon ?? ''"
+                    [type]="b.options?.type ?? 'normal'"
+                    [stylingMode]="b.options?.stylingMode ?? 'contained'"
+                    (onClick)="b.options?.onClick?.($event)"
+                  />
+                }
+              </div>
+            </td>
+          </tr>
         } @else {
           <tr
             class="dato"
             [attr.data-indice]="i"
+            [class.nueva]="edicion.esNueva(r.clave)"
+            [class.borrada]="edicion.esBorrada(r.clave)"
+            [class.en-edicion]="edicion.editando(r.clave)"
             [class.par]="r.indice % 2 === 1"
             [class.elegida]="seleccion().has(r.clave)"
             [class.enfocada]="focusedRowEnabled() && enfocada() === r.clave"
@@ -197,16 +286,32 @@
                 }
                 @default {
                   @let col = p.col!;
+                  @let editando = edicion.editando(r.clave, col);
                   <td
                     [attr.data-col]="col.clave"
                     [class]="col.cssClass ?? ''"
+                    [class.editando]="editando"
+                    [class.modificada]="edicion.modificada(r.clave, col)"
+                    [class.invalida]="!!edicion.error(r.clave, col)"
+                    [attr.title]="edicion.error(r.clave, col)"
+                    (keydown)="editando && teclaEnEdicion($event)"
                     [class.fija-izq]="p.fija === 'left'"
                     [class.fija-der]="p.fija === 'right'"
                     [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"
                     [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
                     [style.text-align]="col.alignment"
                   >
-                    @if (plantilla(col.cellTemplate); as t) {
+                    @if (editando) {
+                      @if (plantilla(col.editCellTemplate); as t) {
+                        <ng-container *ngTemplateOutlet="t; context: contextoEdicion(col, r, i)" />
+                      } @else {
+                        <ng-container
+                          [jicWidget]="tipoEditor(col)"
+                          [jicWidgetOptions]="opcionesEditor(col, r, i)"
+                          [jicWidgetEnfocar]="enfocarEditor(r.clave, col)"
+                        />
+                      }
+                    } @else if (plantilla(col.cellTemplate); as t) {
                       <ng-container *ngTemplateOutlet="t; context: contextoCelda(col, r, i)" />
                     } @else if (esBooleana(col, r.dato)) {
                       <input
@@ -431,3 +536,41 @@
     </div>
   }
 </ng-template>
+
+<!-- El formulario de los modos popup y form: los ítems de <jico-form> o las columnas, sobre los valores de la fila. -->
+<ng-template #formularioEdicion>
+  @if (edicion.datosDeFormulario(); as datos) {
+    @let f = editingOpc()?.form();
+    <jic-form
+      #formEdicion
+      [formData]="datos"
+      [items]="itemsDeFormulario()"
+      [colCount]="f?.colCount() ?? 2"
+      [colCountByScreen]="f?.colCountByScreen()"
+      [labelLocation]="f?.labelLocation() ?? 'left'"
+      [labelMode]="f?.labelMode() ?? 'outside'"
+      [showColonAfterLabel]="f?.showColonAfterLabel() ?? true"
+      (onFieldDataChanged)="cambioEnFormulario($event)"
+    />
+  }
+</ng-template>
+
+@if (edicion.modo() === 'popup' && edicion.datosDeFormulario()) {
+  @let p = editingOpc()?.popup();
+  <jic-popup
+    [visible]="true"
+    (visibleChange)="!$event && cancelEditData()"
+    [title]="p?.title() ?? ''"
+    [showTitle]="p?.showTitle() ?? true"
+    [width]="p?.width() ?? 600"
+    [height]="p?.height() ?? 'auto'"
+    [maxWidth]="p?.maxWidth()"
+    [maxHeight]="p?.maxHeight() ?? '90vh'"
+    [fullScreen]="p?.fullScreen() ?? false"
+  >
+    <ng-container *ngTemplateOutlet="formularioEdicion" />
+    @for (b of botonesDePopup(); track $index) {
+      <jici-popup-toolbar-item [toolbar]="b.toolbar" [location]="b.location" widget="dxButton" [options]="b.options" />
+    }
+  </jic-popup>
+}

@@ -58,7 +58,10 @@ color de la apariencia `marca` (por defecto, el acento).
   (`worksheet`, `autoFilterEnabled`; `jsPDFDocument`, `columnWidths`, `margin`, `topLeft`, `customizeCell`). Lo mismo el
   tipo del parámetro en `impresion-de-listados.service.ts`. Así se probó la compilación.
 - `main.ts`: el `onExporting` por defecto pasa a `provideJic({ exportarGrilla: exportarAExcel })` en `app.config.ts`.
-- Las grillas con `dxo-editing`, `dxo-filter-row` o `dxo-master-detail` esperan la fase 4: el script no las toca.
+- `dxo-editing` (row, cell, batch, popup, form) y `dxo-filter-row` migran tal cual. `dxo-master-detail` sigue pendiente:
+  el script no toca esas grillas.
+- Con un arreglo en `[dataSource]`, la edición cambia ese mismo arreglo (como el ArrayStore de DevExtreme); con un
+  store o DataSource llama a su `insert`/`update`/`remove` y recarga.
 
 ## Diferencias a propósito
 
@@ -68,5 +71,11 @@ color de la apariencia `marca` (por defecto, el acento).
 - `jic-check-box` y los editores en `readOnly` muestran el borde punteado para que se note que no se edita.
 - `jic-toolbar` acepta `locateInMenu="auto"` de verdad: lo que no cabe pasa al ⋮ empezando por el último, y el título
   del centro se acorta antes. Las flechas recorren la barra.
+- Los comandos predefinidos de la grilla (editar, borrar, guardar, cancelar, recuperar) van siempre como ícono con su
+  texto de ayuda, aunque `useIcons` sea false: así la columna de comandos mide lo mismo que con botones propios.
+- En modo cell, una fila nueva se guarda al salir de la fila (o con Enter), no al salir de su primera celda, para no
+  darla de alta a medias.
+- `jic-form` con etiquetas dentro de los editores (`labelMode` floating o static) pone la de interruptores y casillas
+  al lado, a la altura de un editor, para que la fila no crezca.
 - `jic-data-grid` agrupa sin columnas de sangría: la fila de grupo cruza el ancho y lleva el conteo y los totales del
   grupo bajo su columna. La columna de comandos va primera, fija, mide sus botones y desde el tercero los manda a un ⋮.

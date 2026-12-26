@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
   viewChild,
+  forwardRef,
 } from '@angular/core';
 import { JicCalendar } from '../calendar/calendar';
 import { FechaValor, formatoDeSerializacion } from '../date-box/date-box';
@@ -28,6 +29,7 @@ type Rango = any[];
  */
 @Component({
   selector: 'jic-date-range-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicDateRangeBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [JicIcono, JicCalendar],
   styles: [
@@ -123,6 +125,9 @@ type Rango = any[];
           </button>
         }
       </div>
+      @if (mensajeError(); as error) {
+        <span class="mensaje-error">{{ error }}</span>
+      }
     </div>
 
     <ng-template #panel>

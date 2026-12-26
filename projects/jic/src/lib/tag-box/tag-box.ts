@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
   viewChild,
+  forwardRef,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Expr, FuenteDeLista } from '../datos/fuente-de-lista';
@@ -25,6 +26,7 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
 /** Varios valores como etiquetas, con la misma fuente de datos y búsqueda que jic-select-box. */
 @Component({
   selector: 'jic-tag-box',
+  providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicTagBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, JicIcono],
   styles: [
@@ -191,6 +193,9 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
           </button>
         }
       </div>
+      @if (mensajeError(); as error) {
+        <span class="mensaje-error">{{ error }}</span>
+      }
     </div>
 
     <ng-template #panel>

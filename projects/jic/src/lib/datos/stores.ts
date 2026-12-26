@@ -161,20 +161,20 @@ export class ArrayStore<T = any, K = any> extends StoreBase<T, K> {
     return consultar(this.datos, { ...loadOptions, skip: undefined, take: undefined }).totalCount;
   }
 
+  // Como DevExtreme, cambia el mismo arreglo que recibió: la pantalla lo lee después de editar en la grilla.
   async insert(values: T): Promise<T> {
-    this.datos = [...this.datos, values];
+    this.datos.push(values);
     return values;
   }
 
   async update(key: K, values: Partial<T>): Promise<T | undefined> {
-    const i = this.datos.findIndex((d) => iguales(this.keyOf(d), key));
-    if (i < 0) return undefined;
-    this.datos = this.datos.map((d, j) => (j === i ? { ...d, ...values } : d));
-    return this.datos[i];
+    const d = this.datos.find((x) => iguales(this.keyOf(x), key));
+    return d ? (Object.assign(d as object, values) as T) : undefined;
   }
 
   async remove(key: K): Promise<void> {
-    this.datos = this.datos.filter((d) => !iguales(this.keyOf(d), key));
+    const i = this.datos.findIndex((d) => iguales(this.keyOf(d), key));
+    if (i >= 0) this.datos.splice(i, 1);
   }
 
   puede(): boolean {
@@ -182,7 +182,7 @@ export class ArrayStore<T = any, K = any> extends StoreBase<T, K> {
   }
 
   clear(): void {
-    this.datos = [];
+    this.datos.length = 0;
   }
 }
 

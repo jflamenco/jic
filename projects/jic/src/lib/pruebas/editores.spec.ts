@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { JicCheckBox } from '../check-box/check-box';
 import { ValueChangedEvent } from '../nucleo/editor';
 import { JicNumberBox } from '../number-box/number-box';
-import { JicTextBox } from '../text-box/text-box';
+import { JicTextBox, JicTextBoxModule } from '../text-box/text-box';
+import { JicSwitchModule } from '../switch/switch';
 
 @Component({
   imports: [JicTextBox, JicNumberBox, JicCheckBox],
@@ -125,5 +126,58 @@ describe('jic-check-box', () => {
       vistos.push(a.activo());
     }
     expect(vistos).toEqual([false, null, true]);
+  });
+});
+
+describe('jic-switch', () => {
+  it('alterna con clic, avisa onValueChanged y respeta readOnly', async () => {
+    @Component({
+      imports: [JicSwitchModule],
+      template: `<jic-switch [(value)]="activo" [readOnly]="soloLectura()" (onValueChanged)="avisos = avisos + 1" />`,
+    })
+    class Anfitrion {
+      readonly activo = signal<boolean | null>(false);
+      readonly soloLectura = signal(false);
+      avisos = 0;
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    const boton: HTMLButtonElement = f.nativeElement.querySelector('jic-switch button');
+    expect(boton.getAttribute('aria-checked')).toBe('false');
+    boton.click();
+    await f.whenStable();
+    expect(f.componentInstance.activo()).toBe(true);
+    expect(boton.getAttribute('aria-checked')).toBe('true');
+    expect(f.componentInstance.avisos).toBe(1);
+    f.componentInstance.soloLectura.set(true);
+    await f.whenStable();
+    boton.click();
+    await f.whenStable();
+    expect(f.componentInstance.activo()).toBe(true);
+  });
+});
+
+describe('jic-text-box con botones propios', () => {
+  it('pinta dxi-text-box-button y [buttons] en su lado y llama onClick', async () => {
+    @Component({
+      imports: [JicTextBoxModule],
+      template: `
+        <jic-text-box [buttons]="[{ name: 'antes', location: 'before', options: { icon: 'search', onClick: contar } }]">
+          <jici-text-box-button name="icono" location="after" [options]="{ icon: 'eye', onClick: contar }" />
+        </jic-text-box>
+      `,
+    })
+    class Anfitrion {
+      clics = 0;
+      readonly contar = () => this.clics++;
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    const botones = [...f.nativeElement.querySelectorAll('.caja > jic-button')] as HTMLElement[];
+    expect(botones.length).toBe(2);
+    const input = f.nativeElement.querySelector('.caja > input');
+    expect(botones[0].compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    botones[1].querySelector('button')!.click();
+    expect(f.componentInstance.clics).toBe(1);
   });
 });

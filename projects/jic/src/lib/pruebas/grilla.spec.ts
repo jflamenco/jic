@@ -235,3 +235,59 @@ describe('exportar la grilla', () => {
     expect(hoja.autoFilter).toEqual({ from: { row: 1, column: 1 }, to: { row: 1, column: 3 } });
   });
 });
+
+describe('jic-data-grid con fila de filtro', () => {
+  @Component({
+    imports: [JicDataGridModule],
+    template: `
+      <jic-data-grid [dataSource]="datos" keyExpr="id">
+        <jico-filter-row [visible]="true" />
+        <jici-column dataField="proveedor" />
+        <jici-column dataField="monto" dataType="number" selectedFilterOperation=">=" />
+        <jici-column dataField="estado">
+          <jico-lookup [dataSource]="estados" valueExpr="id" displayExpr="nombre" />
+        </jici-column>
+        <jici-column dataField="fecha" dataType="date" [allowFiltering]="false" />
+      </jic-data-grid>
+    `,
+  })
+  class AnfitrionFiltro {
+    readonly grilla = viewChild.required(JicDataGrid);
+    readonly estados = [
+      { id: 1, nombre: 'Pendiente' },
+      { id: 2, nombre: 'Pagada' },
+    ];
+    readonly datos = facturas.map((f) => ({ ...f, estado: f.pagada ? 2 : 1 }));
+  }
+
+  const proveedores = (el: HTMLElement) => [...el.querySelectorAll('tbody tr.dato td:first-child')].map((td) => td.textContent!.trim());
+
+  it('filtra al escribir, sin tildes, y respeta la operación de cada columna', async () => {
+    const f = TestBed.createComponent(AnfitrionFiltro);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    const celdas = el.querySelectorAll<HTMLElement>('thead tr.fila-filtro th');
+    expect(celdas.length).toBe(4);
+    expect(celdas[3].querySelector('.filtro-celda')).toBeNull();
+
+    const texto = celdas[0].querySelector<HTMLInputElement>('jic-text-box input')!;
+    texto.value = 'ambar';
+    texto.dispatchEvent(new Event('input'));
+    await esperar(f);
+    expect(proveedores(el)).toEqual(['Ámbar Médica']);
+    texto.value = '';
+    texto.dispatchEvent(new Event('input'));
+    await esperar(f);
+
+    expect(celdas[1].querySelector('.operacion')!.textContent).toContain('≥');
+    const numero = celdas[1].querySelector<HTMLInputElement>('jic-number-box input')!;
+    numero.value = '1000';
+    numero.dispatchEvent(new Event('change'));
+    await esperar(f);
+    expect(proveedores(el)).toEqual(['Kielsa', 'Ámbar Médica']);
+
+    f.componentInstance.grilla().clearFilter();
+    await esperar(f);
+    expect(proveedores(el).length).toBe(4);
+  });
+});

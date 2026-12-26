@@ -15,6 +15,8 @@ import { Medida, aCss, aplicarAtributos, idUnico } from './medida';
 
 export type LabelMode = 'static' | 'floating' | 'hidden' | 'outside';
 export type EditorStylingMode = 'outlined' | 'filled' | 'underlined';
+/** El nombre que le da devextreme-angular/common. */
+export type EditorStyle = EditorStylingMode;
 
 /**
  * La forma de los eventos de DevExtreme que HSCloud lee: `e.value`, `e.previousValue`, `e.component`, `e.event`.
@@ -99,6 +101,10 @@ export abstract class JicEditor<T> {
   protected readonly invalido = computed(() => this.isValid() === false || this.errorPropio() !== null);
   /** El error que puso un validador (jic-validator); null si está bien. */
   readonly errorPropio = signal<string | null>(null);
+  /** El texto bajo el campo: el del validador o, con `[isValid]="false"`, el de `validationError`. */
+  protected readonly mensajeError = computed(
+    () => this.errorPropio() ?? (this.isValid() === false ? (this.validationError()?.message ?? null) : null),
+  );
 
   private readonly idAuto = idUnico('jic-campo');
   private ultimoEmitido: T | null | undefined = null;
