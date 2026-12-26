@@ -24,6 +24,14 @@ import {
   JicFormModule,
   JicSwitchModule,
   JicValidationGroupModule,
+  JicRadioGroupModule,
+  JicButtonGroupModule,
+  JicLookupModule,
+  JicFileUploaderModule,
+  JicTooltipModule,
+  JicPopoverModule,
+  JicTabPanelModule,
+  JicAccordionModule,
   JicApariencia,
   JicAparienciaNombre,
   JicValidationGroup,
@@ -48,6 +56,14 @@ import {
     JicFormModule,
     JicSwitchModule,
     JicValidationGroupModule,
+    JicRadioGroupModule,
+    JicButtonGroupModule,
+    JicLookupModule,
+    JicFileUploaderModule,
+    JicTooltipModule,
+    JicPopoverModule,
+    JicTabPanelModule,
+    JicAccordionModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
     JicDateBoxModule,
@@ -140,6 +156,29 @@ export class App {
   protected activo: boolean | null = true;
   protected tres: boolean | null = null;
   protected nota = '';
+  protected sexo = 'F';
+  protected readonly sexos = [
+    { id: 'F', texto: 'Femenino' },
+    { id: 'M', texto: 'Masculino' },
+  ];
+  protected vistas: string[] = ['dia'];
+  protected readonly opcionesVista = [
+    { key: 'dia', text: 'Día', icon: 'calendar' },
+    { key: 'semana', text: 'Semana' },
+    { key: 'mes', text: 'Mes' },
+  ];
+  protected medico: number | null = null;
+  protected readonly medicos = [
+    { id: 1, nombre: 'Dra. Ana Ríos', especialidad: 'Pediatría' },
+    { id: 2, nombre: 'Dr. Luis Mejía', especialidad: 'Cardiología' },
+    { id: 3, nombre: 'Dra. Carla Paz', especialidad: 'Medicina interna' },
+  ];
+  protected readonly secciones = [
+    { titulo: 'Signos vitales', texto: 'Presión 120/80, pulso 72, temperatura 36.8 °C.' },
+    { titulo: 'Alergias', texto: 'Penicilina (reacción cutánea).' },
+    { titulo: 'Diagnósticos', texto: 'Hipertensión arterial controlada.' },
+  ];
+  protected readonly popoverVisible = signal(false);
   protected alta = { descripcion: '', precio: null as number | null, exento: false };
 
   // Un catálogo «remoto» de 300 pacientes: pagina de 20, busca en el servidor y resuelve el elegido por byKey,

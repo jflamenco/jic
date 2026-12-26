@@ -361,6 +361,53 @@
       </section>
 
       <section class="tarjeta">
+        <h3>Opciones, grupos y archivos</h3>
+        <jic-radio-group [items]="sexos" valueExpr="id" displayExpr="texto" layout="horizontal" [(value)]="sexo" />
+        <jic-button-group
+          [items]="opcionesVista"
+          keyExpr="key"
+          [selectedItemKeys]="vistas"
+          (selectedItemKeysChange)="vistas = $event"
+          stylingMode="outlined"
+        />
+        <jic-lookup
+          label="Médico"
+          [dataSource]="medicos"
+          valueExpr="id"
+          displayExpr="nombre"
+          [(value)]="medico"
+          (onSelectionChanged)="anotar('médico ' + ($any($event).selectedItem?.nombre ?? 'ninguno'))"
+        />
+        <jic-file-uploader accept=".xlsx,.csv" [allowedFileExtensions]="['.xlsx', '.csv']" selectButtonText="Elegir planilla" />
+        <p class="nota">sexo = {{ sexo }} · vista = {{ vistas | json }} · médico = {{ medico | json }}</p>
+      </section>
+
+      <section class="tarjeta">
+        <h3>Pestañas, acordeón y ayudas</h3>
+        <jic-tab-panel [height]="220">
+          <jici-item title="Resumen" icon="user">
+            <jic-accordion *jicTemplate [items]="secciones" [collapsible]="true">
+              <span *jicTemplate="let s of 'title'">{{ s.titulo }}</span>
+              <p *jicTemplate="let s of 'item'" class="nota">{{ s.texto }}</p>
+            </jic-accordion>
+          </jici-item>
+          <jici-item title="Notas" badge="2">
+            <p *jicTemplate class="nota">El contenido de cada pestaña se pinta al abrirla y se conserva al volver.</p>
+          </jici-item>
+        </jic-tab-panel>
+        <div class="fila">
+          <jic-button id="con-ayuda" text="Pasa el mouse" stylingMode="outlined" />
+          <jic-tooltip target="#con-ayuda" showEvent="mouseenter" hideEvent="mouseleave">
+            <span *jicTemplate>Ayuda breve sobre el botón</span>
+          </jic-tooltip>
+          <jic-button id="con-popover" text="Popover" stylingMode="outlined" (onClick)="popoverVisible.set(!popoverVisible())" />
+          <jic-popover target="#con-popover" [visible]="popoverVisible()" (visibleChange)="popoverVisible.set($event)" title="Próxima cita" [showCloseButton]="true" [width]="260">
+            <p *jicTemplate class="nota">Martes 29 a las 9:30, consulta externa.</p>
+          </jic-popover>
+        </div>
+      </section>
+
+      <section class="tarjeta">
         <h3>Diálogos, avisos y carga</h3>
         <div class="fila">
           <jic-button text="confirm()" (onClick)="preguntar()" />

@@ -77,5 +77,9 @@ color de la apariencia `marca` (por defecto, el acento).
   darla de alta a medias.
 - `jic-form` con etiquetas dentro de los editores (`labelMode` floating o static) pone la de interruptores y casillas
   al lado, a la altura de un editor, para que la fila no crezca.
+- `jic-tab-panel` pinta cada pestaña la primera vez que se abre y la deja viva al cambiar, así una grilla o un
+  formulario no pierden lo que tenían. `jic-accordion` hace lo mismo con cada sección.
+- `jic-lookup` es el mismo combo que `jic-select-box` con la búsqueda prendida: no abre una ventana aparte como el
+  `dx-lookup` en celulares.
 - `jic-data-grid` agrupa sin columnas de sangría: la fila de grupo cruza el ancho y lleva el conteo y los totales del
   grupo bajo su columna. La columna de comandos va primera, fija, mide sus botones y desde el tercero los manda a un ⋮.

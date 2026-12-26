@@ -28,6 +28,10 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 | `jic-form` + `jici-item`, `jico-label`, `jico-col-count-by-screen`, `jici-tab` | `dx-form`                                                              |
 | `jic-validator` + `jici-validation-rule`, `jic-validation-group`               | `dx-validator`, `dx-validation-group`                                  |
 | `jic-switch`                                                                   | `dx-switch`                                                            |
+| `jic-radio-group`, `jic-button-group`                                          | `dx-radio-group`, `dx-button-group`                                    |
+| `jic-file-uploader`                                                            | `dx-file-uploader`                                                     |
+| `jic-tooltip`, `jic-popover`, `jic-context-menu`                               | `dx-tooltip`, `dx-popover`, `dx-context-menu`                          |
+| `jic-lookup`, `jic-tab-panel`, `jic-accordion`                                 | `dx-lookup`, `dx-tab-panel`, `dx-accordion`                            |
 | `exportDataGridExcel`, `exportDataGridPdf` desde `'jic'`                       | `devextreme/excel_exporter`, `pdf_exporter`                            |
 | `CustomStore`, `ArrayStore`, `DataSource` desde `'jic'`                        | `devextreme/data/*`, `devextreme/common/data`                          |
 | `confirm`, `alert`, `custom`, `notify` desde `'jic'`                           | `devextreme/ui/dialog`, `devextreme/ui/notify`                         |
