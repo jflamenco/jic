@@ -44,7 +44,8 @@ function leerJic() {
   const clases = new Map();
   for (const archivo of archivosDe(raiz, ['.ts'])) {
     const s = readFileSync(archivo, 'utf8');
-    const re = /@(?:Component|Directive)\(\{([\s\S]*?)\}\)\s*(?:\/\/[^\n]*\n\s*)*export (?:abstract )?class (\w+)(?:<[^>]*>)?(?: extends (\w+))?/g;
+    const re =
+      /@(?:Component|Directive)\(\{([\s\S]*?)\}\)\s*(?:\/\/[^\n]*\n\s*)*export (?:abstract )?class (\w+)(?:<[^>]*>)?(?: extends (\w+))?/g;
     let m;
     while ((m = re.exec(s))) {
       const selector = /selector:\s*'([^']+)'/.exec(m[1])?.[1];
@@ -68,6 +69,12 @@ function leerJic() {
   return porEtiqueta;
 }
 const jic = leerJic();
+/** Todo lo que JIC exporta por nombre (módulos, clases, tipos), para no traducir un import a algo que no existe. */
+const EXPORTADOS = new Set(
+  archivosDe(raiz, ['.ts']).flatMap((a) =>
+    [...readFileSync(a, 'utf8').matchAll(/^export (?:abstract )?(?:const|class|interface|type|function) (\w+)/gm)].map((x) => x[1]),
+  ),
+);
 // Los widget="dx…" y editorType="dx…" que la barra y el formulario saben armar (las claves de WIDGETS en toolbar/widget.ts).
 const WIDGETS = new Set(
   [...(/WIDGETS[^{]*\{([^}]*)\}/.exec(readFileSync(join(raiz, 'toolbar', 'widget.ts'), 'utf8'))?.[1] ?? '').matchAll(/(\w+):/g)].map(
@@ -145,7 +152,12 @@ function revisarTs(ts) {
         .map((x) => x.trim())
         .filter(Boolean)) {
         const sin = n.replace(/^Dx[io]?(?=[A-Z])/, '').replace(/(Module|Component)$/, '');
-        if (!clasePorDx.has(sin)) faltas.push(`import ${n} de ${origen}`);
+        const existe = n.endsWith('Module')
+          ? EXPORTADOS.has(`Jic${sin}Module`)
+          : n.startsWith('Dx')
+            ? clasePorDx.has(sin)
+            : EXPORTADOS.has(n);
+        if (!existe) faltas.push(`import ${n} de ${origen}`);
       }
     } else if (!datos && DE_DATOS.test(origen)) {
       continue;
@@ -194,12 +206,12 @@ function migrarTs(ts) {
       .map((x) => x.trim())
       .filter(Boolean)) {
       const sin = n.replace(/^Dx[io]?(?=[A-Z])/, '').replace(/(Module|Component)$/, '');
-      nombres.push(n.endsWith('Module') ? `Jic${sin}Module` : (clasePorDx.get(sin) ?? n));
+      nombres.push(n.endsWith('Module') ? `Jic${sin}Module` : n.startsWith('Dx') ? (clasePorDx.get(sin) ?? n) : n);
     }
     return marca;
   });
   salida = salida
-    .replace(/\bDx(\w+)Module\b/g, (t, n) => (clasePorDx.has(n) ? `Jic${n}Module` : t))
+    .replace(/\bDx[io]?([A-Z]\w*)Module\b/g, (t, n) => (EXPORTADOS.has(`Jic${n}Module`) ? `Jic${n}Module` : t))
     .replace(/\bDx(\w+)Component\b/g, (t, n) => clasePorDx.get(n) ?? t);
   // Plantilla en línea (template: `...`).
   salida = salida.replace(/(template:\s*`)([\s\S]*?)(`)/g, (_, a, html, b) => a + migrarPlantilla(html) + b);

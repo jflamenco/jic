@@ -1,7 +1,30 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, input, signal, viewChild, forwardRef } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Directive,
+  ElementRef,
+  computed,
+  contentChildren,
+  input,
+  signal,
+  viewChild,
+  forwardRef,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { JicButton } from '../button/button';
+import type { BotonDeCampo } from '../select-box/select-box';
 import { JicEditor } from '../nucleo/editor';
 import { ESTILOS_CAMPO } from '../nucleo/estilos-campo';
 import { JicIcono } from '../nucleo/icono';
+
+/** `<dxi-text-box-button>`: un botón propio dentro de la caja, antes o después del texto. */
+@Directive({ selector: 'jici-text-box-button' })
+export class JicTextBoxButton {
+  readonly name = input<string>();
+  readonly location = input<'before' | 'after'>('after');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- las opciones de jic-button, como en DevExtreme.
+  readonly options = input<any>();
+}
 
 export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'url';
 
@@ -9,7 +32,7 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
   selector: 'jic-text-box',
   providers: [{ provide: JicEditor, useExisting: forwardRef(() => JicTextBox) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JicIcono],
+  imports: [JicIcono, JicButton, NgTemplateOutlet],
   styles: [ESTILOS_CAMPO],
   template: `
     <div class="campo">
@@ -19,6 +42,9 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
       <div class="caja" [attr.data-modo]="stylingMode()" [class.foco]="enfocado()" [class.invalido]="invalido()">
         @if (mode() === 'search') {
           <span class="prefijo"><jic-icono nombre="search" /></span>
+        }
+        @for (b of botones().antes; track $index) {
+          <ng-container *ngTemplateOutlet="botonPropio; context: { $implicit: b }" />
         }
         <input
           #campo
@@ -58,12 +84,28 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
             <jic-icono [nombre]="verClave() ? 'eye-crossed' : 'eye'" />
           </button>
         }
+        @for (b of botones().despues; track $index) {
+          <ng-container *ngTemplateOutlet="botonPropio; context: { $implicit: b }" />
+        }
         <ng-content />
       </div>
       @if (mensajeError(); as error) {
         <span class="mensaje-error">{{ error }}</span>
       }
     </div>
+
+    <ng-template #botonPropio let-b>
+      <jic-button
+        class="boton-propio"
+        [icon]="b.options?.icon ?? ''"
+        [text]="b.options?.text ?? ''"
+        [hint]="b.options?.hint"
+        [stylingMode]="b.options?.stylingMode ?? 'text'"
+        [disabled]="!!b.options?.disabled"
+        [elementAttr]="b.options?.elementAttr"
+        (onClick)="b.options?.onClick?.($event)"
+      />
+    </ng-template>
   `,
 })
 export class JicTextBox extends JicEditor<string> {
@@ -73,6 +115,16 @@ export class JicTextBox extends JicEditor<string> {
   readonly valueChangeEvent = input<string>('change');
   /** Aceptado por compatibilidad: la máscara llega en una fase posterior. */
   readonly mask = input<string | undefined>();
+  /** Los botones de DevExtreme: los propios (objetos) se pintan; 'clear' lo da `showClearButton`. */
+  readonly buttons = input<BotonDeCampo[] | undefined>();
+  private readonly botonesHijos = contentChildren(JicTextBoxButton);
+  protected readonly botones = computed(() => {
+    const todos = [
+      ...(this.buttons() ?? []).filter((b): b is Exclude<BotonDeCampo, string> => typeof b === 'object'),
+      ...this.botonesHijos().map((b) => ({ name: b.name(), location: b.location(), options: b.options() })),
+    ];
+    return { antes: todos.filter((b) => b.location === 'before'), despues: todos.filter((b) => b.location !== 'before') };
+  });
 
   protected readonly verClave = signal(false);
   protected readonly tipo = computed(() => {
@@ -103,4 +155,4 @@ export class JicTextBox extends JicEditor<string> {
   }
 }
 
-export const JicTextBoxModule = [JicTextBox] as const;
+export const JicTextBoxModule = [JicTextBox, JicTextBoxButton] as const;

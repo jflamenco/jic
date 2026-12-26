@@ -58,5 +58,8 @@ input[readonly] { cursor: default; }
 .boton-campo:hover { background: var(--jic-hover); color: var(--jic-texto); }
 .prefijo { display: inline-flex; padding-inline-start: calc(var(--jic-relleno-x) - 4px); color: var(--jic-texto-secundario); }
 
+/* Los botones propios ([buttons], dxi-text-box-button) van más bajos que la caja, como los del campo. */
+.boton-propio { display: inline-flex; --jic-alto: calc(var(--alto-caja, var(--jic-alto)) - 8px); }
+.caja { --alto-caja: var(--jic-alto); }
 .mensaje-error { font-size: var(--jic-tam-chico); color: var(--jic-peligro); line-height: 1.2; }
 `;

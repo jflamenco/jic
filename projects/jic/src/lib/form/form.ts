@@ -13,6 +13,7 @@ import {
   inject,
   input,
   linkedSignal,
+  model,
   output,
   signal,
   untracked,
@@ -402,7 +403,7 @@ export class JicPestanasDeForm {
 })
 export class JicForm {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- el modelo de la pantalla, de cualquier forma.
-  readonly formData = input<any>();
+  readonly formData = model<any>();
   readonly colCount = input<Columnas>(1);
   readonly colCountByScreen = input<Partial<Record<Pantalla, number>>>();
   readonly labelLocation = input<'left' | 'top' | 'right'>('left');
@@ -538,7 +539,7 @@ export class JicForm {
   }
 
   /** `updateData('campo', valor)` o `updateData({ campo: valor, … })`. */
-  updateData(campo: string | Record<string, unknown>, valor?: unknown): void {
+  updateData(campo: string | object, valor?: unknown): void {
     const cambios = typeof campo === 'string' ? { [campo]: valor } : campo;
     for (const [k, v] of Object.entries(cambios)) this.cambiar(k, v);
   }
@@ -550,7 +551,7 @@ export class JicForm {
   option(nombre: string, valor?: unknown): unknown {
     if (nombre === 'formData') {
       if (arguments.length < 2) return this.datos();
-      this.datos.set((valor ?? {}) as Record<string, unknown>);
+      this.formData.set(valor ?? {});
       this.version.update((n) => n + 1);
       return undefined;
     }

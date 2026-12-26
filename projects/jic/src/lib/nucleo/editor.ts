@@ -15,6 +15,8 @@ import { Medida, aCss, aplicarAtributos, idUnico } from './medida';
 
 export type LabelMode = 'static' | 'floating' | 'hidden' | 'outside';
 export type EditorStylingMode = 'outlined' | 'filled' | 'underlined';
+/** El nombre que le da devextreme-angular/common. */
+export type EditorStyle = EditorStylingMode;
 
 /**
  * La forma de los eventos de DevExtreme que HSCloud lee: `e.value`, `e.previousValue`, `e.component`, `e.event`.

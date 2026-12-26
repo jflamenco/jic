@@ -35,7 +35,8 @@ export interface SelectionChangedEvent<T> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- igual que DevExtreme.
   component: any;
   element: HTMLElement;
-  selectedItem: T | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DevExtreme lo tipa any y HSCloud lo asigna a su tipo.
+  selectedItem: any;
   addedItems: T[];
   removedItems: T[];
 }
@@ -83,13 +84,6 @@ interface Fila<T> {
         display: flex;
         align-items: center;
         padding-inline: calc(var(--jic-relleno-x) - 2px);
-      }
-      .caja {
-        --alto-boton: calc(var(--jic-alto) - 8px);
-      }
-      .boton-propio {
-        display: inline-flex;
-        --jic-alto: var(--alto-boton);
       }
     `,
   ],
