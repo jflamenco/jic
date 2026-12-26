@@ -68,7 +68,7 @@ function leerJic() {
   return porEtiqueta;
 }
 const jic = leerJic();
-// Los widget="dx…" que la barra sabe armar (las claves de WIDGETS en toolbar/widget.ts).
+// Los widget="dx…" y editorType="dx…" que la barra y el formulario saben armar (las claves de WIDGETS en toolbar/widget.ts).
 const WIDGETS = new Set(
   [...(/WIDGETS[^{]*\{([^}]*)\}/.exec(readFileSync(join(raiz, 'toolbar', 'widget.ts'), 'utf8'))?.[1] ?? '').matchAll(/(\w+):/g)].map(
     (x) => x[1],
@@ -92,8 +92,8 @@ function revisarPlantilla(html) {
       faltas.push(`<${dx}> no existe todavía en JIC`);
       continue;
     }
-    const widget = /\bwidget="(\w+)"/.exec(m[2])?.[1];
-    if (widget && !WIDGETS.has(widget)) faltas.push(`<${dx}> widget="${widget}" no existe todavía en JIC`);
+    for (const [, attr, valor] of m[2].matchAll(/\b(widget|editorType)="(\w+)"/g))
+      if (!WIDGETS.has(valor)) faltas.push(`<${dx}> ${attr}="${valor}" no existe todavía en JIC`);
     const sinValores = m[2].replace(/"[^"]*"|'[^']*'/g, '');
     for (const a of sinValores.matchAll(/(\[\(|\[|\()([\w.\-]+)[\]\)]+/g)) {
       const nombre = a[2].split('.')[0];

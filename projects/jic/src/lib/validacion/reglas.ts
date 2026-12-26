@@ -52,7 +52,7 @@ export function vacio(valor: unknown): boolean {
 }
 
 /** true si la regla se cumple; una promesa cuando es `async` o el `validationCallback` devuelve una. */
-export function cumple(regla: ValidationRule, valor: unknown, ctx: ContextoDeRegla = {}): boolean | Promise<boolean> {
+export function cumpleRegla(regla: ValidationRule, valor: unknown, ctx: ContextoDeRegla = {}): boolean | Promise<boolean> {
   if (regla.type === 'required')
     return regla.trim === false ? valor != null && valor !== '' && !(Array.isArray(valor) && !valor.length) : !vacio(valor);
   if (regla.ignoreEmptyValue !== false && vacio(valor) && regla.type !== 'custom' && regla.type !== 'async' && regla.type !== 'compare')
@@ -137,7 +137,7 @@ export function validarValor(reglas: ValidationRule[], valor: unknown, ctx: Cont
   const base = { validationRules: reglas, value: valor };
   const pendientes: Promise<ValidationRule | null>[] = [];
   for (const regla of reglas) {
-    const r = cumple(regla, valor, ctx);
+    const r = cumpleRegla(regla, valor, ctx);
     if (r instanceof Promise) {
       pendientes.push(r.then((ok) => (ok ? null : regla)));
       continue;

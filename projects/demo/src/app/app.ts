@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import {
   JicButtonModule,
@@ -21,8 +21,12 @@ import {
   JicTreeViewModule,
   JicTabsModule,
   JicDataGridModule,
+  JicFormModule,
+  JicSwitchModule,
+  JicValidationGroupModule,
   JicApariencia,
   JicAparienciaNombre,
+  JicValidationGroup,
   CustomStore,
   DataSource,
   alert,
@@ -40,6 +44,9 @@ import {
     JicNumberBoxModule,
     JicCheckBoxModule,
     JicTextAreaModule,
+    JicFormModule,
+    JicSwitchModule,
+    JicValidationGroupModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
     JicDateBoxModule,
@@ -65,6 +72,7 @@ export class App {
   protected readonly compacto = signal(false);
   protected readonly popup = signal(false);
   protected readonly cargando = signal(false);
+  private readonly grupo = viewChild.required<JicValidationGroup>('grupoPaciente');
   protected readonly bitacora = signal<string[]>([]);
   protected readonly apariencia = inject(JicApariencia);
   protected readonly apariencias: { id: JicAparienciaNombre; text: string }[] = [
@@ -197,6 +205,14 @@ export class App {
 
   protected readonly opcionesGuardar = { text: 'Guardar', type: 'default', stylingMode: 'contained', onClick: () => this.guardar() };
   protected readonly opcionesCancelar = { text: 'Cancelar', type: 'danger', stylingMode: 'text', onClick: () => this.popup.set(false) };
+
+  protected readonly pacienteForm = { nombre: '', identidad: '', correo: '', edad: null, asegurado: false, notas: '' };
+  protected interruptor = true;
+
+  protected validarPaciente(): void {
+    const r = this.grupo().instance.validate();
+    this.anotar(r.isValid ? 'formulario válido' : `${r.brokenRules.length} campo(s) con error`);
+  }
 
   protected anotar(texto: string): void {
     this.bitacora.update((b) => [`${new Date().toLocaleTimeString()}  ${texto}`, ...b].slice(0, 8));

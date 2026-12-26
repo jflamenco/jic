@@ -42,3 +42,6 @@ export * from './lib/data-grid/data-grid';
 export * from './lib/data-grid/exportar';
 export * from './lib/validacion/reglas';
 export * from './lib/validacion/validator';
+export * from './lib/form/opciones';
+export * from './lib/form/form';
+export * from './lib/switch/switch';

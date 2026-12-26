@@ -156,7 +156,45 @@
           <jic-text-box label="Correo" labelMode="outside" mode="email" stylingMode="filled" />
           <jic-text-box label="Contraseña" labelMode="floating" mode="password" [(value)]="clave" />
           <jic-text-box label="Sólo lectura" value="F-001-0042" [readOnly]="true" />
-          <jic-text-box label="Con error" value="xx" [isValid]="false" stylingMode="underlined" />
+          <jic-text-box label="Con error" value="xx" [isValid]="false" [validationError]="{ message: 'Escriba al menos 3 letras' }" />
+          <jic-text-box label="Con error, subrayado" value="xx" [isValid]="false" stylingMode="underlined" />
+          <jic-text-box label="Con hint" value="Pase el mouse" hint="El hint sale como tooltip del navegador" />
+        </div>
+      </section>
+
+      <section class="tarjeta ancha">
+        <h3>Formulario y validación</h3>
+        <jic-validation-group #grupoPaciente>
+          <jic-form
+            [formData]="pacienteForm"
+            [colCount]="3"
+            labelMode="floating"
+            (onFieldDataChanged)="anotar($event.dataField + ' = ' + $event.value)"
+          >
+            <jici-item dataField="nombre" [colSpan]="2">
+              <jici-validation-rule type="required" message="Escriba el nombre" />
+            </jici-item>
+            <jici-item dataField="identidad" [editorOptions]="{ maxLength: 15 }">
+              <jici-validation-rule type="pattern" pattern="^\d{4}-\d{4}-\d{5}$" message="Use el formato 0801-1990-12345" />
+            </jici-item>
+            <jici-item dataField="correo" [editorOptions]="{ mode: 'email' }">
+              <jici-validation-rule type="email" />
+            </jici-item>
+            <jici-item dataField="edad" editorType="dxNumberBox" [isRequired]="true">
+              <jici-validation-rule type="range" [min]="0" [max]="120" />
+            </jici-item>
+            <jici-item dataField="asegurado" editorType="dxSwitch" [label]="{ text: 'Tiene seguro' }" />
+            <jici-item itemType="group" caption="Notas" [colSpan]="3">
+              <jici-item dataField="notas" editorType="dxTextArea" [editorOptions]="{ height: 70 }" />
+            </jici-item>
+          </jic-form>
+        </jic-validation-group>
+        <div class="fila">
+          <jic-button text="Validar" type="default" (onClick)="validarPaciente()" />
+          <jic-button text="Limpiar" stylingMode="text" (onClick)="grupoPaciente.instance.reset()" />
+          <span class="nota">Interruptor suelto:</span>
+          <jic-switch [(value)]="interruptor" />
+          <span class="nota">{{ interruptor ? 'Activo' : 'Inactivo' }}</span>
         </div>
       </section>
 

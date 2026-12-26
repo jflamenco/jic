@@ -2,7 +2,7 @@ import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JicTextBoxModule } from '../text-box/text-box';
 import { JicNumberBoxModule } from '../number-box/number-box';
-import { ValidationRule, cumple, validarValor } from '../validacion/reglas';
+import { ValidationRule, cumpleRegla, validarValor } from '../validacion/reglas';
 import { JicValidationGroup, JicValidationGroupModule, JicValidatorModule } from '../validacion/validator';
 
 const esperar = async (f: { whenStable(): Promise<unknown> }) => {
@@ -34,7 +34,7 @@ describe('reglas de validación', () => {
     [{ type: 'custom', validationCallback: () => undefined as never }, 1, false],
   ];
   for (const [regla, valor, esperado] of casos)
-    it(`${regla.type} ${JSON.stringify(valor)} → ${esperado}`, () => expect(cumple(regla, valor)).toBe(esperado));
+    it(`${regla.type} ${JSON.stringify(valor)} → ${esperado}`, () => expect(cumpleRegla(regla, valor)).toBe(esperado));
 
   it('se queda con la primera regla rota y usa el mensaje de DevExtreme si no hay propio', () => {
     const r = validarValor([{ type: 'required' }, { type: 'email', message: 'Correo inválido' }], 'x@', {}, 'Correo');

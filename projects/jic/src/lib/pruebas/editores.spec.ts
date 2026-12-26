@@ -4,6 +4,7 @@ import { JicCheckBox } from '../check-box/check-box';
 import { ValueChangedEvent } from '../nucleo/editor';
 import { JicNumberBox } from '../number-box/number-box';
 import { JicTextBox } from '../text-box/text-box';
+import { JicSwitchModule } from '../switch/switch';
 
 @Component({
   imports: [JicTextBox, JicNumberBox, JicCheckBox],
@@ -125,5 +126,33 @@ describe('jic-check-box', () => {
       vistos.push(a.activo());
     }
     expect(vistos).toEqual([false, null, true]);
+  });
+});
+
+describe('jic-switch', () => {
+  it('alterna con clic, avisa onValueChanged y respeta readOnly', async () => {
+    @Component({
+      imports: [JicSwitchModule],
+      template: `<jic-switch [(value)]="activo" [readOnly]="soloLectura()" (onValueChanged)="avisos = avisos + 1" />`,
+    })
+    class Anfitrion {
+      readonly activo = signal<boolean | null>(false);
+      readonly soloLectura = signal(false);
+      avisos = 0;
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    const boton: HTMLButtonElement = f.nativeElement.querySelector('jic-switch button');
+    expect(boton.getAttribute('aria-checked')).toBe('false');
+    boton.click();
+    await f.whenStable();
+    expect(f.componentInstance.activo()).toBe(true);
+    expect(boton.getAttribute('aria-checked')).toBe('true');
+    expect(f.componentInstance.avisos).toBe(1);
+    f.componentInstance.soloLectura.set(true);
+    await f.whenStable();
+    boton.click();
+    await f.whenStable();
+    expect(f.componentInstance.activo()).toBe(true);
   });
 });
