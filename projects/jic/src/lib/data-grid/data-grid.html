@@ -326,6 +326,22 @@
                     [style.right.px]="p.fija === 'right' ? desplazamientoDe(p) : null"
                     [style.text-align]="col.alignment"
                   >
+                    @if (r.rama && col === columnaDeRama()) {
+                      <span class="sangria" [style.inline-size.px]="r.rama.nivel * 20"></span>
+                      @if (r.rama.hijos) {
+                        <button
+                          type="button"
+                          class="rama"
+                          [attr.aria-expanded]="r.rama.abierta"
+                          [attr.aria-label]="r.rama.abierta ? 'Cerrar rama' : 'Abrir rama'"
+                          (click)="alternarRama(r.clave, $event)"
+                        >
+                          <jic-icono [nombre]="r.rama.abierta ? 'chevrondown' : 'chevronright'" />
+                        </button>
+                      } @else {
+                        <span class="rama"></span>
+                      }
+                    }
                     @if (editando) {
                       @if (plantilla(col.editCellTemplate); as t) {
                         <ng-container *ngTemplateOutlet="t; context: contextoEdicion(col, r, i)" />

@@ -33,6 +33,7 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 | `jic-tooltip`, `jic-popover`, `jic-context-menu`                               | `dx-tooltip`, `dx-popover`, `dx-context-menu`                          |
 | `jic-lookup`, `jic-tab-panel`, `jic-accordion`                                 | `dx-lookup`, `dx-tab-panel`, `dx-accordion`                            |
 | `jic-chart` + `jici-series`, `jico-legend`, `jico-tooltip`, ejes               | `dx-chart` (barras, apiladas, líneas y curvas)                         |
+| `jic-tree-list` (la grilla con `parentIdExpr`)                                 | `dx-tree-list`                                                         |
 | `jic-autocomplete`, `jic-box`, `jic-stepper`, `jic-sortable`                   | `dx-autocomplete`, `dx-box`, `dx-stepper`, `dx-sortable`               |
 | `jic-html-editor` + `jico-toolbar`                                             | `dx-html-editor` (negrita, cursiva, subrayado, listas)                 |
 | `JicDataGridTypes`, `JicButtonTypes`, `JicListTypes`… desde `'jic'`            | `DxDataGridTypes`, `DxButtonTypes`, `DxListTypes`…                     |

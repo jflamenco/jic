@@ -184,4 +184,9 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   aceptan opciones de cualquier forma. 171 pruebas. La copia de HSCloud compila con 373 componentes migrados; faltan
   9: árbol de cuentas (`dx-tree-list`), planificador (`dx-scheduler`), arranque de la app (5), `dxo-search` suelto y
   `panel-lateral`.
+- 2026-12-26 (noche): fase 8 en la rama `fase-8-arbol`: `jic-tree-list` es la misma grilla con `parentIdExpr`,
+  `rootValue` y `autoExpandAll`: sangría y flecha en la primera columna, `expandRow`/`collapseRow`/`isRowExpanded`,
+  derecha e izquierda en la fila enfocada, y la búsqueda o un filtro muestran lo encontrado con sus antepasados.
+  `JicDataGrid.getInstance(el)` como el de DevExtreme (para `panel-lateral`) y `jico-search` aceptado. 173 pruebas.
+  La copia de HSCloud compila con 376 componentes migrados; faltan el planificador y el arranque de la app (5).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

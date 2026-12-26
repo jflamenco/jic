@@ -70,9 +70,8 @@ color de la apariencia `marca` (por defecto, el acento).
 - `import type dxDataGrid from 'devextreme/ui/data_grid'` pasa a `JicDataGrid as dxDataGrid`; lo mismo con
   `dxTextBox` y `dxSelectBox`. Los exportadores pasan a `exportDataGridExcel` y `exportDataGridPdf` con el nombre
   local que tenían.
-- `buscador-pacientes-internos` tiene un `<dxo-search>` dentro de la grilla que DevExtreme ignora: se borra la línea.
-- `panel-lateral` llama `DataGrid.getInstance(el)` para recalcular el tamaño: con JIC sobra, porque la grilla se
-  mide sola al cambiar de tamaño; se borra ese llamado al quitar el árbol de cuentas de DevExtreme.
+- `<dxo-search>` suelto dentro de una grilla (lo ignora DevExtreme) se acepta y no hace nada.
+- `DataGrid.getInstance(el)` y `TreeList.getInstance(el)` pasan a `JicDataGrid.getInstance(el)`.
 
 ## Gráficos
 

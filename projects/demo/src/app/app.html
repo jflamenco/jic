@@ -474,6 +474,23 @@
       </section>
 
       <section class="tarjeta">
+        <h3>Árbol de cuentas</h3>
+        <jic-tree-list
+          keyExpr="cuentaId"
+          parentIdExpr="padreId"
+          [rootValue]="null"
+          [dataSource]="catalogoCuentas"
+          [showBorders]="true"
+          [focusedRowEnabled]="true"
+        >
+          <jico-search-panel [visible]="true" />
+          <jici-column dataField="nomenclatura" caption="Código" sortOrder="asc" width="auto" />
+          <jici-column dataField="nombre" caption="Nombre" />
+          <jici-column dataField="esDetalle" caption="Detalle" dataType="boolean" width="auto" />
+        </jic-tree-list>
+      </section>
+
+      <section class="tarjeta">
         <h3>Diálogos, avisos y carga</h3>
         <div class="fila">
           <jic-button text="confirm()" (onClick)="preguntar()" />

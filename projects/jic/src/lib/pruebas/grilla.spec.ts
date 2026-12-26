@@ -357,3 +357,52 @@ describe('jic-data-grid: detalle de fila, [lookup] y [editing] como objetos', ()
     expect(el.querySelector('td.editando input')).not.toBeNull();
   });
 });
+
+describe('jic-tree-list: el árbol de cuentas', () => {
+  @Component({
+    imports: [JicDataGridModule],
+    template: `
+      <jic-tree-list keyExpr="cuentaId" parentIdExpr="padreId" [rootValue]="null" [dataSource]="cuentas" [autoExpandAll]="false">
+        <jici-column dataField="nomenclatura" caption="Código" sortOrder="asc" />
+        <jici-column dataField="nombre" caption="Nombre" />
+      </jic-tree-list>
+    `,
+  })
+  class Anfitrion {
+    readonly grilla = viewChild.required(JicDataGrid);
+    readonly cuentas = [
+      { cuentaId: 1, padreId: null, nomenclatura: '1', nombre: 'Activo' },
+      { cuentaId: 2, padreId: 1, nomenclatura: '1.1', nombre: 'Caja' },
+      { cuentaId: 3, padreId: 1, nomenclatura: '1.2', nombre: 'Bancos' },
+      { cuentaId: 4, padreId: 3, nomenclatura: '1.2.1', nombre: 'Banco Atlántida' },
+      { cuentaId: 5, padreId: null, nomenclatura: '2', nombre: 'Pasivo' },
+    ];
+  }
+  const nombres = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLElement>('tbody tr[data-indice]')].map((tr) => tr.querySelectorAll('td[data-col]')[1].textContent!.trim());
+
+  it('muestra las raíces, abre ramas con la flecha y con la API, y sangra por nivel', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    expect(nombres(el)).toEqual(['Activo', 'Pasivo']);
+    el.querySelector<HTMLButtonElement>('button.rama')!.click();
+    await esperar(f);
+    expect(nombres(el)).toEqual(['Activo', 'Caja', 'Bancos', 'Pasivo']);
+    await f.componentInstance.grilla().expandRow(3);
+    await esperar(f);
+    expect(nombres(el)).toEqual(['Activo', 'Caja', 'Bancos', 'Banco Atlántida', 'Pasivo']);
+    const sangrias = [...el.querySelectorAll<HTMLElement>('.sangria')].map((s) => s.style.inlineSize);
+    expect(sangrias).toEqual(['0px', '20px', '20px', '40px', '0px']);
+    expect(el.querySelectorAll('button.rama').length).toBe(2); // Activo y Bancos tienen hijos
+    expect(JicDataGrid.getInstance(el.querySelector('jic-tree-list')!)).toBe(f.componentInstance.grilla());
+  });
+
+  it('buscar muestra lo encontrado con sus antepasados, aunque las ramas estén cerradas', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    f.componentInstance.grilla().searchByText('Atlántida');
+    await esperar(f);
+    expect(nombres(f.nativeElement)).toEqual(['Activo', 'Bancos', 'Banco Atlántida']);
+  });
+});
