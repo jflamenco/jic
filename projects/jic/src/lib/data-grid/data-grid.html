@@ -21,7 +21,13 @@
 }
 
 <div class="cuerpo jic-desplazable" #cuerpo tabindex="0" (scroll)="alDesplazar()" (keydown)="teclado($event)">
-  <table class="tabla" [class.ajuste-auto]="columnAutoWidth()" role="grid" [attr.aria-rowcount]="renglones().length">
+  <table
+    class="tabla"
+    [class.ajuste-auto]="columnAutoWidth()"
+    role="grid"
+    [attr.aria-rowcount]="renglones().length"
+    (contextmenu)="abrirMenuContextual($event)"
+  >
     <colgroup>
       @for (p of columnasPintadas(); track p.clave) {
         <col [style.width]="p.ancho" />
@@ -109,7 +115,8 @@
                         [items]="menuOperaciones(col)"
                         keyExpr="id"
                         displayExpr="text"
-                        [text]="simboloOperacion(col).simbolo"
+                        [icon]="operacion(col) === 'contains' ? 'search' : ''"
+                        [text]="operacion(col) === 'contains' ? '' : simboloOperacion(col).simbolo"
                         [hint]="simboloOperacion(col).texto"
                         [showArrowIcon]="false"
                         stylingMode="text"
@@ -119,6 +126,7 @@
                     @switch (tipo) {
                       @case ('numero') {
                         <jic-number-box
+                          stylingMode="underlined"
                           [value]="valorFiltroFila(col)"
                           [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
                           (valueChange)="fijarFiltroFila(col, $event)"
@@ -126,6 +134,7 @@
                       }
                       @case ('fecha') {
                         <jic-date-box
+                          stylingMode="underlined"
                           [value]="valorFiltroFila(col)"
                           [showClearButton]="true"
                           [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
@@ -134,6 +143,7 @@
                       }
                       @case ('texto') {
                         <jic-text-box
+                          stylingMode="underlined"
                           valueChangeEvent="keyup input"
                           [value]="valorFiltroFila(col)"
                           [inputAttr]="{ 'aria-label': 'Filtrar ' + col.caption }"
@@ -142,6 +152,7 @@
                       }
                       @default {
                         <jic-select-box
+                          stylingMode="underlined"
                           [items]="opcionesFiltroLookup(col)"
                           valueExpr="v"
                           displayExpr="t"
@@ -574,3 +585,5 @@
     }
   </jic-popup>
 }
+
+<jic-context-menu />

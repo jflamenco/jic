@@ -27,6 +27,7 @@ import {
   JicApariencia,
   JicAparienciaNombre,
   JicValidationGroup,
+  DataGridContextMenuPreparingEvent,
   CustomStore,
   DataSource,
   alert,
@@ -236,12 +237,37 @@ export class App {
     nuevo.total = (valor ?? 0) * (fila.cantidad ?? 0);
   };
   protected filaFiltro: boolean | null = true;
+  protected readonly lineas: Record<'bordes' | 'filas' | 'columnas' | 'alternas', boolean | null> = {
+    bordes: true,
+    filas: true,
+    columnas: false,
+    alternas: false,
+  };
 
   protected readonly buscarPaciente = () => this.anotar('buscar paciente');
 
   protected validarPaciente(): void {
     const r = this.grupo().instance.validate();
     this.anotar(r.isValid ? 'formulario válido' : `${r.brokenRules.length} campo(s) con error`);
+  }
+
+  /** Clic derecho en una fila: opciones propias además de las del encabezado que trae la grilla. */
+  protected menuDeDocumento(e: DataGridContextMenuPreparingEvent): void {
+    if (e.target !== 'content' || !e.row) return;
+    const doc = e.row.data as { numero?: string };
+    e.items = [
+      { text: 'Ver detalle', icon: 'search', onItemClick: () => this.anotar(`detalle de ${doc.numero}`) },
+      { text: 'Copiar número', icon: 'copy', onItemClick: () => this.anotar(`copiado ${doc.numero}`) },
+      {
+        text: 'Marcar',
+        icon: 'check',
+        beginGroup: true,
+        items: [{ text: 'Como pagado' }, { text: 'Como pendiente' }].map((i) => ({
+          ...i,
+          onItemClick: () => this.anotar(`${doc.numero}: ${i.text.toLowerCase()}`),
+        })),
+      },
+    ];
   }
 
   protected anotar(texto: string): void {

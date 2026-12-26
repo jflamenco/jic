@@ -49,3 +49,4 @@ export * from './lib/radio-group/radio-group';
 export * from './lib/button-group/button-group';
 export * from './lib/file-uploader/file-uploader';
 export * from './lib/tooltip/tooltip';
+export * from './lib/context-menu/context-menu';

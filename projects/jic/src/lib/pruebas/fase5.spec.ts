@@ -4,6 +4,8 @@ import { ButtonGroupSelectionChangedEvent, JicButtonGroupModule } from '../butto
 import { JicRadioGroupModule } from '../radio-group/radio-group';
 import { JicFileUploaderModule } from '../file-uploader/file-uploader';
 import { JicPopoverModule, JicTooltipModule } from '../tooltip/tooltip';
+import { ItemDeMenu, JicContextMenuModule } from '../context-menu/context-menu';
+import { DataGridContextMenuPreparingEvent, JicDataGridModule } from '../data-grid/data-grid';
 
 const esperar = async (f: { whenStable(): Promise<unknown> }) => {
   await f.whenStable();
@@ -152,5 +154,79 @@ describe('jic-tooltip y jic-popover', () => {
     await esperar(f);
     expect(f.componentInstance.abierto()).toBe(false);
     expect(document.querySelector('[role=dialog]')).toBeNull();
+  });
+});
+
+describe('menú contextual', () => {
+  afterEach(() => document.querySelectorAll('.niveles').forEach((n) => n.remove()));
+
+  it('la grilla ofrece ordenar en el encabezado y deja que onContextMenuPreparing agregue opciones en las filas', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `
+        <jic-data-grid [dataSource]="filas" keyExpr="id" (onContextMenuPreparing)="preparar($event)">
+          <jici-column dataField="nombre" />
+        </jic-data-grid>
+      `,
+    })
+    class Anfitrion {
+      readonly filas = [
+        { id: 1, nombre: 'Beta' },
+        { id: 2, nombre: 'Alfa' },
+      ];
+      copiado = '';
+      preparar(e: DataGridContextMenuPreparingEvent): void {
+        if (e.target === 'content' && e.row)
+          e.items = [{ text: 'Copiar nombre', icon: 'copy', onItemClick: () => (this.copiado = e.row!.data.nombre) }];
+      }
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    el.querySelector('thead th[data-clave="nombre"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await esperar(f);
+    const opciones = [...document.querySelectorAll<HTMLButtonElement>('.menu .item')];
+    expect(opciones.map((b) => b.textContent!.trim())).toEqual(['Orden ascendente', 'Orden descendente', 'Quitar orden']);
+    opciones[0].click();
+    await esperar(f);
+    expect([...el.querySelectorAll('tbody tr.dato td')].map((td) => td.textContent!.trim())).toEqual(['Alfa', 'Beta']);
+    expect(document.querySelector('.menu')).toBeNull();
+
+    el.querySelector('tbody tr.dato td')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await esperar(f);
+    document.querySelector<HTMLButtonElement>('.menu .item')!.click();
+    expect(f.componentInstance.copiado).toBe('Alfa');
+  });
+
+  it('jic-context-menu suelto abre submenús y avisa onItemClick', async () => {
+    @Component({
+      imports: [JicContextMenuModule],
+      template: `
+        <div id="zona">zona</div>
+        <jic-context-menu target="#zona" [items]="items" (onItemClick)="elegido = $event.itemData.text ?? ''" />
+      `,
+    })
+    class Anfitrion {
+      elegido = '';
+      readonly items: ItemDeMenu[] = [
+        { text: 'Exportar', items: [{ text: 'A Excel' }, { text: 'A PDF' }] },
+        { text: 'Imprimir', beginGroup: true },
+      ];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    f.nativeElement
+      .querySelector('#zona')
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+    await esperar(f);
+    const exportar = document.querySelector<HTMLButtonElement>('.menu .item')!;
+    exportar.dispatchEvent(new MouseEvent('mouseenter'));
+    await esperar(f);
+    const menus = document.querySelectorAll('.menu');
+    expect(menus.length).toBe(2);
+    menus[1].querySelectorAll<HTMLButtonElement>('.item')[1].click();
+    await esperar(f);
+    expect(f.componentInstance.elegido).toBe('A PDF');
+    expect(document.querySelector('.menu')).toBeNull();
   });
 });

@@ -60,18 +60,26 @@
           <div class="titulo">Grilla · cuentas por pagar</div>
           <jic-check-box text="Agrupar por proveedor" [value]="agruparGrilla()" (onValueChanged)="agruparGrilla.set(!!$event.value)" />
           <jic-check-box text="Fila de filtro" [(value)]="filaFiltro" />
+          <jic-check-box text="Bordes" [(value)]="lineas.bordes" />
+          <jic-check-box text="Líneas horizontales" [(value)]="lineas.filas" />
+          <jic-check-box text="Líneas verticales" [(value)]="lineas.columnas" />
+          <jic-check-box text="Filas alternas" [(value)]="lineas.alternas" />
         </div>
         <jic-data-grid
           class="grilla-demo"
           [dataSource]="documentos"
           keyExpr="id"
-          [showBorders]="true"
+          [showBorders]="!!lineas.bordes"
+          [showRowLines]="!!lineas.filas"
+          [showColumnLines]="!!lineas.columnas"
+          [rowAlternationEnabled]="!!lineas.alternas"
           [hoverStateEnabled]="true"
           [focusedRowEnabled]="true"
           [allowColumnResizing]="true"
           [columnAutoWidth]="true"
           noDataText="No hay documentos."
           [(selectedRowKeys)]="documentosElegidos"
+          (onContextMenuPreparing)="menuDeDocumento($event)"
         >
           <jico-toolbar>
             <jici-item location="before"
@@ -86,6 +94,8 @@
           <jico-column-chooser [enabled]="true" mode="select" />
           <jico-header-filter [visible]="true" />
           <jico-filter-row [visible]="!!filaFiltro" />
+          <jico-grouping [contextMenuEnabled]="true" />
+          <jico-column-fixing [enabled]="true" />
           <jico-selection mode="multiple" showCheckBoxesMode="always" />
           <jico-paging [enabled]="false" />
           <jico-summary>

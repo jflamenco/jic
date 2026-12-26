@@ -41,6 +41,7 @@ import { JicPopup, JicPopupToolbarItem } from '../popup/popup';
 import { JicForm } from '../form/form';
 import { ItemDeForm, itemDeObjeto } from '../nucleo/item';
 import { JicWidget } from '../toolbar/widget';
+import { ItemDeMenu, JicContextMenu } from '../context-menu/context-menu';
 import { JicValidationRule } from '../validacion/validator';
 import {
   CambioDeGrilla,
@@ -94,6 +95,7 @@ import {
   JicGridGrouping,
   JicGridHeaderFilter,
   JicGridFilterRow,
+  JicGridColumnFixing,
   JicGridEditing,
   JicGridEditPopup,
   JicGridEditForm,
@@ -186,6 +188,18 @@ export interface DataGridEditorPreparingEvent extends DataGridEvent {
   cancel: boolean;
 }
 
+export interface DataGridContextMenuPreparingEvent extends DataGridEvent {
+  /** Las opciones del menú: se pueden quitar, cambiar o agregar; vacío o undefined no abre nada. */
+  items?: ItemDeMenu[];
+  target: 'header' | 'content' | 'footer' | 'headerPanel';
+  targetElement: HTMLElement;
+  row?: FilaVisible;
+  rowIndex?: number;
+  column?: Columna;
+  columnIndex?: number;
+  event: MouseEvent;
+}
+
 export interface DataGridExportingEvent extends DataGridEvent {
   format: string;
   selectedRowsOnly: boolean;
@@ -219,6 +233,7 @@ const NIVELES_DE_GRUPO = 6;
     JicPopup,
     JicPopupToolbarItem,
     JicForm,
+    JicContextMenu,
   ],
   host: {
     '[class.bordes]': 'showBorders()',
@@ -297,6 +312,7 @@ export class JicDataGrid {
   readonly onEditCanceling = output<EditCancelingEvent>();
   readonly onEditCanceled = output<DataGridEvent & { changes: CambioDeGrilla[] }>();
   readonly onEditorPreparing = output<DataGridEditorPreparingEvent>();
+  readonly onContextMenuPreparing = output<DataGridContextMenuPreparingEvent>();
 
   // ---------- Hijos ----------
   private readonly directivasColumna = contentChildren(JicColumn);
@@ -308,6 +324,7 @@ export class JicDataGrid {
   protected readonly headerFilterOpc = contentChild(JicGridHeaderFilter);
   protected readonly filterRowOpc = contentChild(JicGridFilterRow);
   protected readonly editingOpc = contentChild(JicGridEditing);
+  protected readonly fixingOpc = contentChild(JicGridColumnFixing);
   protected readonly sortingOpc = contentChild(JicGridSorting);
   protected readonly groupingOpc = contentChild(JicGridGrouping);
   protected readonly groupPanelOpc = contentChild(JicGridGroupPanel);
@@ -1568,6 +1585,89 @@ export class JicDataGrid {
     });
   };
 
+  // ---------- Menú contextual ----------
+  private readonly menuContextual = viewChild.required(JicContextMenu);
+
+  /** Clic derecho: arma las opciones de DevExtreme para el encabezado, deja que la pantalla las cambie y abre el menú. */
+  protected abrirMenuContextual(event: MouseEvent): void {
+    const t = event.target as HTMLElement;
+    const th = t.closest<HTMLElement>('thead tr.encabezado th[data-clave]');
+    const td = t.closest<HTMLElement>('tbody tr td');
+    const pie = t.closest<HTMLElement>('tfoot');
+    const tr = t.closest<HTMLElement>('tbody tr[data-indice]');
+    const claveCol = th?.dataset['clave'] ?? td?.dataset['col'];
+    const col = claveCol ? this.columnas().find((c) => c.clave === claveCol) : undefined;
+    const target = th ? 'header' : pie ? 'footer' : td ? 'content' : null;
+    if (!target) return;
+    const rowIndex = tr ? Number(tr.dataset['indice']) : undefined;
+    const r = rowIndex !== undefined ? this.enPagina()[rowIndex] : undefined;
+    const e: DataGridContextMenuPreparingEvent = {
+      component: this,
+      element: this.elemento,
+      items: th && col ? this.opcionesDeEncabezado(col) : [],
+      target,
+      targetElement: (th ?? td ?? pie)!,
+      row: r ? this.filaVisible(r, rowIndex!, this.getVisibleColumns()) : undefined,
+      rowIndex,
+      column: col,
+      columnIndex: col?.indice,
+      event,
+    };
+    this.onContextMenuPreparing.emit(e);
+    if (!e.items?.length) return;
+    event.preventDefault();
+    this.menuContextual().abrirEn(event.clientX, event.clientY, e.items, event);
+  }
+
+  private opcionesDeEncabezado(col: Columna): ItemDeMenu[] {
+    const items: ItemDeMenu[] = [];
+    if (this.puedeOrdenar(col)) {
+      const ordenar = (sortOrder: 'asc' | 'desc' | undefined) => {
+        for (const c of this.columnas())
+          if (c.sortOrder && c !== col) this.cambiarColumna(c.clave, { sortOrder: undefined, sortIndex: undefined });
+        this.cambiarColumna(col.clave, { sortOrder, sortIndex: sortOrder ? 0 : undefined });
+      };
+      items.push(
+        { text: 'Orden ascendente', icon: 'sortuptext', selected: col.sortOrder === 'asc', onItemClick: () => ordenar('asc') },
+        { text: 'Orden descendente', icon: 'sortdowntext', selected: col.sortOrder === 'desc', onItemClick: () => ordenar('desc') },
+        { text: 'Quitar orden', disabled: !col.sortOrder, onItemClick: () => ordenar(undefined) },
+      );
+    }
+    if (this.groupingOpc()?.contextMenuEnabled() || this.groupPanelOpc()?.visible()) {
+      const agrupada = col.groupIndex != null && col.groupIndex >= 0;
+      items.push(
+        agrupada
+          ? { text: 'Desagrupar', beginGroup: true, onItemClick: () => this.cambiarColumna(col.clave, { groupIndex: undefined }) }
+          : {
+              text: 'Agrupar por esta columna',
+              beginGroup: true,
+              onItemClick: () => this.cambiarColumna(col.clave, { groupIndex: this.gruposActivos().length }),
+            },
+        { text: 'Desagrupar todo', disabled: !this.gruposActivos().length, onItemClick: () => this.clearGrouping() },
+      );
+    }
+    if (this.fixingOpc()?.enabled()) {
+      items.push({
+        text: 'Fijar',
+        beginGroup: true,
+        items: [
+          {
+            text: 'A la izquierda',
+            selected: col.fixed && col.fixedPosition !== 'right',
+            onItemClick: () => this.cambiarColumna(col.clave, { fixed: true, fixedPosition: 'left' }),
+          },
+          {
+            text: 'A la derecha',
+            selected: col.fixed && col.fixedPosition === 'right',
+            onItemClick: () => this.cambiarColumna(col.clave, { fixed: true, fixedPosition: 'right' }),
+          },
+          { text: 'Soltar', disabled: !col.fixed, onItemClick: () => this.cambiarColumna(col.clave, { fixed: false }) },
+        ],
+      });
+    }
+    return items;
+  }
+
   // ---------- Fila de filtro ----------
   private static readonly OPERACIONES: Record<OperacionDeFiltro, { simbolo: string; texto: string }> = {
     contains: { simbolo: '∋', texto: 'Contiene' },
@@ -2027,6 +2127,7 @@ export const JicDataGridModule = [
   JicGridExport,
   JicGridHeaderFilter,
   JicGridFilterRow,
+  JicGridColumnFixing,
   JicGridEditing,
   JicGridEditPopup,
   JicGridEditForm,
