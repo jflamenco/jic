@@ -130,3 +130,21 @@ describe('DataSource', () => {
     expect(aDataSource(null)).toBeNull();
   });
 });
+
+describe('stores de otra librería (DevExtreme durante la migración)', () => {
+  it('un store con load/byKey/key se usa tal cual, y un DataSource ajeno conserva página y grupo', async () => {
+    const ajeno = {
+      key: () => 'id',
+      load: (o: { skip?: number; take?: number }) => Promise.resolve(pacientes.slice(o.skip ?? 0, (o.skip ?? 0) + (o.take ?? 99))),
+      byKey: (k: number) => Promise.resolve(pacientes.find((p) => p.id === k)),
+    };
+    const ds = aDataSource<(typeof pacientes)[number]>(ajeno)!;
+    await ds.load();
+    expect(ds.items()).toHaveLength(4);
+    expect(await ds.byKey(2 as never)).toEqual(pacientes[1]);
+    const dsAjeno = { store: () => ajeno, paginate: () => false, pageSize: () => 20, group: () => 'sala', load: () => Promise.resolve([]) };
+    const agrupado = aDataSource<unknown>(dsAjeno)!;
+    await agrupado.load();
+    expect((agrupado.items() as { key: string }[]).map((g) => g.key)).toEqual(['A', 'B', 'C']);
+  });
+});

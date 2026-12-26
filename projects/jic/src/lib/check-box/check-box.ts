@@ -72,20 +72,20 @@ import { JicEditor } from '../nucleo/editor';
         #campo
         type="checkbox"
         [id]="idCampo()"
-        [checked]="value() === true"
-        [indeterminate]="value() == null && enableThreeStateBehavior()"
+        [checked]="valor() === true"
+        [indeterminate]="valor() == null && enableThreeStateBehavior()"
         [disabled]="disabled()"
         [attr.aria-readonly]="readOnly() || null"
         (click)="alternar($event)"
         (focus)="entrar($event)"
         (blur)="salir($event)"
       />
-      <span class="marca" [class.si]="value() === true" [class.medio]="value() == null && enableThreeStateBehavior()">
-        @if (value() === true) {
+      <span class="marca" [class.si]="valor() === true" [class.medio]="valor() == null && enableThreeStateBehavior()">
+        @if (valor() === true) {
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3.5 8.5l3 3 6-7" />
           </svg>
-        } @else if (value() == null && enableThreeStateBehavior()) {
+        } @else if (valor() == null && enableThreeStateBehavior()) {
           <svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8h8" /></svg>
         }
       </span>
@@ -110,7 +110,7 @@ export class JicCheckBox extends JicEditor<boolean> {
       event.preventDefault();
       return;
     }
-    const v = this.value();
+    const v = this.valor();
     const siguiente = this.enableThreeStateBehavior() ? (v === true ? false : v === false ? null : true) : v !== true;
     this.fijarValor(siguiente, event);
     // El tercer estado no existe en el checkbox nativo: se iguala a mano para que lectores de pantalla digan lo mismo.

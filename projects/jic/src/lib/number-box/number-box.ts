@@ -47,7 +47,7 @@ import { JicIcono } from '../nucleo/icono';
           [placeholder]="placeholderVisible()"
           [readOnly]="readOnly()"
           [disabled]="disabled()"
-          [attr.aria-valuenow]="value()"
+          [attr.aria-valuenow]="valor()"
           [attr.aria-valuemin]="min() ?? null"
           [attr.aria-valuemax]="max() ?? null"
           [attr.aria-invalid]="invalido() || null"
@@ -95,7 +95,7 @@ export class JicNumberBox extends JicEditor<number> {
   readonly valueChangeEvent = input<string>('change');
 
   protected readonly texto = computed(() => {
-    const v = this.value();
+    const v = this.valor();
     if (v == null) return '';
     return this.enfocado() ? String(v) : formatearNumero(v, this.format());
   });
@@ -132,7 +132,7 @@ export class JicNumberBox extends JicEditor<number> {
   protected paso(direccion: 1 | -1, event: Event): void {
     if (this.readOnly() || this.disabled()) return;
     event.preventDefault();
-    const base = this.value() ?? 0;
+    const base = this.valor() ?? 0;
     const decimales = (String(this.step()).split('.')[1] ?? '').length;
     const siguiente = Number((base + direccion * this.step()).toFixed(Math.max(decimales, 0)));
     this.fijarValor(this.acotar(siguiente), event);

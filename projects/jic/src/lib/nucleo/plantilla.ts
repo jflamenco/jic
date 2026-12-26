@@ -20,3 +20,6 @@ export function plantillaPorNombre(
   if (nombre instanceof TemplateRef) return nombre as TemplateRef<{ $implicit: unknown; [extra: string]: unknown }>;
   return plantillas.find((p) => p.jicTemplateOf() === nombre)?.plantilla ?? null;
 }
+
+/** Lo que reemplaza a `DxTemplateModule`. */
+export const JicTemplateModule = [JicTemplate] as const;

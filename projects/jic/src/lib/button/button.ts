@@ -5,6 +5,7 @@ import {
   booleanAttribute,
   computed,
   contentChildren,
+  effect,
   inject,
   input,
   output,
@@ -12,7 +13,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { JicIcono } from '../nucleo/icono';
-import { Medida, aCss } from '../nucleo/medida';
+import { Medida, aCss, aplicarAtributos } from '../nucleo/medida';
 import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 
 export type ButtonType = 'normal' | 'default' | 'success' | 'danger' | 'back';
@@ -202,7 +203,8 @@ export class JicButton {
   readonly height = input<Medida>();
   readonly tabIndex = input<number | undefined>();
   readonly useSubmitBehavior = input(false, { transform: booleanAttribute });
-  readonly elementAttr = input<Record<string, string> | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: atributos sueltos para el elemento raíz.
+  readonly elementAttr = input<any>();
   /** Aceptados por compatibilidad: el aspecto lo da el tema. */
   readonly focusStateEnabled = input(true);
   readonly hoverStateEnabled = input(true);
@@ -221,6 +223,10 @@ export class JicButton {
     const soloIcono = !this.text() && !this.plantilla() && (!!this.icon() || this.type() === 'back');
     return `${this.stylingMode()} ${this.type()}${soloIcono ? ' solo-icono' : ''}`;
   });
+
+  constructor() {
+    effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
+  }
 
   get instance(): this {
     return this;

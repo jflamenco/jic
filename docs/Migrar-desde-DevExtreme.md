@@ -12,6 +12,7 @@
 ```bash
 node ../jic/herramientas/migrar.mjs src/app/pages/compras            # informa qué se puede migrar
 node ../jic/herramientas/migrar.mjs src/app/pages/compras --aplicar  # lo cambia
+node ../jic/herramientas/migrar.mjs src/app --aplicar --datos        # al final: también CustomStore/DataSource
 ```
 
 El script toma cada componente (su `.ts`, su `.html` y la plantilla en línea) y:

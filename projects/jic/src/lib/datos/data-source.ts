@@ -1,4 +1,4 @@
-import { FilterExpr, LoadOptions, Selector, SortExpr } from './consulta';
+import { FilterExpr, LoadOptions, Selector, SortExpr, leerCampo } from './consulta';
 import { ArrayStore, CustomStore, CustomStoreOptions, Store } from './stores';
 
 export interface DataSourceOptions<T = any, K = any> {
@@ -12,6 +12,8 @@ export interface DataSourceOptions<T = any, K = any> {
   searchOperation?: string;
   searchValue?: unknown;
   requireTotalCount?: boolean;
+  /** Agrupa lo cargado en `{ key, items }`, que es lo que pintan combo y lista con `grouped`. */
+  group?: Selector<T>;
   map?: (item: T) => T;
   postProcess?: (items: T[]) => T[];
   onChanged?: () => void;
@@ -31,6 +33,7 @@ export class DataSource<T = any, K = any> {
   private readonly almacen: Store<T, K>;
   private readonly o: DataSourceOptions<T, K>;
   private lista: T[] = [];
+  private crudos: T[] = [];
   private total: number | null = null;
   private pagina = 0;
   private cargando = false;
@@ -38,20 +41,26 @@ export class DataSource<T = any, K = any> {
   private turno = 0;
   private readonly oyentes = new Map<Evento, Set<(...a: unknown[]) => void>>();
 
-  constructor(origen: DataSourceOptions<T, K> | Store<T, K> | T[]) {
+  constructor(origen: DataSourceOptions<T, K> | Store<T, K> | T[] | StoreAjeno) {
+    const ajeno = deOtraLibreria<T, K>(origen);
     if (Array.isArray(origen)) {
       this.o = {};
       this.almacen = new ArrayStore<T, K>({ data: origen });
     } else if (origen instanceof CustomStore || origen instanceof ArrayStore) {
       this.o = {};
       this.almacen = origen;
+    } else if (ajeno) {
+      this.o = {};
+      this.almacen = ajeno;
     } else {
-      this.o = { ...origen };
-      const s = origen.store;
+      const op = origen as DataSourceOptions<T, K>;
+      this.o = { ...op };
+      const s = op.store;
       if (s instanceof CustomStore || s instanceof ArrayStore) this.almacen = s;
-      else if (Array.isArray(s)) this.almacen = new ArrayStore<T, K>({ data: s, key: origen.key });
-      else if (s && s.type === 'array') this.almacen = new ArrayStore<T, K>({ data: s.data, key: s.key ?? origen.key });
-      else this.almacen = new CustomStore<T, K>({ key: origen.key, load: origen.load, byKey: origen.byKey });
+      else if (Array.isArray(s)) this.almacen = new ArrayStore<T, K>({ data: s, key: op.key });
+      else if (s && (s as { type?: string }).type === 'array')
+        this.almacen = new ArrayStore<T, K>({ data: (s as { data: T[] }).data, key: (s as { key?: string }).key ?? op.key });
+      else this.almacen = deOtraLibreria<T, K>(s) ?? new CustomStore<T, K>({ key: op.key, load: op.load, byKey: op.byKey });
     }
   }
 
@@ -152,7 +161,8 @@ export class DataSource<T = any, K = any> {
       if (this.o.postProcess) datos = this.o.postProcess(datos);
       this.ultimoLote = r.data.length;
       this.total = r.totalCount;
-      this.lista = pagina === 0 ? datos : [...this.lista, ...datos];
+      this.crudos = pagina === 0 ? datos : [...this.crudos, ...datos];
+      this.lista = this.o.group ? (agrupar(this.crudos, this.o.group) as T[]) : this.crudos;
       this.emitir('changed');
       this.o.onChanged?.();
       return datos;
@@ -208,12 +218,62 @@ export class DataSource<T = any, K = any> {
   }
 }
 
+function agrupar<T>(items: T[], selector: Selector<T>): { key: unknown; items: T[] }[] {
+  const grupos = new Map<unknown, T[]>();
+  for (const i of items) {
+    const k = leerCampo(i, selector);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k)!.push(i);
+  }
+  return [...grupos].map(([key, lista]) => ({ key, items: lista }));
+}
+
+/** Un store o DataSource de DevExtreme: lo que llega mientras una pantalla ya es JIC y su servicio todavía no. */
+export interface StoreAjeno {
+  load(opciones?: unknown): PromiseLike<unknown>;
+  byKey?(key: unknown): PromiseLike<unknown>;
+  key?(): unknown;
+  store?(): StoreAjeno;
+}
+
+/** Envuelve un store de otra librería (DevExtreme) para que JIC lo use; null si no lo es. */
+function deOtraLibreria<T, K>(x: unknown): CustomStore<T, K> | null {
+  if (!x || typeof x !== 'object' || x instanceof CustomStore || x instanceof ArrayStore || x instanceof DataSource) return null;
+  const o = x as StoreAjeno;
+  const s = typeof o.store === 'function' ? o.store() : o;
+  if (typeof s?.load !== 'function') return null;
+  const clave = typeof s.key === 'function' ? (s.key() as string | string[] | undefined) : undefined;
+  return new CustomStore<T, K>({
+    key: clave,
+    load: (lo) => s.load(lo),
+    byKey: typeof s.byKey === 'function' ? (k) => s.byKey!(k) : undefined,
+  });
+}
+
+/** Las opciones de un DataSource de DevExtreme (paginate, pageSize, group, filter, sort, searchExpr) que se conservan. */
+function opcionesDeOtraLibreria<T>(x: unknown): Partial<DataSourceOptions<T>> {
+  const o = x as Record<string, unknown>;
+  if (typeof o['store'] !== 'function') return {};
+  const leer = (n: string) => (typeof o[n] === 'function' ? (o[n] as () => unknown).call(o) : undefined);
+  const r: Partial<DataSourceOptions<T>> = {};
+  const [paginate, pageSize, group, filter, sort, searchExpr] = ['paginate', 'pageSize', 'group', 'filter', 'sort', 'searchExpr'].map(leer);
+  if (typeof paginate === 'boolean') r.paginate = paginate;
+  if (typeof pageSize === 'number') r.pageSize = pageSize;
+  if (group) r.group = (Array.isArray(group) ? group[0] : group) as Selector<T>;
+  if (filter) r.filter = filter as FilterExpr;
+  if (sort) r.sort = sort as SortExpr<T>;
+  if (searchExpr) r.searchExpr = searchExpr as Selector<T>;
+  return r;
+}
+
 /** Lo que un control recibe en `items` o `dataSource`, sea como sea, convertido en DataSource. */
 export function aDataSource<T>(fuente: unknown, opciones: Partial<DataSourceOptions<T>> = {}): DataSource<T> | null {
   if (fuente == null) return null;
   if (fuente instanceof DataSource) return fuente;
   if (Array.isArray(fuente)) return new DataSource<T>({ store: fuente, paginate: false, ...opciones });
   if (fuente instanceof CustomStore || fuente instanceof ArrayStore) return new DataSource<T>({ store: fuente, ...opciones });
+  const ajeno = deOtraLibreria<T, unknown>(fuente);
+  if (ajeno) return new DataSource<T>({ ...opcionesDeOtraLibreria<T>(fuente), ...opciones, store: ajeno } as DataSourceOptions<T>);
   if (typeof fuente === 'object') return new DataSource<T>({ ...opciones, ...(fuente as DataSourceOptions<T>) });
   return null;
 }

@@ -303,17 +303,17 @@ export class JicTagBox<T = any> extends JicEditor<unknown[]> {
     searchTimeout: () => this.searchTimeout(),
     cargarAlCambiar: () => this.desplegable.abierto(),
   });
-  private readonly valores = computed(() => this.borrador() ?? this.value() ?? []);
+  private readonly valores = computed(() => this.borrador() ?? this.valor() ?? []);
 
   constructor() {
     super();
     effect(() => {
-      const v = this.value() ?? [];
+      const v = this.valor() ?? [];
       this.fuente.items();
       untracked(
         () =>
           void Promise.all(v.map((x) => this.fuente.itemDe(x))).then((items) => {
-            if ((this.value() ?? []) === v) this.elegidos.set(items.filter((i): i is NonNullable<typeof i> => i != null) as T[]);
+            if ((this.valor() ?? []) === v) this.elegidos.set(items.filter((i): i is NonNullable<typeof i> => i != null) as T[]);
           }),
       );
     });
@@ -428,7 +428,7 @@ export class JicTagBox<T = any> extends JicEditor<unknown[]> {
   protected quitar(item: T, event: Event): void {
     const v = this.fuente.valorDe(item);
     this.fijar(
-      (this.value() ?? []).filter((x) => x !== v),
+      (this.valor() ?? []).filter((x) => x !== v),
       event,
     );
   }
@@ -444,7 +444,7 @@ export class JicTagBox<T = any> extends JicEditor<unknown[]> {
   }
 
   protected fijar(valores: unknown[], event?: Event): void {
-    const antes = new Set(this.value() ?? []);
+    const antes = new Set(this.valor() ?? []);
     const despues = new Set(valores);
     const items = [...this.fuente.items(), ...this.elegidos()];
     const de = (v: unknown) => items.find((i) => this.fuente.valorDe(i) === v);
@@ -472,7 +472,7 @@ export class JicTagBox<T = any> extends JicEditor<unknown[]> {
     if (item == null) return;
     this.fuente.recordar(item);
     this.texto.set('');
-    this.fijar([...(this.value() ?? []), this.fuente.valorDe(item)], event);
+    this.fijar([...(this.valor() ?? []), this.fuente.valorDe(item)], event);
   }
 }
 

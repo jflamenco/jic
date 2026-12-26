@@ -6,6 +6,7 @@ import {
   booleanAttribute,
   computed,
   contentChildren,
+  effect,
   inject,
   input,
   output,
@@ -17,7 +18,7 @@ import { JicButton, ButtonStylingMode, ButtonType } from '../button/button';
 import { leerCampo } from '../datos/consulta';
 import { Desplegable, ESTILOS_DESPLEGABLE } from '../nucleo/desplegable';
 import { JicIcono } from '../nucleo/icono';
-import { Medida } from '../nucleo/medida';
+import { Medida, aplicarAtributos } from '../nucleo/medida';
 import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 
 export interface DropDownItemClickEvent<T> {
@@ -134,10 +135,12 @@ export class JicDropDownButton<T = any> {
   readonly showArrowIcon = input(true);
   readonly useSelectMode = input(false);
   readonly selectedItemKey = input<unknown>();
-  readonly dropDownOptions = input<{ width?: Medida; maxHeight?: number } | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DevExtreme acepta cualquier opción de popup aquí; se usan width, maxHeight y wrapperAttr.
+  readonly dropDownOptions = input<any>();
   readonly itemTemplate = input<string | TemplateRef<unknown> | undefined>('item');
   readonly dropDownContentTemplate = input<string | TemplateRef<unknown> | undefined>('content');
-  readonly elementAttr = input<Record<string, string> | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: atributos sueltos para el elemento raíz.
+  readonly elementAttr = input<any>();
   readonly onItemClick = output<DropDownItemClickEvent<T>>();
   readonly onButtonClick = output<{ component: JicDropDownButton<T>; event: Event }>();
   readonly onSelectionChanged = output<{ item: T; previousItem: T | null }>();
@@ -163,6 +166,7 @@ export class JicDropDownButton<T = any> {
 
   constructor() {
     queueMicrotask(() => this.onContentReady.emit({ component: this, element: this.elemento }));
+    effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
   }
 
   get instance(): this {

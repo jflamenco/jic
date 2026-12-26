@@ -5,6 +5,7 @@ import {
   TemplateRef,
   computed,
   contentChildren,
+  effect,
   inject,
   input,
   output,
@@ -13,7 +14,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Expr, FuenteDeLista } from '../datos/fuente-de-lista';
 import { JicIcono } from '../nucleo/icono';
-import { Medida, aCss } from '../nucleo/medida';
+import { Medida, aCss, aplicarAtributos } from '../nucleo/medida';
 import { JicTemplate, plantillaPorNombre } from '../nucleo/plantilla';
 
 export interface ListItemEvent<T> {
@@ -167,7 +168,8 @@ export class JicList<T = any> {
   /** Aceptados por compatibilidad. */
   readonly focusStateEnabled = input(true);
   readonly scrollingEnabled = input(true);
-  readonly elementAttr = input<Record<string, string> | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: atributos sueltos para el elemento raíz.
+  readonly elementAttr = input<any>();
   readonly onItemClick = output<ListItemEvent<T>>();
   readonly onItemDeleted = output<ListItemEvent<T>>();
 
@@ -187,6 +189,10 @@ export class JicList<T = any> {
     searchTimeout: () => 0,
     cargarAlCambiar: () => true,
   });
+
+  constructor() {
+    effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
+  }
 
   get instance(): this {
     return this;

@@ -56,7 +56,7 @@ import { Medida, aCss } from '../nucleo/medida';
         <textarea
           #campo
           [id]="idCampo()"
-          [value]="value() ?? ''"
+          [value]="valor() ?? ''"
           [placeholder]="placeholderVisible()"
           [readOnly]="readOnly()"
           [disabled]="disabled()"
@@ -97,7 +97,7 @@ export class JicTextArea extends JicEditor<string> {
   constructor() {
     super();
     effect(() => {
-      this.value();
+      this.valor();
       if (this.autoResizeEnabled()) queueMicrotask(() => this.ajustar());
     });
   }

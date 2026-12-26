@@ -11,19 +11,21 @@ export interface Pagina<T> {
   totalCount: number | null;
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- tipos abiertos como en DevExtreme: HSCloud arma estos stores sin genéricos. */
 export interface CustomStoreOptions<T = any, K = any> {
   key?: string | string[];
-  load?: (loadOptions: LoadOptions<T>) => Async<Resultado<T>>;
-  byKey?: (key: K, extra?: unknown) => Async<T>;
-  insert?: (values: T) => Async<unknown>;
-  update?: (key: K, values: T) => Async<unknown>;
-  remove?: (key: K) => Async<unknown>;
-  totalCount?: (loadOptions: LoadOptions<T>) => Async<number>;
+  load?: (loadOptions: LoadOptions) => any;
+  byKey?: (key: K, extra?: any) => any;
+  insert?: (values: any) => any;
+  update?: (key: K, values: any) => any;
+  remove?: (key: K) => any;
+  totalCount?: (loadOptions: LoadOptions) => any;
   /** 'raw': `load` trae todo una vez y el resto (filtro, orden, página) se hace en memoria. */
   loadMode?: 'processed' | 'raw';
   cacheRawData?: boolean;
   onLoaded?: (resultado: T[]) => void;
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** La base de los dos stores: clave, y lo que DevExtreme expone como `key()` y `keyOf()`. */
 abstract class StoreBase<T, K> {
@@ -65,7 +67,7 @@ export class CustomStore<T = any, K = any> extends StoreBase<T, K> {
       return { data: r.data, totalCount: r.totalCount };
     }
     if (!this.o.load) return { data: [], totalCount: 0 };
-    const pagina = normalizar(await this.o.load(loadOptions));
+    const pagina = normalizar<T>(await this.o.load(loadOptions));
     if (pagina.totalCount == null && loadOptions.requireTotalCount && this.o.totalCount)
       pagina.totalCount = await this.o.totalCount(loadOptions);
     this.o.onLoaded?.(pagina.data);
@@ -119,9 +121,10 @@ export class CustomStore<T = any, K = any> extends StoreBase<T, K> {
 
   private todo(): Promise<T[]> {
     if (!this.crudo || this.o.cacheRawData === false) {
-      this.crudo = Promise.resolve(this.o.load?.({})).then((r) => normalizar(r).data);
+      const pedido = Promise.resolve(this.o.load?.({})).then((r) => normalizar<T>(r).data);
       // Si falla, no se queda guardado el error: el siguiente intento vuelve a pedir.
-      this.crudo.catch(() => (this.crudo = null));
+      pedido.catch(() => (this.crudo = null));
+      this.crudo = pedido;
     }
     return this.crudo;
   }

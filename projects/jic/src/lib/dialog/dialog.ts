@@ -19,7 +19,8 @@ export interface CustomDialogOptions {
 }
 
 export interface CustomDialog {
-  show(): Promise<unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: el resultado es lo que devuelva el onClick del botón.
+  show(): Promise<any>;
   hide(resultado?: unknown): void;
 }
 

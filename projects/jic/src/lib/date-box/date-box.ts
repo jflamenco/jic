@@ -230,7 +230,7 @@ export class JicDateBox extends JicEditor<FechaValor> {
   /** Lo elegido en el panel antes de confirmar (datetime y useButtons). */
   protected readonly borrador = signal<Date | null>(null);
   private readonly formato = computed(() => this.displayFormat() ?? FORMATO_POR_TIPO[this.type()]);
-  private readonly fecha = computed(() => aFecha(this.value()));
+  private readonly fecha = computed(() => aFecha(this.valor()));
   protected readonly texto = computed(() => formatearFecha(this.fecha(), this.formato()));
   protected readonly horas = computed(() => {
     const paso = Math.max(1, this.interval());
@@ -367,7 +367,7 @@ export class JicDateBox extends JicEditor<FechaValor> {
     super();
     // Recuerda la forma del primer texto que llega (aunque llegue después, del servidor), para devolver la misma.
     effect(() => {
-      const v = this.value();
+      const v = this.valor();
       untracked(() => (this.serializacion ??= formatoDeSerializacion(v)));
     });
   }

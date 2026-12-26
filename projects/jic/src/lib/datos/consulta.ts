@@ -8,15 +8,18 @@ export type FilterExpr = unknown[];
 export type SortExpr<T = unknown> =
   Selector<T> | { selector: Selector<T>; desc?: boolean } | (Selector<T> | { selector: Selector<T>; desc?: boolean })[];
 
-export interface LoadOptions<T = unknown> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- igual que DevExtreme, para que el código de HSCloud compile sin cambios.
+export interface LoadOptions<T = any> {
   filter?: FilterExpr;
   sort?: SortExpr<T> | null;
   skip?: number;
   take?: number;
-  searchValue?: unknown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  searchValue?: any;
   searchExpr?: Selector<T> | Selector<T>[];
   searchOperation?: string;
   requireTotalCount?: boolean;
+  group?: unknown;
   userData?: Record<string, unknown>;
   [extra: string]: unknown;
 }

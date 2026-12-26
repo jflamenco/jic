@@ -31,7 +31,8 @@ export type BotonDeCampo =
   | { name?: string; location?: 'before' | 'after'; options?: ToolbarButtonOptions & { elementAttr?: Record<string, string> } };
 
 export interface SelectionChangedEvent<T> {
-  component: unknown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- igual que DevExtreme.
+  component: any;
   element: HTMLElement;
   selectedItem: T | null;
   addedItems: T[];
@@ -39,7 +40,8 @@ export interface SelectionChangedEvent<T> {
 }
 
 export interface CustomItemCreatingEvent<T> {
-  component: unknown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- igual que DevExtreme.
+  component: any;
   element: HTMLElement;
   text: string;
   customItem?: T | PromiseLike<T> | null;
@@ -251,7 +253,8 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   readonly itemTemplate = input<string | TemplateRef<unknown> | undefined>('item');
   readonly fieldTemplate = input<string | TemplateRef<unknown> | undefined>();
   readonly buttons = input<BotonDeCampo[] | undefined>();
-  readonly dropDownOptions = input<{ width?: Medida; maxHeight?: number; wrapperAttr?: { class?: string } } | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DevExtreme acepta cualquier opción de popup aquí; se usan width, maxHeight y wrapperAttr.
+  readonly dropDownOptions = input<any>();
   readonly openOnFieldClick = input(true);
   /** Aceptado por compatibilidad: la lista se crea al abrir. */
   readonly deferRendering = input(true);
@@ -327,7 +330,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
     super();
     // El ítem del valor: se busca en lo cargado o se pide (byKey) para mostrar su texto.
     effect(() => {
-      const valor = this.value();
+      const valor = this.valor();
       this.fuente.items();
       untracked(() => void this.resolver(valor));
     });
@@ -444,7 +447,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   }
 
   protected esElegido(item: T | undefined): boolean {
-    return item !== undefined && this.value() != null && this.fuente.valorDe(item) === this.value();
+    return item !== undefined && this.valor() != null && this.fuente.valorDe(item) === this.valor();
   }
 
   protected elegir(item: T | null, event?: Event): void {
@@ -515,7 +518,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
     this.cargandoValor.set(true);
     try {
       const item = await this.fuente.itemDe(valor);
-      if (this.value() === valor) this.elegido.set(item);
+      if (this.valor() === valor) this.elegido.set(item);
     } finally {
       this.cargandoValor.set(false);
     }

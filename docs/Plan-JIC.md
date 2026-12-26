@@ -74,6 +74,10 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
    `jic-menu-lateral`. Estilo elegido (usuario, 2026-12-26): **tarjeta flotante** — menú y contenido como tarjetas sobre
    `--base-bg`, ítem activo con barra de acento a la izquierda y sus pantallas debajo, buscador grande (Ctrl K) al
    centro del encabezado, encabezado sin barra propia sobre el fondo de página.
+   Cambio (usuario, 2026-12-26): **los tres estilos, intercambiables** — `marca` (menú en el color de acento, activa
+   sólida), `flotante` (el de arriba) y `riel` (íconos de módulos + panel de pantallas). Se elige una vez para toda la
+   app con `provideJic({ apariencia: 'flotante' })`, y el servicio `JicApariencia` (una señal) la cambia en vivo, como el
+   tema oscuro, para poder ofrecerla como preferencia del usuario. `[apariencia]` en un control la fija sólo ahí.
 3. **Grilla de consulta** — columnas (`width="auto"`, `minWidth`, `hidingPriority`, plantillas, `calculateCellValue`,
    formatos), orden, header filter, search panel, selector de columnas, redimensionar, fila enfocada y selección,
    desplazamiento virtual, totales, toolbar, exportar a Excel/PDF (reemplaza `devextreme/excel_exporter` y
@@ -111,4 +115,7 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
 - 2026-12-26 (tarde): fase 2 en la rama `fase-2-listas-y-fechas`: CustomStore/ArrayStore/DataSource, select-box,
   tag-box, list, drop-down-button, scroll-view, date-box, calendar y date-range-box. 92 pruebas. El script deja listos
   128 de 382 componentes; lo que frena al resto es sobre todo la grilla (162), su toolbar y dx-form.
-- Sin probar aún: compilar HSCloud con pantallas migradas (requiere instalar sus dependencias) y verlo en un navegador.
+- 2026-12-26 (noche): copia aparte de HSCloud (el repo original no se toca) con sus dependencias instaladas y las 128
+  pantallas migradas por el script: `ng build` compila con 0 errores bajo `strictTemplates`. Para lograrlo, los imports
+  de datos quedan en DevExtreme hasta el final (`--datos`) y los controles JIC aceptan sus stores y DataSource.
+- Sin probar aún: ver las pantallas migradas en un navegador con sesión real de HSCloud.

@@ -3,10 +3,14 @@
  * Pasa pantallas de DevExtreme a JIC: etiquetas dx-/dxi-/dxo- → jic-/jici-/jico-, *dxTemplate → *jicTemplate, y los
  * imports (DxButtonModule → JicButtonModule, DxPopupComponent → JicPopup, confirm/notify) a 'jic'.
  *
- * Uso: node herramientas/migrar.mjs <archivo o carpeta>... [--aplicar] [--forzar]
+ * Uso: node herramientas/migrar.mjs <archivo o carpeta>... [--aplicar] [--forzar] [--datos]
  *   Sin --aplicar sólo informa. Un componente (su .ts y su .html) se migra completo o no se toca: si usa un control
  *   que JIC todavía no tiene, o un atributo enlazado ([x], (x)) que el control JIC no declara, se informa y se salta,
  *   porque Angular no compilaría. --forzar lo migra igual.
+ *
+ * Los imports de datos (CustomStore, DataSource, ArrayStore) se quedan en DevExtreme salvo con --datos: los stores
+ * viajan entre servicios y pantallas, y una pantalla de DevExtreme no acepta un store de JIC. Los controles JIC sí
+ * aceptan los de DevExtreme, así que se pasan todos juntos al final, cuando ya no quede ninguna pantalla con dx-.
  *
  * Lo que JIC tiene se lee de sus propias fuentes (input()/model()/output() de cada control), así que este script no
  * lleva una lista aparte que pueda quedar vieja.
@@ -19,6 +23,7 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'projects', 
 const args = process.argv.slice(2);
 const aplicar = args.includes('--aplicar');
 const forzar = args.includes('--forzar');
+const datos = args.includes('--datos');
 const rutas = args.filter((a) => !a.startsWith('--'));
 if (!rutas.length) {
   console.error('Uso: node herramientas/migrar.mjs <archivo o carpeta>... [--aplicar] [--forzar]');
@@ -99,13 +104,18 @@ function migrarPlantilla(html) {
 // ---------- TypeScript ----------
 const IMPORT = /import\s+(type\s+)?(\{[^}]*\}|[\w$]+)\s+from\s+'(devextreme(?:-angular)?(?:\/[\w/.-]+)?)';?(\r?\n)?/g;
 // Imports que pasan a 'jic' con el mismo nombre; los de import por defecto llevan el nombre que exporta JIC.
-const DESTINO_DIRECTO = new Set(['devextreme/ui/dialog', 'devextreme/common/data']);
+const DESTINO_DIRECTO = new Set(['devextreme/ui/dialog', ...(datos ? ['devextreme/common/data'] : [])]);
 const POR_DEFECTO = new Map([
   ['devextreme/ui/notify', 'notify'],
-  ['devextreme/data/custom_store', 'CustomStore'],
-  ['devextreme/data/data_source', 'DataSource'],
-  ['devextreme/data/array_store', 'ArrayStore'],
+  ...(datos
+    ? [
+        ['devextreme/data/custom_store', 'CustomStore'],
+        ['devextreme/data/data_source', 'DataSource'],
+        ['devextreme/data/array_store', 'ArrayStore'],
+      ]
+    : []),
 ]);
+const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store)|common\/data)$/;
 const NOMBRES_DATOS = new Set([
   'CustomStore',
   'DataSource',
@@ -129,6 +139,8 @@ function revisarTs(ts) {
         const sin = n.replace(/^Dx/, '').replace(/(Module|Component)$/, '');
         if (!clasePorDx.has(sin)) faltas.push(`import ${n} de ${origen}`);
       }
+    } else if (!datos && DE_DATOS.test(origen)) {
+      continue;
     } else if (origen === 'devextreme/common/data') {
       for (const n of m[2]
         .replace(/[{}]/g, '')

@@ -172,7 +172,7 @@ export class JicDateRangeBox extends JicEditor<Rango> {
 
   protected readonly borrador = signal<[Date | null, Date | null]>([null, null]);
   protected readonly textos = computed(() => {
-    const [a, b] = this.value() ?? [null, null];
+    const [a, b] = this.valor() ?? [null, null];
     return [formatearFecha(aFecha(a), this.displayFormat()), formatearFecha(aFecha(b), this.displayFormat())];
   });
   private serializacion: string | null = null;
@@ -190,12 +190,12 @@ export class JicDateRangeBox extends JicEditor<Rango> {
     effect(() => {
       const [a, b] = [this.startDate(), this.endDate()];
       untracked(() => {
-        const actual = this.value() ?? [null, null];
-        if (!this.mismoDia(actual[0], a) || !this.mismoDia(actual[1], b)) this.value.set([a, b]);
+        const actual = this.valor() ?? [null, null];
+        if (!this.mismoDia(actual[0], a) || !this.mismoDia(actual[1], b)) this.valor.set([a, b]);
       });
     });
     effect(() => {
-      const v = this.value() ?? [null, null];
+      const v = this.valor() ?? [null, null];
       untracked(() => {
         this.serializacion ??= formatoDeSerializacion(v[0]) ?? formatoDeSerializacion(v[1]);
         if (!this.mismoDia(this.startDate(), v[0])) this.startDate.set(v[0]);
@@ -218,7 +218,7 @@ export class JicDateRangeBox extends JicEditor<Rango> {
 
   protected abrir(): void {
     if (this.readOnly() || this.disabled()) return;
-    const [a, b] = this.value() ?? [null, null];
+    const [a, b] = this.valor() ?? [null, null];
     this.borrador.set([aFecha(a), aFecha(b)]);
     this.desplegable.abrir();
   }
@@ -242,7 +242,7 @@ export class JicDateRangeBox extends JicEditor<Rango> {
     const t = (event.target as HTMLInputElement).value.trim();
     const f = t ? interpretarFecha(t, this.displayFormat()) : null;
     if (t && !f) return;
-    const actual = [...(this.value() ?? [null, null])].map((x) => aFecha(x)) as [Date | null, Date | null];
+    const actual = [...(this.valor() ?? [null, null])].map((x) => aFecha(x)) as [Date | null, Date | null];
     actual[lado] = f;
     this.fijar(actual, event);
   }
