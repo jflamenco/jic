@@ -915,8 +915,17 @@ export class JicDataGrid {
   beginUpdate(): void {}
   endUpdate(): void {}
 
-  focus(): void {
-    this.cuerpo().nativeElement.focus();
+  /** Sin argumento enfoca la grilla; con una celda (de `getCellElement`), la enfoca y, en modo cell o batch, la edita. */
+  focus(celda?: HTMLElement): void {
+    if (!celda) {
+      this.cuerpo().nativeElement.focus();
+      return;
+    }
+    const fila = celda.closest<HTMLElement>('tr.dato');
+    const col = this.columnas().find((c) => c.clave === celda.dataset['col']);
+    const clave = fila ? this.getKeyByRowIndex(Number(fila.dataset['indice'])) : undefined;
+    if (col && clave !== undefined && this.edicion.porCelda()) void this.edicion.editarCelda(clave, col);
+    else celda.focus();
   }
 
   /** `option('nombre')` lee y `option('nombre', valor)` cambia lo que se puede cambiar en vivo. */
