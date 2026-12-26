@@ -214,6 +214,10 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   cancelables; arrastrar para mover) y `jic-speed-dial-action`. `jic-form` acepta `option('items', […])` y `'jic'`
   exporta `Query` (lo que usa HSCloud: `filter` y `toArray`). 189 pruebas. La copia de HSCloud compila con 377
   componentes migrados; sólo falta el arranque de la app (5), que se migra a mano.
+- Con `--datos` (stores y DataSource de `'jic'`) la copia de HSCloud también compila sin errores; el `insert`/`update`/
+  `remove` de `CustomStore` devuelve `Promise<any>` como DevExtreme. Quedan en DevExtreme 10 archivos: el arranque
+  (`main.ts`, `app.component`, `app.config`, `theme.service`, `auth.service`), el layout (`sidenav-toolbar`,
+  `sidenav`, `exp-sidenav`) y los dos puentes de exportar e imprimir.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
