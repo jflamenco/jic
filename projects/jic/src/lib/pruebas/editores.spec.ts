@@ -5,6 +5,8 @@ import { ValueChangedEvent } from '../nucleo/editor';
 import { JicNumberBox } from '../number-box/number-box';
 import { JicTextBox, JicTextBoxModule } from '../text-box/text-box';
 import { JicSwitchModule } from '../switch/switch';
+import { JicWidget } from '../toolbar/widget';
+import { JicSelectBox } from '../select-box/select-box';
 
 @Component({
   imports: [JicTextBox, JicNumberBox, JicCheckBox],
@@ -179,5 +181,52 @@ describe('jic-text-box con botones propios', () => {
     expect(botones[0].compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     botones[1].querySelector('button')!.click();
     expect(f.componentInstance.clics).toBe(1);
+  });
+});
+
+describe('option() en un control creado por widget, y getButton', () => {
+  it('cambia mode y el ícono del botón propio, como el login de HSCloud', async () => {
+    let clave: JicTextBox | undefined;
+    @Component({
+      imports: [JicWidget],
+      template: `<ng-container jicWidget="dxTextBox" [jicWidgetOptions]="opciones" />`,
+    })
+    class Anfitrion {
+      readonly opciones = {
+        mode: 'password',
+        onInitialized: (e: { component: JicTextBox }) => (clave = e.component),
+        buttons: [{ name: 'password', location: 'after', options: { icon: 'eyeclose', stylingMode: 'text', onClick: () => undefined } }],
+      };
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r, 20));
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelectorAll('jic-text-box button.boton-campo').length).toBe(0);
+    expect(el.querySelectorAll('jic-text-box jic-button').length).toBe(1);
+    expect(el.querySelector('input')!.type).toBe('password');
+    clave!.option('mode', 'text');
+    clave!.getButton('password')!.option('icon', 'eyeopen');
+    await f.whenStable();
+    expect(el.querySelector('input')!.type).toBe('text');
+    expect(clave!.getButton('password')!.option('icon')).toBe('eyeopen');
+  });
+
+  it('option({ items, value }) cambia la lista de un combo', async () => {
+    let combo: JicSelectBox<unknown> | undefined;
+    @Component({
+      imports: [JicWidget],
+      template: `<ng-container jicWidget="dxSelectBox" [jicWidgetOptions]="opciones" />`,
+    })
+    class Anfitrion {
+      readonly opciones = { items: ['A'], value: 'A', onInitialized: (e: { component: JicSelectBox<unknown> }) => (combo = e.component) };
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await f.whenStable();
+    await new Promise((r) => setTimeout(r, 20));
+    combo!.option({ items: ['B', 'C'], value: null });
+    await f.whenStable();
+    expect(combo!.option('items')).toEqual(['B', 'C']);
+    expect(combo!.option('value')).toBeNull();
   });
 });

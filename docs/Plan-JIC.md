@@ -150,4 +150,15 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   botones, y `itemType="separator"` pinta una línea. 158 pruebas. La copia de HSCloud compila con 331 componentes
   migrados; los 51 que faltan esperan `dx-chart` (4), `dxo-master-detail` (2), `dxi-column` con `lookup` anidado o
   tipos y módulos de `devextreme/*` (exportadores, localización, chat, tree-list, sortable, drawer).
+- 2026-12-26 (noche): fase 5b en la rama `fase-5b-tipos`, elegida por Julio (usuario, 2026-12-26) antes que los
+  gráficos. Los espacios de nombres de tipos (`DxDataGridTypes`, `DxButtonTypes`… → `JicDataGridTypes`…), `EditorStyle`,
+  `ValidationRule`, los eventos de edición y los exportadores salen de `'jic'` con su nombre, y el migrador traduce
+  también los imports de `devextreme/common`, `devextreme/ui/data_grid`, `text_box`, `select_box` y los exportadores.
+  Un módulo de DevExtreme importado sin usar se quita al migrar. Grilla: `jico-master-detail` con `expandRow`,
+  `collapseRow` e `isRowExpanded`; `[editing]` y `[lookup]` como objetos; `activeStateEnabled` aceptado. Editores
+  creados por `jicWidget`: `option('mode', …)` y `option({ items, value })` cambian sus entradas, y la caja de texto
+  tiene `getButton(nombre)`. 162 pruebas. La copia de HSCloud compila con 363 componentes migrados; los 19 que faltan:
+  gráficos (4), un solo uso (8: árbol de cuentas, tablero ordenable, autocompletar, caja, pasos, editor de texto
+  enriquecido ×2, planificador), arranque de la app (5), `dxo-search` suelto dentro de una grilla (1, no hace nada
+  en DevExtreme: se borra la línea) y `panel-lateral` (1, usa `TreeList.getInstance`).
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

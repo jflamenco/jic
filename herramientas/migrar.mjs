@@ -69,12 +69,23 @@ function leerJic() {
   return porEtiqueta;
 }
 const jic = leerJic();
-/** Todo lo que JIC exporta por nombre (módulos, clases, tipos), para no traducir un import a algo que no existe. */
-const EXPORTADOS = new Set(
-  archivosDe(raiz, ['.ts']).flatMap((a) =>
-    [...readFileSync(a, 'utf8').matchAll(/^export (?:abstract )?(?:const|class|interface|type|function) (\w+)/gm)].map((x) => x[1]),
+/** Lo que `'jic'` exporta por nombre (módulos, clases, tipos), para no traducir un import a algo que no existe. */
+const api = readFileSync(join(raiz, '..', 'public-api.ts'), 'utf8');
+const EXPORTADOS = new Set([
+  ...[...api.matchAll(/export \* from '\.\/lib\/([\w/-]+)'/g)].flatMap((m) =>
+    [
+      ...readFileSync(join(raiz, `${m[1]}.ts`), 'utf8').matchAll(
+        /^export (?:abstract )?(?:const|class|interface|type|function|namespace) (\w+)/gm,
+      ),
+    ].map((x) => x[1]),
   ),
-);
+  ...[...api.matchAll(/export type \{([^}]*)\}/g)].flatMap((m) =>
+    m[1]
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean),
+  ),
+]);
 // Los widget="dx…" y editorType="dx…" que la barra y el formulario saben armar (las claves de WIDGETS en toolbar/widget.ts).
 const WIDGETS = new Set(
   [...(/WIDGETS[^{]*\{([^}]*)\}/.exec(readFileSync(join(raiz, 'toolbar', 'widget.ts'), 'utf8'))?.[1] ?? '').matchAll(/(\w+):/g)].map(
@@ -130,6 +141,30 @@ const POR_DEFECTO = new Map([
       ]
     : []),
 ]);
+// Imports de rutas de DevExtreme con su nombre en JIC ('default' es el import por defecto: la clase, usada como tipo).
+const DE_RUTAS = new Map(
+  Object.entries({
+    'devextreme/common': { EditorStyle: 'EditorStyle', ValidationRule: 'ValidationRule' },
+    'devextreme/ui/data_grid': { default: 'JicDataGrid', RowUpdatingEvent: 'RowUpdatingEvent', ExportingEvent: 'DataGridExportingEvent' },
+    'devextreme/ui/text_box': { default: 'JicTextBox' },
+    'devextreme/ui/select_box': { default: 'JicSelectBox' },
+    'devextreme/excel_exporter': { exportDataGrid: 'exportDataGridExcel' },
+    'devextreme/pdf_exporter': { exportDataGrid: 'exportDataGridPdf' },
+  }),
+);
+/** `{ a, b as c }` o `Defecto` → pares [nombre en DevExtreme, nombre local]. */
+const nombresDe = (que) =>
+  que.trim().startsWith('{')
+    ? que
+        .replace(/[{}]/g, '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((x) => {
+          const [dx, local = dx] = x.split(/\s+as\s+/);
+          return [dx, local];
+        })
+    : [['default', que.trim()]];
 const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store)|common\/data)$/;
 const NOMBRES_DATOS = new Set([
   'CustomStore',
@@ -141,7 +176,19 @@ const NOMBRES_DATOS = new Set([
   'ArrayStoreOptions',
 ]);
 
-function revisarTs(ts) {
+/** Un `DxXModule` que JIC no tiene y cuya etiqueta la pantalla no usa: el import sobra y se quita al migrar. */
+const sobra = (n, plantillas) =>
+  /^Dx[io]?\w+Module$/.test(n) &&
+  !EXPORTADOS.has(`Jic${n.replace(/^Dx[io]?/, '').replace(/Module$/, '')}Module`) &&
+  !new RegExp(
+    `<dx[io]?-${n
+      .replace(/^Dx[io]?/, '')
+      .replace(/Module$/, '')
+      .replace(/\B([A-Z])/g, '-$1')
+      .toLowerCase()}\\b`,
+  ).test(plantillas);
+
+function revisarTs(ts, plantillas = '') {
   const faltas = [];
   for (const m of ts.matchAll(IMPORT)) {
     const origen = m[3];
@@ -152,12 +199,14 @@ function revisarTs(ts) {
         .map((x) => x.trim())
         .filter(Boolean)) {
         const sin = n.replace(/^Dx[io]?(?=[A-Z])/, '').replace(/(Module|Component)$/, '');
-        const existe = n.endsWith('Module')
-          ? EXPORTADOS.has(`Jic${sin}Module`)
-          : n.startsWith('Dx')
-            ? clasePorDx.has(sin)
-            : EXPORTADOS.has(n);
-        if (!existe) faltas.push(`import ${n} de ${origen}`);
+        const existe = /^Dx\w+Types$/.test(n)
+          ? EXPORTADOS.has(n.replace(/^Dx/, 'Jic'))
+          : n.endsWith('Module')
+            ? EXPORTADOS.has(`Jic${sin}Module`)
+            : n.startsWith('Dx')
+              ? clasePorDx.has(sin)
+              : EXPORTADOS.has(n);
+        if (!existe && !sobra(n, plantillas)) faltas.push(`import ${n} de ${origen}`);
       }
     } else if (!datos && DE_DATOS.test(origen)) {
       continue;
@@ -168,6 +217,8 @@ function revisarTs(ts) {
         .map((x) => x.trim())
         .filter(Boolean))
         if (!NOMBRES_DATOS.has(n)) faltas.push(`import ${n} de ${origen}`);
+    } else if (DE_RUTAS.has(origen)) {
+      for (const [dx] of nombresDe(m[2])) if (!EXPORTADOS.has(DE_RUTAS.get(origen)[dx])) faltas.push(`import ${dx} de ${origen}`);
     } else if (!DESTINO_DIRECTO.has(origen) && !POR_DEFECTO.has(origen)) {
       faltas.push(`import de ${origen}`);
     }
@@ -175,8 +226,9 @@ function revisarTs(ts) {
   return faltas;
 }
 
-function migrarTs(ts) {
+function migrarTs(ts, plantillas = '') {
   const nombres = [];
+  const quitar = [];
   const MARCA = '\u0000JIC\u0000';
   // El import de 'jic' queda donde estaba el primero de DevExtreme; los demás se quitan con su salto de línea.
   const lugar = () => (nombres.length ? '' : MARCA);
@@ -185,6 +237,14 @@ function migrarTs(ts) {
       const marca = lugar();
       const nombre = POR_DEFECTO.get(origen);
       nombres.push(que.trim() === nombre ? nombre : `${nombre} as ${que.trim()}`);
+      return marca;
+    }
+    if (DE_RUTAS.has(origen)) {
+      const marca = lugar();
+      for (const [dx, local] of nombresDe(que)) {
+        const nuevo = DE_RUTAS.get(origen)[dx];
+        nombres.push(nuevo === local ? nuevo : `${nuevo} as ${local}`);
+      }
       return marca;
     }
     if (DESTINO_DIRECTO.has(origen)) {
@@ -205,14 +265,28 @@ function migrarTs(ts) {
       .split(',')
       .map((x) => x.trim())
       .filter(Boolean)) {
+      if (sobra(n, plantillas)) {
+        quitar.push(n);
+        continue;
+      }
       const sin = n.replace(/^Dx[io]?(?=[A-Z])/, '').replace(/(Module|Component)$/, '');
-      nombres.push(n.endsWith('Module') ? `Jic${sin}Module` : n.startsWith('Dx') ? (clasePorDx.get(sin) ?? n) : n);
+      nombres.push(
+        /^Dx\w+Types$/.test(n)
+          ? n.replace(/^Dx/, 'Jic')
+          : n.endsWith('Module')
+            ? `Jic${sin}Module`
+            : n.startsWith('Dx')
+              ? (clasePorDx.get(sin) ?? n)
+              : n,
+      );
     }
     return marca;
   });
+  for (const n of quitar) salida = salida.replace(new RegExp(`\\s*\\b${n}\\b,?`, 'g'), '');
   salida = salida
     .replace(/\bDx[io]?([A-Z]\w*)Module\b/g, (t, n) => (EXPORTADOS.has(`Jic${n}Module`) ? `Jic${n}Module` : t))
-    .replace(/\bDx(\w+)Component\b/g, (t, n) => clasePorDx.get(n) ?? t);
+    .replace(/\bDx(\w+)Component\b/g, (t, n) => clasePorDx.get(n) ?? t)
+    .replace(/\bDx(\w+Types)\b/g, (t, n) => (EXPORTADOS.has(`Jic${n}`) ? `Jic${n}` : t));
   // Plantilla en línea (template: `...`).
   salida = salida.replace(/(template:\s*`)([\s\S]*?)(`)/g, (_, a, html, b) => a + migrarPlantilla(html) + b);
   if (nombres.length) salida = salida.replace(MARCA, `import { ${[...new Set(nombres)].sort().join(', ')} } from 'jic';\n`);
@@ -240,8 +314,10 @@ const usanDx = (s) => /<dx[io]?-|from\s+'devextreme/.test(s);
 for (const [base, lista] of grupos) {
   const contenidos = lista.map((a) => [a, readFileSync(a, 'utf8')]).filter(([, s]) => usanDx(s));
   if (!contenidos.length) continue;
+  const enLinea = (s) => (/template:\s*`([\s\S]*?)`/.exec(s) ?? ['', ''])[1];
+  const plantillas = lista.map((a) => (a.endsWith('.html') ? readFileSync(a, 'utf8') : enLinea(readFileSync(a, 'utf8')))).join('\n');
   const faltas = contenidos.flatMap(([a, s]) =>
-    a.endsWith('.html') ? revisarPlantilla(s) : [...revisarTs(s), ...revisarPlantilla((/template:\s*`([\s\S]*?)`/.exec(s) ?? ['', ''])[1])],
+    a.endsWith('.html') ? revisarPlantilla(s) : [...revisarTs(s, plantillas), ...revisarPlantilla(enLinea(s))],
   );
   const nombre = relative(process.cwd(), base);
   if (faltas.length && !forzar) {
@@ -256,7 +332,7 @@ for (const [base, lista] of grupos) {
     const clases = [...new Set(readFileSync(hoja, 'utf8').match(/\.dx-[\w-]+/g) ?? [])];
     if (clases.length) console.log(`    ⚠ ${relative(process.cwd(), hoja)} retoca ${clases.join(', ')}`);
   }
-  if (aplicar) for (const [a, s] of contenidos) writeFileSync(a, a.endsWith('.html') ? migrarPlantilla(s) : migrarTs(s));
+  if (aplicar) for (const [a, s] of contenidos) writeFileSync(a, a.endsWith('.html') ? migrarPlantilla(s) : migrarTs(s, plantillas));
 }
 console.log(
   `\n${migrados} componente(s) ${aplicar ? 'migrados' : 'listos para migrar'}, ${saltados} esperan controles o atributos de JIC.`,

@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import { leerCampo } from '../datos/consulta';
 import { ResultadoDeValidacion, validarValor } from '../validacion/reglas';
 import { Columna, valorDe } from './columna';
-import { JicGridEditing, ModoDeEdicion } from './opciones';
+import { ModoDeEdicion, OpcionesDeEdicion } from './opciones';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- como DevExtreme: las filas no tienen tipo. */
 
@@ -17,38 +17,38 @@ interface Evento {
   component: any;
   element: HTMLElement;
 }
-export interface InitNewRowEvent extends Evento {
-  data: any;
+export interface InitNewRowEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
   promise?: Promise<void>;
 }
-export interface RowInsertingEvent extends Evento {
-  data: any;
+export interface RowInsertingEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
   cancel: boolean | Promise<boolean> | Promise<void>;
 }
-export interface RowInsertedEvent extends Evento {
-  data: any;
-  key: any;
+export interface RowInsertedEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
+  key: TKey;
   error?: unknown;
 }
-export interface RowUpdatingEvent extends Evento {
-  oldData: any;
-  newData: any;
-  key: any;
+export interface RowUpdatingEvent<TData = any, TKey = any> extends Evento {
+  oldData: TData;
+  newData: Partial<TData>;
+  key: TKey;
   cancel: boolean | Promise<boolean> | Promise<void>;
 }
-export interface RowUpdatedEvent extends Evento {
-  data: any;
-  key: any;
+export interface RowUpdatedEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
+  key: TKey;
   error?: unknown;
 }
-export interface RowRemovingEvent extends Evento {
-  data: any;
-  key: any;
+export interface RowRemovingEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
+  key: TKey;
   cancel: boolean | Promise<boolean> | Promise<void>;
 }
-export interface RowRemovedEvent extends Evento {
-  data: any;
-  key: any;
+export interface RowRemovedEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
+  key: TKey;
   error?: unknown;
 }
 export interface SavingEvent extends Evento {
@@ -59,9 +59,9 @@ export interface SavingEvent extends Evento {
 export interface SavedEvent extends Evento {
   changes: CambioDeGrilla[];
 }
-export interface EditingStartEvent extends Evento {
-  data: any;
-  key: any;
+export interface EditingStartEvent<TData = any, TKey = any> extends Evento {
+  data: TData;
+  key: TKey;
   column?: Columna;
   cancel: boolean;
 }
@@ -74,7 +74,7 @@ export interface EditCancelingEvent extends Evento {
 export interface GrillaEditable {
   readonly component: any;
   readonly element: HTMLElement;
-  opciones(): JicGridEditing | undefined;
+  opciones(): OpcionesDeEdicion | undefined;
   columnas(): readonly Columna[];
   /** Las columnas de datos que se ven, en su orden, para moverse con Tab. */
   columnasVisibles(): readonly Columna[];

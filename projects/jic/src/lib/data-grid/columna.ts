@@ -90,7 +90,9 @@ export class JicColumn {
   readonly formItem = input<any>();
   readonly editCellTemplate = input<string | TemplateRef<unknown> | undefined>();
 
-  readonly lookup = contentChild(JicLookup);
+  /** `[lookup]="{ dataSource, valueExpr, displayExpr }"`, o un `<jico-lookup>` adentro. */
+  readonly lookup = input<Columna['lookup']>();
+  readonly lookupHijo = contentChild(JicLookup);
   readonly buttons = contentChildren(JicColumnButton);
   readonly reglas = contentChildren(JicValidationRule);
 }
@@ -177,7 +179,7 @@ export interface FilaVisible {
 }
 
 export function columnaDesdeDirectiva(c: JicColumn, indice: number): Columna {
-  const lookup = c.lookup();
+  const hijo = c.lookupHijo();
   return normalizar(
     {
       dataField: c.dataField(),
@@ -219,7 +221,7 @@ export function columnaDesdeDirectiva(c: JicColumn, indice: number): Columna {
       hint: c.hint(),
       trueText: c.trueText(),
       falseText: c.falseText(),
-      lookup: lookup ? { dataSource: lookup.dataSource(), valueExpr: lookup.valueExpr(), displayExpr: lookup.displayExpr() } : undefined,
+      lookup: hijo ? { dataSource: hijo.dataSource(), valueExpr: hijo.valueExpr(), displayExpr: hijo.displayExpr() } : c.lookup(),
       allowEditing: c.allowEditing(),
       editorOptions: c.editorOptions(),
       validationRules: [...(c.validationRules() ?? []), ...c.reglas().map((r) => r.regla())],

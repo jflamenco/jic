@@ -71,6 +71,12 @@ export class JicWidget {
         salidas = new Set(meta.outputs.map((o) => o.templateName));
         ref = vcr.createComponent(tipo) as typeof ref;
         this.instancia.set(ref!.instance);
+        const r = ref!;
+        (r.instance as unknown as { ajustarEntrada?: (n: string, v: unknown) => boolean }).ajustarEntrada = (n, v) => {
+          if (!entradas.has(n)) return false;
+          r.setInput(n, v);
+          return true;
+        };
         const creado = ref!.instance as unknown as { focus?: () => void };
         if (this.jicWidgetEnfocar()) setTimeout(() => creado.focus?.());
       });

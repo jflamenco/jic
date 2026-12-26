@@ -1,4 +1,4 @@
-import { Directive, booleanAttribute, contentChild, contentChildren, input } from '@angular/core';
+import { Directive, TemplateRef, booleanAttribute, contentChild, contentChildren, input } from '@angular/core';
 import { Pantalla } from '../form/opciones';
 import { JicItem } from '../nucleo/item';
 import { Formato } from './columna';
@@ -88,6 +88,61 @@ export class JicGridEditing {
   readonly popup = contentChild(JicGridEditPopup);
   readonly form = contentChild(JicGridEditForm);
 }
+
+/** `<dxo-master-detail>`: una fila de detalle bajo cada fila, con la plantilla que se nombre (contexto `{ data, key }`). */
+@Directive({ selector: 'jico-master-detail' })
+export class JicGridMasterDetail {
+  readonly enabled = input(false);
+  readonly autoExpandAll = input(false);
+  readonly template = input<string | TemplateRef<unknown> | undefined>('detail');
+}
+
+/** Lo que la edición lee de `<jico-editing>` o de `[editing]="{ … }"`. */
+export interface OpcionesDeEdicion {
+  mode(): ModoDeEdicion | (string & {});
+  allowUpdating(): PorFila;
+  allowAdding(): boolean;
+  allowDeleting(): PorFila;
+  newRowPosition(): string;
+  useIcons(): boolean;
+  confirmDelete(): boolean;
+  selectTextOnEditStart(): boolean;
+  startEditAction(): string;
+  texts(): Record<string, string> | undefined;
+  popup(): JicGridEditPopup | undefined;
+  form(): JicGridEditForm | undefined;
+}
+
+/** `[editing]` como objeto, con los mismos valores por defecto que `<jico-editing>`. */
+export function edicionDeObjeto(o: Partial<Record<keyof OpcionesDeEdicion, unknown>>): OpcionesDeEdicion {
+  const v = { ...EDICION_POR_DEFECTO, ...o } as typeof EDICION_POR_DEFECTO;
+  return {
+    mode: () => v.mode,
+    allowUpdating: () => v.allowUpdating,
+    allowAdding: () => v.allowAdding,
+    allowDeleting: () => v.allowDeleting,
+    newRowPosition: () => v.newRowPosition,
+    useIcons: () => v.useIcons,
+    confirmDelete: () => v.confirmDelete,
+    selectTextOnEditStart: () => v.selectTextOnEditStart,
+    startEditAction: () => v.startEditAction,
+    texts: () => v.texts,
+    popup: () => undefined,
+    form: () => undefined,
+  };
+}
+const EDICION_POR_DEFECTO = {
+  mode: 'row' as string,
+  allowUpdating: false as PorFila,
+  allowAdding: false,
+  allowDeleting: false as PorFila,
+  newRowPosition: 'viewportTop',
+  useIcons: false,
+  confirmDelete: true,
+  selectTextOnEditStart: false,
+  startEditAction: 'click',
+  texts: undefined as Record<string, string> | undefined,
+};
 
 /** `<dxo-column-fixing>`: con `enabled`, el menú del encabezado ofrece fijar y soltar columnas. */
 @Directive({ selector: 'jico-column-fixing, jico-data-grid-column-fixing' })

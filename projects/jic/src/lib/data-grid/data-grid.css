@@ -267,6 +267,11 @@ mark {
 .detalle[aria-expanded='true'] {
   color: var(--jic-acento);
 }
+tr.detalle-maestro > td {
+  padding: var(--jic-espacio) var(--jic-espacio) var(--jic-espacio) calc(32px + var(--jic-espacio));
+  white-space: normal;
+  background: color-mix(in srgb, var(--jic-texto) 2%, var(--jic-fondo));
+}
 tr.detalle-oculto td {
   white-space: normal;
   background: color-mix(in srgb, var(--jic-texto) 2%, var(--jic-fondo));

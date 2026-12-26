@@ -282,6 +282,19 @@
                     }
                   </td>
                 }
+                @case ('maestro') {
+                  <td class="especial fija-izq" [style.left.px]="desplazamientoDe(p)">
+                    <button
+                      type="button"
+                      class="detalle"
+                      [attr.aria-expanded]="isRowExpanded(r.clave)"
+                      [attr.aria-label]="isRowExpanded(r.clave) ? 'Ocultar detalle' : 'Ver detalle'"
+                      (click)="alternarMaestro(r.clave, $event)"
+                    >
+                      <jic-icono [nombre]="isRowExpanded(r.clave) ? 'chevrondown' : 'chevronright'" />
+                    </button>
+                  </td>
+                }
                 @case ('adaptable') {
                   <td class="especial fija-izq" [style.left.px]="desplazamientoDe(p)">
                     <button
@@ -342,6 +355,13 @@
               }
             }
           </tr>
+          @if (conMaestro() && isRowExpanded(r.clave) && plantillaMaestro(); as t) {
+            <tr class="detalle-maestro">
+              <td [attr.colspan]="columnasPintadas().length">
+                <ng-container *ngTemplateOutlet="t; context: { $implicit: { data: r.dato, key: r.clave, component: this } }" />
+              </td>
+            </tr>
+          }
           @if (ocultasPorAncho().length && detallesAbiertos().has(r.clave)) {
             <tr class="detalle-oculto">
               <td [attr.colspan]="columnasPintadas().length">

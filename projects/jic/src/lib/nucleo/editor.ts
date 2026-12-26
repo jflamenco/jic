@@ -186,7 +186,14 @@ export abstract class JicEditor<T> {
    * `instance.option('value', x)` de DevExtreme: lee cualquier opción y escribe las que son modelo (value, opened…).
    * Las demás son entradas de Angular y se cambian desde la plantilla.
    */
-  option(nombre: string, valor?: unknown): unknown {
+  /** Lo pone `jicWidget` al crear el control: así `option()` también cambia una entrada, como en DevExtreme. */
+  ajustarEntrada?: (nombre: string, valor: unknown) => boolean;
+
+  option(nombre: string | Record<string, unknown>, valor?: unknown): unknown {
+    if (typeof nombre === 'object') {
+      for (const [n, v] of Object.entries(nombre)) this.option(n, v);
+      return undefined;
+    }
     if (nombre === 'value') {
       if (arguments.length < 2) return this.valor();
       this.fijarValor(valor as T);
@@ -195,7 +202,10 @@ export abstract class JicEditor<T> {
     const s = (this as unknown as Record<string, unknown>)[nombre] as { (): unknown; set?: (v: unknown) => void } | undefined;
     if (typeof s !== 'function') return undefined;
     if (arguments.length < 2) return s();
-    if (!s.set) throw new Error(`jic: la opción «${nombre}» se cambia desde la plantilla, no con option()`);
+    if (!s.set) {
+      if (this.ajustarEntrada?.(nombre, valor)) return undefined;
+      throw new Error(`jic: la opción «${nombre}» se cambia desde la plantilla, no con option()`);
+    }
     s.set(valor);
     return undefined;
   }

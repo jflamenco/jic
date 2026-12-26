@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
-import { JsonPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, JsonPipe } from '@angular/common';
 import {
   JicButtonModule,
   JicCheckBoxModule,
@@ -80,6 +80,8 @@ import {
     JicTabsModule,
     JicDataGridModule,
     JsonPipe,
+    DatePipe,
+    DecimalPipe,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -156,6 +158,7 @@ export class App {
   protected activo: boolean | null = true;
   protected tres: boolean | null = null;
   protected nota = '';
+  protected conDetalle = false;
   protected sexo = 'F';
   protected readonly sexos = [
     { id: 'F', texto: 'Femenino' },

@@ -73,7 +73,7 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
             <jic-icono nombre="close" />
           </button>
         }
-        @if (mode() === 'password') {
+        @if (mode() === 'password' && !ojoPropio()) {
           <button
             type="button"
             class="boton-campo"
@@ -118,13 +118,32 @@ export class JicTextBox extends JicEditor<string> {
   /** Los botones de DevExtreme: los propios (objetos) se pintan; 'clear' lo da `showClearButton`. */
   readonly buttons = input<BotonDeCampo[] | undefined>();
   private readonly botonesHijos = contentChildren(JicTextBoxButton);
+  /** Lo que `getButton(nombre).option(…)` cambió de cada botón propio. */
+  private readonly ajustesDeBoton = signal<Record<string, Record<string, unknown>>>({});
   protected readonly botones = computed(() => {
+    const ajustes = this.ajustesDeBoton();
     const todos = [
       ...(this.buttons() ?? []).filter((b): b is Exclude<BotonDeCampo, string> => typeof b === 'object'),
       ...this.botonesHijos().map((b) => ({ name: b.name(), location: b.location(), options: b.options() })),
-    ];
+    ].map((b) => (b.name && ajustes[b.name] ? { ...b, options: { ...b.options, ...ajustes[b.name] } } : b));
     return { antes: todos.filter((b) => b.location === 'before'), despues: todos.filter((b) => b.location !== 'before') };
   });
+
+  /** Un botón propio llamado 'password' (como el del login de HSCloud) reemplaza al ojo de JIC. */
+  protected readonly ojoPropio = computed(() => this.botones().despues.some((b) => b.name === 'password'));
+
+  /** `getButton('nombre').option('icon', …)`, como DevExtreme, para un botón propio. */
+  getButton(nombre: string): { option(opcion: string, valor?: unknown): unknown } | undefined {
+    const b = [...this.botones().antes, ...this.botones().despues].find((x) => x.name === nombre);
+    if (!b) return undefined;
+    return {
+      option: (opcion: string, ...valor: unknown[]) => {
+        if (!valor.length) return (b.options as Record<string, unknown> | undefined)?.[opcion];
+        this.ajustesDeBoton.update((a) => ({ ...a, [nombre]: { ...a[nombre], [opcion]: valor[0] } }));
+        return undefined;
+      },
+    };
+  }
 
   protected readonly verClave = signal(false);
   protected readonly tipo = computed(() => {
