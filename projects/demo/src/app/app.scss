@@ -131,3 +131,22 @@ h3 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: calc(var(--jic-espacio) * 3);
 }
+
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--jic-espacio);
+}
+.mini {
+  display: flex;
+  align-items: center;
+  gap: var(--jic-espacio);
+  padding: 10px 12px;
+  border: 1px solid var(--jic-borde);
+  border-radius: var(--jic-radio);
+  background: var(--jic-fondo);
+}
+.asa {
+  color: var(--jic-texto-secundario);
+  cursor: grab;
+}

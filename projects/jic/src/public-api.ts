@@ -69,3 +69,7 @@ export type {
 } from './lib/data-grid/edicion';
 export * from './lib/chart/opciones';
 export * from './lib/chart/chart';
+export * from './lib/box/box';
+export * from './lib/stepper/stepper';
+export * from './lib/sortable/sortable';
+export * from './lib/html-editor/html-editor';

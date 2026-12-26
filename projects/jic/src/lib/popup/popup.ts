@@ -48,7 +48,8 @@ export class JicPopupToolbarItem {
   readonly toolbar = input<'top' | 'bottom'>('top');
   readonly location = input<'before' | 'center' | 'after'>('center');
   readonly widget = input<string | undefined>();
-  readonly options = input<(ToolbarButtonOptions & Record<string, unknown>) | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- como DevExtreme: las opciones de cualquier control.
+  readonly options = input<any>();
   readonly text = input<string | undefined>();
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly visible = input(true);

@@ -33,6 +33,11 @@ import {
   JicTabPanelModule,
   JicAccordionModule,
   JicChartModule,
+  JicAutocompleteModule,
+  JicBoxModule,
+  JicStepperModule,
+  JicSortableModule,
+  JicHtmlEditorModule,
   JicApariencia,
   JicAparienciaNombre,
   JicValidationGroup,
@@ -66,6 +71,11 @@ import {
     JicTabPanelModule,
     JicAccordionModule,
     JicChartModule,
+    JicAutocompleteModule,
+    JicBoxModule,
+    JicStepperModule,
+    JicSortableModule,
+    JicHtmlEditorModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
     JicDateBoxModule,
@@ -184,6 +194,23 @@ export class App {
     { titulo: 'Diagnósticos', texto: 'Hipertensión arterial controlada.' },
   ];
   protected readonly popoverVisible = signal(false);
+  protected readonly pasos = [
+    { label: 'Datos de admisión', icon: 'event' },
+    { label: 'Información personal', icon: 'user' },
+    { label: 'Responsables', icon: 'group' },
+    { label: 'Seguro médico', icon: 'money' },
+  ];
+  protected pasoActual = 1;
+  protected readonly dietas = ['Dieta blanda', 'Dieta líquida', 'Dieta hiposódica', 'Dieta para diabético', 'Ayuno'];
+  protected dieta = '';
+  protected tarjetas = ['Citas de hoy', 'Cuentas abiertas', 'Estudios', 'Por autorizar'];
+  protected hallazgos = '<p>Hígado de tamaño y ecogenicidad <b>normales</b>.</p>';
+  protected reordenar(e: { fromIndex: number; toIndex: number }): void {
+    const n = [...this.tarjetas];
+    const [t] = n.splice(e.fromIndex, 1);
+    n.splice(e.toIndex, 0, t);
+    this.tarjetas = n;
+  }
   protected readonly estudios = [
     { nombre: 'Mamografía', cantidad: 38 },
     { nombre: 'Ultrasonido abdominal', cantidad: 64 },

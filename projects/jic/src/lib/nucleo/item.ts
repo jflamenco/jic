@@ -37,6 +37,9 @@ export interface ItemDeBarra {
   plantilla(): JicTemplate | undefined;
 }
 
+/** `ratio="1"` o `[ratio]="1"`: los dos valen. */
+const aNumero = (v: unknown): number | undefined => (v == null || v === '' ? undefined : Number(v));
+
 export type TipoDeItem = 'simple' | 'group' | 'tabbed' | 'empty' | 'button' | 'separator';
 
 type PlantillaDeItem = { plantilla: TemplateRef<any> } | undefined;
@@ -136,7 +139,7 @@ export function itemDeObjeto(entrada: string | ItemDeForm | Record<string, any>)
  */
 @Component({
   selector:
-    'jici-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
+    'jici-item, jici-box-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #contenido><ng-content /></ng-template>`,
 })
@@ -155,6 +158,10 @@ export class JicItem implements ItemDeBarra, ItemDeForm {
   readonly visible = input(true);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly cssClass = input<string | undefined>();
+  /** Como ítem de `jic-box`: cuánto crece, su tamaño base y si encoge. */
+  readonly ratio = input(undefined, { transform: aNumero });
+  readonly baseSize = input(undefined, { transform: (v: unknown) => (v === 'auto' ? ('auto' as const) : aNumero(v)) });
+  readonly shrink = input(undefined, { transform: aNumero });
   /** Como pestaña de `jic-tab-panel` o sección de `jic-accordion`. */
   readonly title = input<string>('');
   readonly icon = input<string>();
