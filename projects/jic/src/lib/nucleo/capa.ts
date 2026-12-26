@@ -46,6 +46,17 @@ export function enfocables(contenedor: HTMLElement): HTMLElement[] {
   ).filter((e) => e.offsetParent !== null || e === document.activeElement);
 }
 
+/** El siguiente elemento al apretar una flecha (en círculo), Inicio o Fin. */
+export function moverFoco(elementos: HTMLElement[], tecla: string, [atras, adelante]: [string, string]): HTMLElement | undefined {
+  if (!elementos.length) return undefined;
+  const i = elementos.indexOf(document.activeElement as HTMLElement);
+  if (tecla === adelante) return elementos[(i + 1) % elementos.length];
+  if (tecla === atras) return elementos.at(i <= 0 ? -1 : i - 1);
+  if (tecla === 'Home') return elementos[0];
+  if (tecla === 'End') return elementos.at(-1);
+  return undefined;
+}
+
 /** El elemento que nombra `position.of` / `container` de DevExtreme: un selector, un elemento o `window`. */
 export function resolverObjetivo(of: unknown): HTMLElement | null {
   if (!of || of === window) return null;

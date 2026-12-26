@@ -1,104 +1,242 @@
-<header class="barra-demo">
-  <strong>JIC</strong><span class="sub">controles para HSCloud</span>
-  <span class="espacio"></span>
-  <jic-check-box text="Tema oscuro" [value]="oscuro()" (onValueChanged)="alternarTema()" />
-  <jic-check-box text="Compacto" [value]="compacto()" (onValueChanged)="alternarCompacto()" />
-</header>
+<div class="app">
+  <jic-toolbar principal>
+    <jici-item location="before" widget="dxButton" [options]="{ icon: 'menu', stylingMode: 'text', hint: 'Menú', onClick: alternarMenu }" />
+    <jici-item location="before">
+      <div class="marca"><strong>JIC</strong><span class="sub">controles para HSCloud</span></div>
+    </jici-item>
+    <jici-item location="center">
+      <jic-tabs
+        [items]="apariencias"
+        keyExpr="id"
+        [selectedItemKeys]="[apariencia.actual()]"
+        (onItemClick)="apariencia.cambiar($event.itemData.id)"
+      />
+    </jici-item>
+    <jici-item location="after" locateInMenu="auto">
+      <jic-check-box text="Tema oscuro" [value]="oscuro()" (onValueChanged)="alternarTema()" />
+    </jici-item>
+    <jici-item location="after" locateInMenu="auto">
+      <jic-check-box text="Compacto" [value]="compacto()" (onValueChanged)="alternarCompacto()" />
+    </jici-item>
+    <jici-item
+      location="after"
+      locateInMenu="auto"
+      widget="dxButton"
+      [options]="{ icon: 'bell', stylingMode: 'text', text: 'Avisos', showText: 'inMenu', onClick: accionDeMenu }"
+      showText="inMenu"
+    />
+    <jici-item
+      location="after"
+      locateInMenu="always"
+      widget="dxButton"
+      [options]="{ icon: 'user', text: 'Mi perfil', onClick: accionDeMenu }"
+    />
+    <jici-item
+      location="after"
+      locateInMenu="always"
+      widget="dxButton"
+      [options]="{ icon: 'runner', text: 'Cerrar sesión', onClick: accionDeMenu }"
+    />
+  </jic-toolbar>
 
-<main class="rejilla">
-  <!-- Encabezado de grilla como el molde de HSCloud: título, principal, secundarios solo ícono a la derecha. -->
-  <section class="tarjeta ancha">
-    <div class="encabezado">
-      <div class="titulo">Cuentas por pagar</div>
-      <jic-button text="Nuevo documento" icon="plus" type="default" stylingMode="contained" (onClick)="popup.set(true)" />
-      <div class="acciones">
-        <jic-button icon="refresh" stylingMode="text" hint="Actualizar" (onClick)="cargar()" />
-        <jic-button icon="exportxlsx" stylingMode="text" hint="Exportar a Excel" (onClick)="notificar('success')" />
-        <jic-button icon="columnchooser" stylingMode="text" hint="Columnas" />
-        <jic-text-box mode="search" placeholder="Buscar..." [width]="220" valueChangeEvent="input" [(value)]="buscar" />
-      </div>
+  <jic-drawer class="cuerpo" [minSize]="48" [maxSize]="250" [(opened)]="menuAbierto">
+    <div *jicTemplate="let d of 'panel'" class="panel-menu">
+      <jic-tree-view
+        [items]="menu"
+        keyExpr="path"
+        selectionMode="single"
+        expandEvent="click"
+        [selectByClick]="true"
+        [searchEnabled]="true"
+        recordar="demo-menu"
+        height="100%"
+        (onItemClick)="bitacora.set([$event.itemData['text'], ...bitacora()].slice(0, 5))"
+      />
     </div>
-    <p class="nota">Busca: «{{ buscar }}»</p>
-  </section>
 
-  <section class="tarjeta">
-    <h3>Botones</h3>
-    <div class="fila">
-      <jic-button text="Guardar" type="default" />
-      <jic-button text="Normal" />
-      <jic-button text="Aprobar" type="success" icon="check" />
-      <jic-button text="Anular" type="danger" icon="trash" />
-    </div>
-    <div class="fila">
-      <jic-button text="Contorno" type="default" stylingMode="outlined" />
-      <jic-button text="Contorno" stylingMode="outlined" />
-      <jic-button text="Cancelar" type="danger" stylingMode="text" />
-      <jic-button text="Imprimir" icon="print" stylingMode="text" />
-      <jic-button text="Deshabilitado" type="default" [disabled]="true" />
-    </div>
-    <div class="fila">
-      @for (i of ['edit', 'trash', 'print', 'save', 'copy', 'money', 'download', 'overflow', 'back']; track i) {
-        <jic-button [icon]="i" stylingMode="text" [hint]="i" />
-      }
-    </div>
-  </section>
+    <main class="rejilla">
+      <!-- Encabezado de grilla como el molde de HSCloud: título, principal, secundarios solo ícono a la derecha. -->
+      <section class="tarjeta ancha">
+        <div class="encabezado">
+          <div class="titulo">Cuentas por pagar</div>
+          <jic-button text="Nuevo documento" icon="plus" type="default" stylingMode="contained" (onClick)="popup.set(true)" />
+          <div class="acciones">
+            <jic-button icon="refresh" stylingMode="text" hint="Actualizar" (onClick)="cargar()" />
+            <jic-button icon="exportxlsx" stylingMode="text" hint="Exportar a Excel" (onClick)="notificar('success')" />
+            <jic-button icon="columnchooser" stylingMode="text" hint="Columnas" />
+            <jic-text-box mode="search" placeholder="Buscar..." [width]="220" valueChangeEvent="input" [(value)]="buscar" />
+          </div>
+        </div>
+        <p class="nota">Busca: «{{ buscar }}»</p>
+      </section>
 
-  <section class="tarjeta">
-    <h3>Texto</h3>
-    <div class="campos">
-      <jic-text-box label="Paciente" labelMode="floating" [(value)]="nombre" [showClearButton]="true" [maxLength]="80" />
-      <jic-text-box label="Número de identidad" labelMode="static" placeholder="0801-1990-12345" />
-      <jic-text-box label="Correo" labelMode="outside" mode="email" stylingMode="filled" />
-      <jic-text-box label="Contraseña" labelMode="floating" mode="password" [(value)]="clave" />
-      <jic-text-box label="Sólo lectura" value="F-001-0042" [readOnly]="true" />
-      <jic-text-box label="Con error" value="xx" [isValid]="false" stylingMode="underlined" />
-    </div>
-  </section>
+      <section class="tarjeta">
+        <h3>Botones</h3>
+        <div class="fila">
+          <jic-button text="Guardar" type="default" />
+          <jic-button text="Normal" />
+          <jic-button text="Aprobar" type="success" icon="check" />
+          <jic-button text="Anular" type="danger" icon="trash" />
+        </div>
+        <div class="fila">
+          <jic-button text="Contorno" type="default" stylingMode="outlined" />
+          <jic-button text="Contorno" stylingMode="outlined" />
+          <jic-button text="Cancelar" type="danger" stylingMode="text" />
+          <jic-button text="Imprimir" icon="print" stylingMode="text" />
+          <jic-button text="Deshabilitado" type="default" [disabled]="true" />
+        </div>
+        <div class="fila">
+          @for (i of ['edit', 'trash', 'print', 'save', 'copy', 'money', 'download', 'overflow', 'back']; track i) {
+            <jic-button [icon]="i" stylingMode="text" [hint]="i" />
+          }
+        </div>
+      </section>
 
-  <section class="tarjeta">
-    <h3>Números</h3>
-    <div class="campos">
-      <jic-number-box label="Monto" format="#,##0.00" [min]="0" [(value)]="monto" (onValueChanged)="anotar('monto ' + $event.value)" />
-      <jic-number-box label="Descuento" format="#0.##%" [min]="0" [max]="1" [(value)]="porcentaje" />
-      <jic-number-box label="Cantidad" format="#0" [min]="1" [max]="99" [showSpinButtons]="true" [(value)]="cantidad" />
-      <jic-number-box label="Tipo de cambio" format="#,##0.0000##" [value]="24.6512" labelMode="outside" />
-    </div>
-    <p class="nota">monto = {{ monto | json }} · descuento = {{ porcentaje | json }} · cantidad = {{ cantidad | json }}</p>
-  </section>
+      <section class="tarjeta">
+        <h3>Texto</h3>
+        <div class="campos">
+          <jic-text-box label="Paciente" labelMode="floating" [(value)]="nombre" [showClearButton]="true" [maxLength]="80" />
+          <jic-text-box label="Número de identidad" labelMode="static" placeholder="0801-1990-12345" />
+          <jic-text-box label="Correo" labelMode="outside" mode="email" stylingMode="filled" />
+          <jic-text-box label="Contraseña" labelMode="floating" mode="password" [(value)]="clave" />
+          <jic-text-box label="Sólo lectura" value="F-001-0042" [readOnly]="true" />
+          <jic-text-box label="Con error" value="xx" [isValid]="false" stylingMode="underlined" />
+        </div>
+      </section>
 
-  <section class="tarjeta">
-    <h3>Casillas y área</h3>
-    <div class="fila">
-      <jic-check-box text="Activo" [(value)]="activo" />
-      <jic-check-box text="Tres estados" [enableThreeStateBehavior]="true" [(value)]="tres" />
-      <jic-check-box text="Deshabilitada" [value]="true" [disabled]="true" />
-    </div>
-    <jic-text-area label="Observaciones" [height]="90" [maxLength]="500" [(value)]="nota" valueChangeEvent="input" />
-    <jic-text-area label="Crece sola" [autoResizeEnabled]="true" [minHeight]="64" [maxHeight]="200" labelMode="outside" />
-    <p class="nota">{{ nota.length }}/500</p>
-  </section>
+      <section class="tarjeta">
+        <h3>Números</h3>
+        <div class="campos">
+          <jic-number-box label="Monto" format="#,##0.00" [min]="0" [(value)]="monto" (onValueChanged)="anotar('monto ' + $event.value)" />
+          <jic-number-box label="Descuento" format="#0.##%" [min]="0" [max]="1" [(value)]="porcentaje" />
+          <jic-number-box label="Cantidad" format="#0" [min]="1" [max]="99" [showSpinButtons]="true" [(value)]="cantidad" />
+          <jic-number-box label="Tipo de cambio" format="#,##0.0000##" [value]="24.6512" labelMode="outside" />
+        </div>
+        <p class="nota">monto = {{ monto | json }} · descuento = {{ porcentaje | json }} · cantidad = {{ cantidad | json }}</p>
+      </section>
 
-  <section class="tarjeta">
-    <h3>Diálogos, avisos y carga</h3>
-    <div class="fila">
-      <jic-button text="confirm()" (onClick)="preguntar()" />
-      <jic-button text="alert()" (onClick)="avisar()" />
-      <jic-button text="Éxito" type="success" stylingMode="outlined" (onClick)="notificar('success')" />
-      <jic-button text="Error" type="danger" stylingMode="outlined" (onClick)="notificar('error')" />
-      <jic-button text="Aviso" stylingMode="outlined" (onClick)="notificar('warning')" />
-    </div>
-    <div class="fila">
-      <jic-load-indicator [width]="24" [height]="24" />
-      <jic-load-indicator />
-      <jic-button text="Panel de carga sobre la tarjeta" (onClick)="cargar()" />
-    </div>
-    <ol class="bitacora">
-      @for (linea of bitacora(); track $index) {
-        <li>{{ linea }}</li>
-      }
-    </ol>
-  </section>
-</main>
+      <section class="tarjeta">
+        <h3>Combos</h3>
+        <div class="campos">
+          <jic-select-box
+            label="Paciente"
+            [dataSource]="pacientes"
+            valueExpr="pacienteId"
+            displayExpr="nombre"
+            [searchEnabled]="true"
+            searchMode="contains"
+            [searchExpr]="['nombre', 'dni']"
+            [minSearchLength]="2"
+            [searchTimeout]="350"
+            [showClearButton]="true"
+            [(value)]="paciente"
+          >
+            <div *jicTemplate="let p of 'item'" class="dos-lineas">
+              <span>{{ p.nombre }}</span><small>{{ p.dni }}</small>
+            </div>
+          </jic-select-box>
+          <jic-select-box
+            label="Cuenta"
+            [items]="cuentas"
+            valueExpr="id"
+            [displayExpr]="textoCuenta"
+            [searchEnabled]="true"
+            [buttons]="botonesCuenta"
+            [(value)]="cuenta"
+          />
+          <jic-select-box label="Forma de pago" labelMode="outside" [items]="['Contado', 'Crédito', 'Seguro']" [(value)]="forma" />
+          <jic-select-box label="Sólo lectura" [items]="cuentas" valueExpr="id" displayExpr="nombre" [value]="4" [readOnly]="true" />
+        </div>
+        <jic-tag-box
+          label="Exámenes"
+          [items]="catalogo"
+          valueExpr="id"
+          displayExpr="nombre"
+          [searchEnabled]="true"
+          [showSelectionControls]="true"
+          [(value)]="examenes"
+        />
+        <div class="fila">
+          <jic-drop-down-button
+            text="Acciones"
+            icon="overflow"
+            [items]="acciones"
+            (onItemClick)="anotar('acción ' + $any($event.itemData).text)"
+          />
+          <jic-drop-down-button icon="overflow" stylingMode="text" [showArrowIcon]="false" hint="Más" [items]="acciones" />
+        </div>
+        <jic-list [items]="catalogo" displayExpr="nombre" [height]="140" (onItemClick)="anotar('lista ' + $any($event.itemData).nombre)" />
+        <p class="nota">
+          examenes = {{ examenes | json }} · paciente = {{ paciente | json }} · cuenta = {{ cuenta | json }} · forma = {{ forma | json }}
+        </p>
+      </section>
+
+      <section class="tarjeta">
+        <h3>Fechas</h3>
+        <div class="campos">
+          <jic-date-box
+            label="Fecha de ingreso"
+            displayFormat="dd/MM/yyyy"
+            dateSerializationFormat="yyyy-MM-dd"
+            [showClearButton]="true"
+            [(value)]="fecha"
+          />
+          <jic-date-box label="Cita" type="datetime" [(value)]="cita" />
+          <jic-date-box label="Hora" type="time" dateSerializationFormat="HH:mm:ss" [interval]="15" [(value)]="hora" />
+          <jic-date-box
+            label="Mes de cierre"
+            displayFormat="MMMM yyyy"
+            [calendarOptions]="{ maxZoomLevel: 'year', minZoomLevel: 'century' }"
+            labelMode="outside"
+          />
+        </div>
+        <jic-date-range-box
+          [startDate]="desde"
+          [endDate]="hasta"
+          dateSerializationFormat="yyyy-MM-dd"
+          applyValueMode="useButtons"
+          [width]="320"
+          (onValueChanged)="anotar('rango ' + $any($event).value)"
+        />
+        <p class="nota">fecha = {{ fecha | json }} · hora = {{ hora | json }}</p>
+        <jic-calendar [(value)]="dia" [showTodayButton]="true" />
+      </section>
+
+      <section class="tarjeta">
+        <h3>Casillas y área</h3>
+        <div class="fila">
+          <jic-check-box text="Activo" [(value)]="activo" />
+          <jic-check-box text="Tres estados" [enableThreeStateBehavior]="true" [(value)]="tres" />
+          <jic-check-box text="Deshabilitada" [value]="true" [disabled]="true" />
+        </div>
+        <jic-text-area label="Observaciones" [height]="90" [maxLength]="500" [(value)]="nota" valueChangeEvent="input" />
+        <jic-text-area label="Crece sola" [autoResizeEnabled]="true" [minHeight]="64" [maxHeight]="200" labelMode="outside" />
+        <p class="nota">{{ nota.length }}/500</p>
+      </section>
+
+      <section class="tarjeta">
+        <h3>Diálogos, avisos y carga</h3>
+        <div class="fila">
+          <jic-button text="confirm()" (onClick)="preguntar()" />
+          <jic-button text="alert()" (onClick)="avisar()" />
+          <jic-button text="Éxito" type="success" stylingMode="outlined" (onClick)="notificar('success')" />
+          <jic-button text="Error" type="danger" stylingMode="outlined" (onClick)="notificar('error')" />
+          <jic-button text="Aviso" stylingMode="outlined" (onClick)="notificar('warning')" />
+        </div>
+        <div class="fila">
+          <jic-load-indicator [width]="24" [height]="24" />
+          <jic-load-indicator />
+          <jic-button text="Panel de carga sobre la tarjeta" (onClick)="cargar()" />
+        </div>
+        <ol class="bitacora">
+          @for (linea of bitacora(); track $index) {
+            <li>{{ linea }}</li>
+          }
+        </ol>
+      </section>
+    </main>
+  </jic-drawer>
+</div>
 
 <jic-load-panel [visible]="cargando()" [position]="{ of: '.rejilla' }" [showPane]="true" [shading]="true" message="Cargando cuentas..." />
 

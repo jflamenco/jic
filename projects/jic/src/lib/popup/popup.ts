@@ -239,7 +239,7 @@ let capaSiguiente = 0;
               }
             </header>
           }
-          <div class="contenido">
+          <div class="contenido jic-desplazable">
             @if (plantillaContenido(); as t) {
               <ng-container *ngTemplateOutlet="t" />
             } @else {

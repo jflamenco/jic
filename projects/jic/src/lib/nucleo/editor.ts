@@ -1,20 +1,37 @@
-import { Directive, ElementRef, booleanAttribute, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
-import { Medida, aCss, idUnico } from './medida';
+import {
+  Directive,
+  ElementRef,
+  booleanAttribute,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Medida, aCss, aplicarAtributos, idUnico } from './medida';
 
 export type LabelMode = 'static' | 'floating' | 'hidden' | 'outside';
 export type EditorStylingMode = 'outlined' | 'filled' | 'underlined';
 
-/** La forma de los eventos de DevExtreme que HSCloud lee: `e.value`, `e.previousValue`, `e.component`, `e.event`. */
+/**
+ * La forma de los eventos de DevExtreme que HSCloud lee: `e.value`, `e.previousValue`, `e.component`, `e.event`.
+ * `value` va tipado sin null, como en DevExtreme: así `(onValueChanged)="f($event.value)"` compila igual que hoy.
+ */
 export interface ValueChangedEvent<T> {
-  value: T | null;
-  previousValue: T | null;
-  component: unknown;
+  value: T;
+  previousValue: T;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DevExtreme lo tipa así y HSCloud llama métodos sobre él.
+  component: any;
   element: HTMLElement;
   event?: Event;
 }
 
 export interface EditorEvent {
-  component: unknown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- igual que DevExtreme.
+  component: any;
   element: HTMLElement;
   event?: Event;
 }
@@ -30,10 +47,15 @@ export interface EditorEvent {
     '[class.jic-deshabilitado]': 'disabled()',
     '[class.jic-solo-lectura]': 'readOnly()',
     '[attr.title]': 'hint() || null',
+    '[style.display]': 'visible() ? null : "none"',
   },
 })
 export abstract class JicEditor<T> {
-  readonly value = model<T | null>(null);
+  /** Entra con null o undefined; `valueChange` sale con el tipo del control, como en DevExtreme (`[(value)]` sigue igual). */
+  readonly value = input<T | null | undefined>(null);
+  readonly valueChange = output<T>();
+  /** El valor vigente: el de la entrada, o el último que eligió el usuario hasta que la entrada cambie. */
+  protected readonly valor = linkedSignal(() => this.value());
   readonly label = input<string>('');
   readonly labelMode = input<LabelMode>('static');
   readonly placeholder = input<string>('');
@@ -43,9 +65,12 @@ export abstract class JicEditor<T> {
   readonly showClearButton = input(false, { transform: booleanAttribute });
   readonly width = input<Medida>();
   readonly hint = input<string | undefined>();
+  readonly visible = input(true);
   readonly inputId = input<string | undefined>();
-  readonly inputAttr = input<Record<string, string> | undefined>();
-  readonly elementAttr = input<Record<string, string> | undefined>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DevExtreme los acepta sueltos (HSCloud pasa hasta un texto).
+  readonly inputAttr = input<any>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly elementAttr = input<any>();
   readonly isValid = input(true);
   readonly validationError = input<{ message?: string } | null | undefined>();
   /** Aceptados por compatibilidad; el aspecto de foco/hover lo da el tema. */
@@ -62,13 +87,13 @@ export abstract class JicEditor<T> {
   protected readonly enfocado = signal(false);
   protected readonly idCampo = computed(() => this.inputId() ?? this.inputAttr()?.['id'] ?? this.idAuto);
   protected readonly anchoCss = computed(() => aCss(this.width()));
-  protected readonly vacio = computed(() => this.estaVacio(this.value()));
+  protected readonly vacio = computed(() => this.estaVacio(this.valor()));
   protected readonly etiquetaArriba = computed(
     () => this.labelMode() !== 'floating' || this.enfocado() || !this.vacio() || !!this.placeholder(),
   );
   protected readonly etiquetaDentro = computed(() => !!this.label() && (this.labelMode() === 'static' || this.labelMode() === 'floating'));
   protected readonly placeholderVisible = computed(() =>
-    this.labelMode() === 'floating' && this.label() && !this.enfocado() ? '' : this.placeholder(),
+    this.labelMode() === 'floating' && this.label() && !this.enfocado() ? '' : this.placeholder() || this.placeholderPorDefecto(),
   );
   protected readonly borrable = computed(() => this.showClearButton() && !this.readOnly() && !this.disabled() && !this.vacio());
   protected readonly invalido = computed(() => this.isValid() === false || this.errorPropio() !== null);
@@ -76,7 +101,7 @@ export abstract class JicEditor<T> {
   readonly errorPropio = signal<string | null>(null);
 
   private readonly idAuto = idUnico('jic-campo');
-  private ultimoEmitido: T | null = null;
+  private ultimoEmitido: T | null | undefined = null;
   private eventoPendiente: Event | undefined;
   private iniciado = false;
 
@@ -86,7 +111,7 @@ export abstract class JicEditor<T> {
 
   constructor() {
     effect(() => {
-      const actual = this.value();
+      const actual = this.valor();
       untracked(() => {
         if (!this.iniciado) {
           this.iniciado = true;
@@ -98,24 +123,31 @@ export abstract class JicEditor<T> {
         this.ultimoEmitido = actual;
         const event = this.eventoPendiente;
         this.eventoPendiente = undefined;
-        this.onValueChanged.emit({ value: actual, previousValue: anterior, component: this, element: this.elemento, event });
+        this.onValueChanged.emit({ value: actual as T, previousValue: anterior as T, component: this, element: this.elemento, event });
       });
     });
     queueMicrotask(() => this.onInitialized.emit({ component: this, element: this.elemento }));
+    effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
   }
 
   /** Cambio que hizo el usuario: guarda el evento para que `onValueChanged` lo lleve en `e.event`. */
-  protected fijarValor(nuevo: T | null, event?: Event): void {
-    if (this.iguales(nuevo, this.value())) return;
+  protected fijarValor(nuevo: T | null | undefined, event?: Event): void {
+    if (this.iguales(nuevo, this.valor())) return;
     this.eventoPendiente = event;
-    this.value.set(nuevo);
+    this.valor.set(nuevo);
+    this.valueChange.emit(nuevo as T);
   }
 
-  protected estaVacio(v: T | null): boolean {
+  /** El texto de ayuda cuando no se pasa `placeholder` (el combo dice «Seleccione...», como DevExtreme en español). */
+  protected placeholderPorDefecto(): string {
+    return '';
+  }
+
+  protected estaVacio(v: T | null | undefined): boolean {
     return v == null || (v as unknown) === '';
   }
 
-  protected iguales(a: T | null, b: T | null): boolean {
+  protected iguales(a: T | null | undefined, b: T | null | undefined): boolean {
     return a === b;
   }
 
@@ -142,6 +174,24 @@ export abstract class JicEditor<T> {
 
   reset(): void {
     this.fijarValor(null);
+  }
+
+  /**
+   * `instance.option('value', x)` de DevExtreme: lee cualquier opción y escribe las que son modelo (value, opened…).
+   * Las demás son entradas de Angular y se cambian desde la plantilla.
+   */
+  option(nombre: string, valor?: unknown): unknown {
+    if (nombre === 'value') {
+      if (arguments.length < 2) return this.valor();
+      this.fijarValor(valor as T);
+      return undefined;
+    }
+    const s = (this as unknown as Record<string, unknown>)[nombre] as { (): unknown; set?: (v: unknown) => void } | undefined;
+    if (typeof s !== 'function') return undefined;
+    if (arguments.length < 2) return s();
+    if (!s.set) throw new Error(`jic: la opción «${nombre}» se cambia desde la plantilla, no con option()`);
+    s.set(valor);
+    return undefined;
   }
 
   /** Lo que DevExtreme llama `element()`. */

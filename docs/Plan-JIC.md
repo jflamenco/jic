@@ -8,26 +8,26 @@ imports, sin tocar atributos, eventos ni el código que lee `e.value`, `e.data`,
 
 382 archivos `.ts` importan DevExtreme 26.1.4. Instancias de cada control (y en cuántos archivos):
 
-| Control | Instancias | Archivos | Fase |
-|---|---|---|---|
-| dx-button | 1,133 | 274 | 1 ✓ |
-| dx-select-box | 415 | 161 | 2 |
-| dx-text-box | 280 | 122 | 1 ✓ |
-| dx-data-grid | 237 | 162 | 3 y 4 |
-| dx-popup | 222 | 148 | 1 ✓ |
-| dx-number-box | 197 | 100 | 1 ✓ |
-| dx-date-box | 156 | 78 | 2 |
-| dx-check-box | 124 | 61 | 1 ✓ |
-| dx-text-area | 85 | 65 | 1 ✓ |
-| dx-load-indicator | 48 | 42 | 1 ✓ |
-| dx-scroll-view | 44 | 39 | 5 |
-| dx-form | 43 | 34 | 4 |
-| dx-toolbar | 33 | 30 | 3 |
-| dx-load-panel | 30 | 26 | 1 ✓ |
-| dx-validation-group / dx-validator | 17 / 12 | 15 / 6 | 4 |
-| dx-tag-box, dx-list, dx-drop-down-button, dx-lookup | 17, 17, 16, 3 | | 2 |
-| dx-radio-group, dx-button-group, dx-switch, dx-tabs, dx-tab-panel, dx-file-uploader, dx-tooltip, dx-popover, dx-accordion, dx-tree-view, dx-date-range-box | 11 o menos | | 5 |
-| dx-html-editor, dx-chart, dx-scheduler, dx-tree-list, dx-stepper, dx-drawer, dx-sortable, dx-speed-dial-action, dx-box, dx-calendar, dx-autocomplete | 6 o menos | | 5 (al final) |
+| Control                                                                                                                                                    | Instancias    | Archivos | Fase         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- | ------------ |
+| dx-button                                                                                                                                                  | 1,133         | 274      | 1 ✓          |
+| dx-select-box                                                                                                                                              | 415           | 161      | 2            |
+| dx-text-box                                                                                                                                                | 280           | 122      | 1 ✓          |
+| dx-data-grid                                                                                                                                               | 237           | 162      | 3 y 4        |
+| dx-popup                                                                                                                                                   | 222           | 148      | 1 ✓          |
+| dx-number-box                                                                                                                                              | 197           | 100      | 1 ✓          |
+| dx-date-box                                                                                                                                                | 156           | 78       | 2            |
+| dx-check-box                                                                                                                                               | 124           | 61       | 1 ✓          |
+| dx-text-area                                                                                                                                               | 85            | 65       | 1 ✓          |
+| dx-load-indicator                                                                                                                                          | 48            | 42       | 1 ✓          |
+| dx-scroll-view                                                                                                                                             | 44            | 39       | 5            |
+| dx-form                                                                                                                                                    | 43            | 34       | 4            |
+| dx-toolbar                                                                                                                                                 | 33            | 30       | 3            |
+| dx-load-panel                                                                                                                                              | 30            | 26       | 1 ✓          |
+| dx-validation-group / dx-validator                                                                                                                         | 17 / 12       | 15 / 6   | 4            |
+| dx-tag-box, dx-list, dx-drop-down-button, dx-lookup                                                                                                        | 17, 17, 16, 3 |          | 2            |
+| dx-radio-group, dx-button-group, dx-switch, dx-tabs, dx-tab-panel, dx-file-uploader, dx-tooltip, dx-popover, dx-accordion, dx-tree-view, dx-date-range-box | 11 o menos    |          | 5            |
+| dx-html-editor, dx-chart, dx-scheduler, dx-tree-list, dx-stepper, dx-drawer, dx-sortable, dx-speed-dial-action, dx-box, dx-calendar, dx-autocomplete       | 6 o menos     |          | 5 (al final) |
 
 Dentro de la grilla: 1,747 `dxi-column`; desplazamiento virtual en 101; edición en 44 (cell 19, row 17, popup 6, batch 1,
 form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19); totales en 82; agrupación en 28;
@@ -61,16 +61,37 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
 ## Entregas
 
 1. **Básicos** — button, text-box, number-box, check-box, text-area, load-indicator, load-panel, popup con
-   `jici-popup-toolbar-item`, `confirm`/`alert`/`custom`/`notify`; app demo; script de migración. *(rama
-   `fase-1-controles-basicos`)*
+   `jici-popup-toolbar-item`, `confirm`/`alert`/`custom`/`notify`; app demo; script de migración. _(rama
+   `fase-1-controles-basicos`)_
 2. **Listas y fechas** — select-box, tag-box, lookup, list, drop-down-button, `CustomStore`/`DataSource`/`ArrayStore`
    con las `loadOptions` de DevExtreme (searchValue, filter, skip, take); date-box (date, datetime, time), date-range-box,
    calendar.
+   2b. **Toolbar principal y menú lateral, mejores que DevExtreme** (usuario, 2026-12-26: «la apariencia si los puedes
+   hacer mejor aún», y en especial el toolbar principal y el sidenav, en función y apariencia). Hoy son
+   `shared/header` (`dx-toolbar` con ítems, `locateInMenu`, plantilla de menú) y `layouts/sidenav-toolbar` +
+   `shared/sidenav` (`dx-drawer` shrink/overlap con riel de 48 px según pantalla, `dx-tree-view` del menú, `dx-tabs` de
+   las pestañas del grupo). Entregan `jic-toolbar` (genérico, con menú ⋮ automático por ancho; `principal` la vuelve la
+   barra de la app), `jic-drawer`, `jic-tree-view` (el menú lateral: riel con nombre y submenú al costado, filtro,
+   grupos recordados, ítem activo a la vista, teclado de árbol) y `jic-tabs`. Estilo elegido (usuario, 2026-12-26): **tarjeta flotante** — menú y contenido como tarjetas sobre
+   `--base-bg`, ítem activo con barra de acento a la izquierda y sus pantallas debajo, buscador grande (Ctrl K) al
+   centro del encabezado, encabezado sin barra propia sobre el fondo de página.
+   Cambio (usuario, 2026-12-26): **los tres estilos, intercambiables** — `marca` (menú en el color de acento, activa
+   sólida), `flotante` (el de arriba) y `riel` (íconos de módulos + panel de pantallas). Se elige una vez para toda la
+   app con `provideJic({ apariencia: 'flotante' })`, y el servicio `JicApariencia` (una señal) la cambia en vivo, como el
+   tema oscuro, para poder ofrecerla como preferencia del usuario. `[apariencia]` en un control la fija sólo ahí.
 3. **Grilla de consulta** — columnas (`width="auto"`, `minWidth`, `hidingPriority`, plantillas, `calculateCellValue`,
    formatos), orden, header filter, search panel, selector de columnas, redimensionar, fila enfocada y selección,
    desplazamiento virtual, totales, toolbar, exportar a Excel/PDF (reemplaza `devextreme/excel_exporter` y
    `pdf_exporter` en `core/utils/exportar-grilla.ts`), y la API (`refresh`, `searchByText`, `showColumnChooser`,
    `columnOption`, `getVisibleColumns`, `getVisibleRows`).
+   **Lo problemático de DevExtreme, resuelto** (usuario, 2026-12-26: la columna de comandos y la primera columna se
+   ensanchan con el árbol de agrupado y se pierde espacio). En JIC:
+   - El agrupado no agrega columnas de sangría: la fila de grupo ocupa todo el ancho y sangra sólo su propio texto
+     (16 px por nivel); las filas de datos no se corren. Un riel fino de color a la izquierda marca el nivel.
+   - La columna de comandos mide exactamente sus íconos (32 px cada uno, 24 en compacto), queda fija a la izquierda
+     al desplazar en horizontal, y desde el tercer comando los demás van a un ⋮ de la fila (modo auto). `width="auto"`
+     y anchos fijos viejos en esa columna se ignoran: el ancho lo da el contenido.
+   - La fila de grupo trae el conteo y sus totales alineados bajo su columna, en la misma línea.
 4. **Edición y formularios** — edición cell/row/popup/batch, agrupación, `remoteOperations`, dx-form, validator y
    validation-group.
 5. **Lo demás** — scroll-view, toolbar con menú ⋮ automático, tabs, tab-panel, radio-group, switch, button-group,
@@ -92,5 +113,14 @@ Cada fase se prueba en pantallas reales de HSCloud antes de pasar a la siguiente
 - 2026-12-26: inventario, decisiones y fase 1 completa en la rama `fase-1-controles-basicos`: 8 controles, diálogos,
   55 pruebas verdes, demo y `herramientas/migrar.mjs`. Contra HSCloud master 6e994b2 el script deja listos 42 de 382
   componentes (los que sólo usan controles de la fase 1); el resto espera select-box, date-box y la grilla.
-- Pendiente: GitHub no deja subir a `jflamenco/jic` hasta que la app de Claude tenga acceso a ese repo. Sin probar
-  aún: compilar HSCloud con pantallas migradas (requiere instalar sus dependencias) y verlo en un navegador.
+- 2026-12-26 (tarde): fase 2 en la rama `fase-2-listas-y-fechas`: CustomStore/ArrayStore/DataSource, select-box,
+  tag-box, list, drop-down-button, scroll-view, date-box, calendar y date-range-box. 92 pruebas. El script deja listos
+  128 de 382 componentes; lo que frena al resto es sobre todo la grilla (162), su toolbar y dx-form.
+- 2026-12-26 (noche): copia aparte de HSCloud (el repo original no se toca) con sus dependencias instaladas y las 128
+  pantallas migradas por el script: `ng build` compila con 0 errores bajo `strictTemplates`. Para lograrlo, los imports
+  de datos quedan en DevExtreme hasta el final (`--datos`) y los controles JIC aceptan sus stores y DataSource.
+- 2026-12-26 (noche): fase 2b en la misma rama: `jic-toolbar`, `jic-drawer`, `jic-tree-view`, `jic-tabs`,
+  `provideJic`/`JicApariencia` y las tres apariencias. 102 pruebas. La copia de HSCloud compila con 142 pantallas
+  migradas (el encabezado entre ellas). El layout (`sidenav-toolbar` + `sidenav`) queda para pasarlo a mano: usa
+  `devextreme/events` y tipos de `devextreme/ui/drawer`; los pasos están en Migrar-desde-DevExtreme.md.
+- Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

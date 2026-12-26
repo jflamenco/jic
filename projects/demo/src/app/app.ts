@@ -1,14 +1,29 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import {
   JicButtonModule,
   JicCheckBoxModule,
   JicLoadIndicatorModule,
+  JicSelectBoxModule,
+  JicDateBoxModule,
+  JicDateRangeBoxModule,
+  JicCalendarModule,
+  JicTagBoxModule,
+  JicListModule,
+  JicDropDownButtonModule,
   JicLoadPanelModule,
   JicNumberBoxModule,
   JicPopupModule,
   JicTextAreaModule,
   JicTextBoxModule,
+  JicToolbarModule,
+  JicDrawerModule,
+  JicTreeViewModule,
+  JicTabsModule,
+  JicApariencia,
+  JicAparienciaNombre,
+  CustomStore,
+  DataSource,
   alert,
   confirm,
   notify,
@@ -25,8 +40,19 @@ import {
     JicCheckBoxModule,
     JicTextAreaModule,
     JicLoadIndicatorModule,
+    JicSelectBoxModule,
+    JicDateBoxModule,
+    JicDateRangeBoxModule,
+    JicCalendarModule,
+    JicTagBoxModule,
+    JicListModule,
+    JicDropDownButtonModule,
     JicLoadPanelModule,
     JicPopupModule,
+    JicToolbarModule,
+    JicDrawerModule,
+    JicTreeViewModule,
+    JicTabsModule,
     JsonPipe,
   ],
   templateUrl: './app.html',
@@ -38,6 +64,40 @@ export class App {
   protected readonly popup = signal(false);
   protected readonly cargando = signal(false);
   protected readonly bitacora = signal<string[]>([]);
+  protected readonly apariencia = inject(JicApariencia);
+  protected readonly apariencias: { id: JicAparienciaNombre; text: string }[] = [
+    { id: 'marca', text: 'Marca' },
+    { id: 'flotante', text: 'Flotante' },
+    { id: 'riel', text: 'Riel' },
+  ];
+  protected readonly menuAbierto = signal(true);
+  protected readonly alternarMenu = () => this.menuAbierto.update((v) => !v);
+  protected readonly accionDeMenu = () => notify('Acción del menú', 'info', 1500);
+  protected readonly menu = [
+    { path: '/inicio', text: 'Inicio', icon: 'home' },
+    {
+      path: '/compras',
+      text: 'Compras',
+      icon: 'cart',
+      items: [
+        { path: '/compras/ordenes', text: 'Órdenes de compra', badge: 3 },
+        { path: '/compras/cxp', text: 'Cuentas por pagar' },
+        { path: '/compras/proveedores', text: 'Proveedores' },
+      ],
+    },
+    {
+      path: '/hospital',
+      text: 'Hospital',
+      icon: 'hospital',
+      items: [
+        { path: '/hospital/admisiones', text: 'Admisiones' },
+        { path: '/hospital/expedientes', text: 'Expedientes' },
+        { path: '/hospital/salas', text: 'Ocupación de salas' },
+      ],
+    },
+    { path: '/inventarios', text: 'Inventarios', icon: 'box', items: [{ path: '/inventarios/conteo', text: 'Conteo' }] },
+    { path: '/planilla', text: 'Planilla', icon: 'users', items: [{ path: '/planilla/asistencia', text: 'Asistencia' }] },
+  ];
 
   protected nombre = 'Ana Martínez';
   protected buscar = '';
@@ -49,6 +109,68 @@ export class App {
   protected tres: boolean | null = null;
   protected nota = '';
   protected alta = { descripcion: '', precio: null as number | null, exento: false };
+
+  // Un catálogo «remoto» de 300 pacientes: pagina de 20, busca en el servidor y resuelve el elegido por byKey,
+  // igual que core/data/store-remoto.ts de HSCloud.
+  private readonly todos = Array.from({ length: 300 }, (_, i) => ({
+    pacienteId: i + 1,
+    nombre: `Paciente ${String(i + 1).padStart(3, '0')}`,
+    dni: `0801-19${80 + (i % 20)}-${10000 + i}`,
+  }));
+  protected readonly pacientes = new DataSource({
+    store: new CustomStore({
+      key: 'pacienteId',
+      load: async (o) => {
+        await new Promise((r) => setTimeout(r, 350));
+        const t = String(o.searchValue ?? '').toLowerCase();
+        const lista = this.todos.filter((p) => !t || p.nombre.toLowerCase().includes(t) || p.dni.includes(t));
+        return { data: lista.slice(o.skip ?? 0, (o.skip ?? 0) + (o.take ?? 50)), totalCount: lista.length };
+      },
+      byKey: async (id: number) => this.todos.find((p) => p.pacienteId === id)!,
+    }),
+  });
+  protected paciente: number | null = 187;
+  protected readonly cuentas = [
+    { id: 1, codigo: '1101', nombre: 'Caja general' },
+    { id: 2, codigo: '1102', nombre: 'Bancos' },
+    { id: 3, codigo: '1201', nombre: 'Clientes' },
+    { id: 4, codigo: '2101', nombre: 'Proveedores' },
+    { id: 5, codigo: '4101', nombre: 'Ingresos por servicios' },
+  ];
+  protected readonly textoCuenta = (c: { codigo: string; nombre: string } | null) => (c ? `${c.codigo} · ${c.nombre}` : '');
+  protected cuenta: number | null = 2;
+  protected forma: string | null = 'Contado';
+  protected fecha: string | null = '2026-12-26';
+  protected cita: Date | null = new Date(2026, 11, 28, 9, 30);
+  protected hora: string | null = '14:15:00';
+  protected desde = '2026-12-01';
+  protected hasta = '2026-12-26';
+  protected dia: Date | null = null;
+  protected examenes: unknown[] | null | undefined = [2];
+  protected readonly catalogo = [
+    { id: 1, nombre: 'Hemograma' },
+    { id: 2, nombre: 'Glucosa' },
+    { id: 3, nombre: 'Creatinina' },
+    { id: 4, nombre: 'Perfil lipídico' },
+  ];
+  protected readonly acciones = [
+    { text: 'Imprimir', icon: 'print' },
+    { text: 'Enviar por correo', icon: 'email' },
+    { text: 'Anular', icon: 'trash', type: 'danger' },
+  ];
+  protected readonly botonesCuenta = [
+    'clear' as const,
+    {
+      name: 'recargar',
+      location: 'after' as const,
+      options: {
+        icon: 'refresh',
+        hint: 'Recargar cuentas',
+        stylingMode: 'text',
+        onClick: () => notify('Cuentas recargadas', 'info', 1500),
+      },
+    },
+  ];
 
   protected readonly opcionesGuardar = { text: 'Guardar', type: 'default', stylingMode: 'contained', onClick: () => this.guardar() };
   protected readonly opcionesCancelar = { text: 'Cancelar', type: 'danger', stylingMode: 'text', onClick: () => this.popup.set(false) };

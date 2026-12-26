@@ -23,7 +23,7 @@ export type TextBoxMode = 'text' | 'search' | 'password' | 'email' | 'tel' | 'ur
           #campo
           [id]="idCampo()"
           [type]="tipo()"
-          [value]="value() ?? ''"
+          [value]="valor() ?? ''"
           [placeholder]="placeholderVisible()"
           [readOnly]="readOnly()"
           [disabled]="disabled()"

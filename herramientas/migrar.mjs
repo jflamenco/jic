@@ -3,10 +3,14 @@
  * Pasa pantallas de DevExtreme a JIC: etiquetas dx-/dxi-/dxo- → jic-/jici-/jico-, *dxTemplate → *jicTemplate, y los
  * imports (DxButtonModule → JicButtonModule, DxPopupComponent → JicPopup, confirm/notify) a 'jic'.
  *
- * Uso: node herramientas/migrar.mjs <archivo o carpeta>... [--aplicar] [--forzar]
+ * Uso: node herramientas/migrar.mjs <archivo o carpeta>... [--aplicar] [--forzar] [--datos]
  *   Sin --aplicar sólo informa. Un componente (su .ts y su .html) se migra completo o no se toca: si usa un control
  *   que JIC todavía no tiene, o un atributo enlazado ([x], (x)) que el control JIC no declara, se informa y se salta,
  *   porque Angular no compilaría. --forzar lo migra igual.
+ *
+ * Los imports de datos (CustomStore, DataSource, ArrayStore) se quedan en DevExtreme salvo con --datos: los stores
+ * viajan entre servicios y pantallas, y una pantalla de DevExtreme no acepta un store de JIC. Los controles JIC sí
+ * aceptan los de DevExtreme, así que se pasan todos juntos al final, cuando ya no quede ninguna pantalla con dx-.
  *
  * Lo que JIC tiene se lee de sus propias fuentes (input()/model()/output() de cada control), así que este script no
  * lleva una lista aparte que pueda quedar vieja.
@@ -19,6 +23,7 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'projects', 
 const args = process.argv.slice(2);
 const aplicar = args.includes('--aplicar');
 const forzar = args.includes('--forzar');
+const datos = args.includes('--datos');
 const rutas = args.filter((a) => !a.startsWith('--'));
 if (!rutas.length) {
   console.error('Uso: node herramientas/migrar.mjs <archivo o carpeta>... [--aplicar] [--forzar]');
@@ -63,6 +68,12 @@ function leerJic() {
   return porEtiqueta;
 }
 const jic = leerJic();
+// Los widget="dx…" que la barra sabe armar (las claves de WIDGETS en toolbar/widget.ts).
+const WIDGETS = new Set(
+  [...(/WIDGETS[^{]*\{([^}]*)\}/.exec(readFileSync(join(raiz, 'toolbar', 'widget.ts'), 'utf8'))?.[1] ?? '').matchAll(/(\w+):/g)].map(
+    (x) => x[1],
+  ),
+);
 const clasePorDx = new Map([...jic.values()].map((v) => [v.clase.replace(/^Jic/, ''), v.clase]));
 
 // Atributos de Angular o de HTML que van en cualquier etiqueta.
@@ -81,6 +92,8 @@ function revisarPlantilla(html) {
       faltas.push(`<${dx}> no existe todavía en JIC`);
       continue;
     }
+    const widget = /\bwidget="(\w+)"/.exec(m[2])?.[1];
+    if (widget && !WIDGETS.has(widget)) faltas.push(`<${dx}> widget="${widget}" no existe todavía en JIC`);
     const sinValores = m[2].replace(/"[^"]*"|'[^']*'/g, '');
     for (const a of sinValores.matchAll(/(\[\(|\[|\()([\w.\-]+)[\]\)]+/g)) {
       const nombre = a[2].split('.')[0];
@@ -98,7 +111,28 @@ function migrarPlantilla(html) {
 
 // ---------- TypeScript ----------
 const IMPORT = /import\s+(type\s+)?(\{[^}]*\}|[\w$]+)\s+from\s+'(devextreme(?:-angular)?(?:\/[\w/.-]+)?)';?(\r?\n)?/g;
-const DESTINO_DIRECTO = new Set(['devextreme/ui/dialog']);
+// Imports que pasan a 'jic' con el mismo nombre; los de import por defecto llevan el nombre que exporta JIC.
+const DESTINO_DIRECTO = new Set(['devextreme/ui/dialog', ...(datos ? ['devextreme/common/data'] : [])]);
+const POR_DEFECTO = new Map([
+  ['devextreme/ui/notify', 'notify'],
+  ...(datos
+    ? [
+        ['devextreme/data/custom_store', 'CustomStore'],
+        ['devextreme/data/data_source', 'DataSource'],
+        ['devextreme/data/array_store', 'ArrayStore'],
+      ]
+    : []),
+]);
+const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store)|common\/data)$/;
+const NOMBRES_DATOS = new Set([
+  'CustomStore',
+  'DataSource',
+  'ArrayStore',
+  'LoadOptions',
+  'CustomStoreOptions',
+  'DataSourceOptions',
+  'ArrayStoreOptions',
+]);
 
 function revisarTs(ts) {
   const faltas = [];
@@ -113,7 +147,16 @@ function revisarTs(ts) {
         const sin = n.replace(/^Dx/, '').replace(/(Module|Component)$/, '');
         if (!clasePorDx.has(sin)) faltas.push(`import ${n} de ${origen}`);
       }
-    } else if (!DESTINO_DIRECTO.has(origen) && origen !== 'devextreme/ui/notify') {
+    } else if (!datos && DE_DATOS.test(origen)) {
+      continue;
+    } else if (origen === 'devextreme/common/data') {
+      for (const n of m[2]
+        .replace(/[{}]/g, '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean))
+        if (!NOMBRES_DATOS.has(n)) faltas.push(`import ${n} de ${origen}`);
+    } else if (!DESTINO_DIRECTO.has(origen) && !POR_DEFECTO.has(origen)) {
       faltas.push(`import de ${origen}`);
     }
   }
@@ -126,9 +169,10 @@ function migrarTs(ts) {
   // El import de 'jic' queda donde estaba el primero de DevExtreme; los demás se quitan con su salto de línea.
   const lugar = () => (nombres.length ? '' : MARCA);
   let salida = ts.replace(IMPORT, (todo, tipo, que, origen) => {
-    if (origen === 'devextreme/ui/notify') {
+    if (POR_DEFECTO.has(origen)) {
       const marca = lugar();
-      nombres.push(que.trim() === 'notify' ? 'notify' : `notify as ${que.trim()}`);
+      const nombre = POR_DEFECTO.get(origen);
+      nombres.push(que.trim() === nombre ? nombre : `${nombre} as ${que.trim()}`);
       return marca;
     }
     if (DESTINO_DIRECTO.has(origen)) {

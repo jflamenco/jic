@@ -12,3 +12,21 @@ let siguiente = 0;
 export function idUnico(prefijo = 'jic'): string {
   return `${prefijo}-${++siguiente}`;
 }
+
+/**
+ * Lo que DevExtreme hace con `elementAttr`: pone esos atributos en el elemento raíz del control (las clases se suman a
+ * las que ya tenga). Devuelve con qué deshacerlo cuando el objeto cambie.
+ */
+export function aplicarAtributos(el: HTMLElement, attrs: Record<string, unknown> | null | undefined): () => void {
+  if (!attrs || typeof attrs !== 'object') return () => undefined;
+  const clases = String(attrs['class'] ?? '')
+    .split(/\s+/)
+    .filter(Boolean);
+  el.classList.add(...clases);
+  const otros = Object.entries(attrs).filter(([k, v]) => k !== 'class' && v != null && v !== false);
+  for (const [k, v] of otros) el.setAttribute(k, v === true ? 'true' : String(v));
+  return () => {
+    el.classList.remove(...clases);
+    for (const [k] of otros) el.removeAttribute(k);
+  };
+}

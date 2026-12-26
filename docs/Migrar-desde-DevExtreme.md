@@ -12,6 +12,7 @@
 ```bash
 node ../jic/herramientas/migrar.mjs src/app/pages/compras            # informa qué se puede migrar
 node ../jic/herramientas/migrar.mjs src/app/pages/compras --aplicar  # lo cambia
+node ../jic/herramientas/migrar.mjs src/app --aplicar --datos        # al final: también CustomStore/DataSource
 ```
 
 El script toma cada componente (su `.ts`, su `.html` y la plantilla en línea) y:
@@ -26,9 +27,35 @@ El script toma cada componente (su `.ts`, su `.html` y la plantilla en línea) y
 
 Después: `pnpm verificar-estilos && pnpm build` y ver la pantalla en el navegador.
 
+## La barra principal y el menú lateral
+
+La apariencia se elige una vez, en `app.config.ts`, y se puede cambiar en vivo (p. ej. como preferencia del usuario):
+
+```ts
+providers: [provideJic({ apariencia: 'flotante' })]; // 'marca' | 'flotante' | 'riel'
+inject(JicApariencia).cambiar('marca'); // en vivo
+```
+
+`[apariencia]="'riel'"` en un `jic-toolbar`, `jic-drawer` o `jic-tree-view` la fija sólo ahí. `--jic-marca` cambia el
+color de la apariencia `marca` (por defecto, el acento).
+
+- `shared/header`: el script la migra; agregar a mano `principal` al `<jic-toolbar>` para que tome la apariencia.
+- `layouts/sidenav-toolbar` y `shared/sidenav`, a mano:
+  - `dx-drawer` → `jic-drawer` con los mismos atributos; quitar el `(onInitialized)` del `templateSize` (JIC no mide el
+    panel). `OpenedStateMode`/`RevealMode` → `DrawerOpenedStateMode`/`DrawerRevealMode` de `'jic'`.
+  - `dx-tree-view` → `jic-tree-view` (mismos atributos e `instance.collapseAll/expandItem/selectItem/scrollToItem`);
+    `DxTreeViewTypes.ItemClickEvent` → `TreeViewItemEvent`. Con el panel cerrado en `minSize`, el árbol queda en riel
+    solo: no hace falta `[compactMode]`, ni `collapseAll()` al cerrar, ni abrir el menú con el clic (`events.on(…,
+'dxclick')` se quita). En riel, una opción se elige desde el submenú al costado, así que `navigationChanged` ya no
+    debe ignorar el clic cuando el menú está cerrado.
+  - Opcional: `recordar="menu"` guarda los grupos abiertos; `[searchEnabled]="true"` pone el filtro arriba.
+  - `dx-tabs` → `jic-tabs`, igual.
+
 ## Diferencias a propósito
 
 - `jic-number-box` alinea a la derecha y con cifras tabulares (regla de distribución de HSCloud).
 - `jic-text-box mode="password"` trae el botón para ver la clave.
 - `jic-popup` cierra con Escape cuando tiene botón de cerrar o cierra al tocar afuera, y mantiene el foco dentro.
 - `jic-check-box` y los editores en `readOnly` muestran el borde punteado para que se note que no se edita.
+- `jic-toolbar` acepta `locateInMenu="auto"` de verdad: lo que no cabe pasa al ⋮ empezando por el último, y el título
+  del centro se acorta antes. Las flechas recorren la barra.
