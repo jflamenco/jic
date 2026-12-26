@@ -2,6 +2,8 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ButtonGroupSelectionChangedEvent, JicButtonGroupModule } from '../button-group/button-group';
 import { JicRadioGroupModule } from '../radio-group/radio-group';
+import { JicFileUploaderModule } from '../file-uploader/file-uploader';
+import { JicPopoverModule, JicTooltipModule } from '../tooltip/tooltip';
 
 const esperar = async (f: { whenStable(): Promise<unknown> }) => {
   await f.whenStable();
@@ -81,5 +83,74 @@ describe('jic-button-group', () => {
     expect(botones[1].classList.contains('elegido')).toBe(true);
     expect(botones[0].classList.contains('elegido')).toBe(false);
     expect(f.componentInstance.cambios[0].addedItems[0].vista).toBe('tarjetas');
+  });
+});
+
+describe('jic-file-uploader', () => {
+  it('entrega los archivos elegidos en e.value y marca la extensión no permitida', async () => {
+    @Component({
+      imports: [JicFileUploaderModule],
+      template: `<jic-file-uploader
+        accept=".pdf,.png"
+        [allowedFileExtensions]="['.pdf']"
+        uploadMode="useForm"
+        (onValueChanged)="archivos = $event.value"
+      />`,
+    })
+    class Anfitrion {
+      archivos: File[] = [];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const input: HTMLInputElement = f.nativeElement.querySelector('input[type=file]');
+    expect(input.accept).toBe('.pdf,.png');
+    const pdf = new File(['x'], 'informe.pdf', { type: 'application/pdf' });
+    const png = new File(['x'], 'firma.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { value: [pdf, png], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await esperar(f);
+    expect(f.componentInstance.archivos.map((a) => a.name)).toEqual(['informe.pdf', 'firma.png']);
+    const filas = [...f.nativeElement.querySelectorAll('li')] as HTMLElement[];
+    expect(filas[1].querySelector('.error')!.textContent).toContain('no permitido');
+  });
+});
+
+describe('jic-tooltip y jic-popover', () => {
+  afterEach(() => document.querySelectorAll('.flotante').forEach((n) => n.remove()));
+
+  it('el tooltip sale al pasar el mouse y se va al salir; el popover cierra con su botón', async () => {
+    @Component({
+      imports: [JicTooltipModule, JicPopoverModule],
+      template: `
+        <span #ancla id="ancla">i</span>
+        <jic-tooltip [target]="ancla" showEvent="mouseenter" hideEvent="mouseleave" position="right">Ana López</jic-tooltip>
+        <jic-popover target="#ancla" title="Monto" [showTitle]="true" [showCloseButton]="true" [(visible)]="abierto">
+          <div *jicTemplate="let d of 'content'" class="dentro">Contenido</div>
+        </jic-popover>
+      `,
+    })
+    class Anfitrion {
+      readonly abierto = signal(false);
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const ancla: HTMLElement = f.nativeElement.querySelector('#ancla');
+    ancla.dispatchEvent(new Event('mouseenter'));
+    await esperar(f);
+    const globo = document.querySelector('[role=tooltip]')!;
+    expect(globo.textContent).toContain('Ana López');
+    ancla.dispatchEvent(new Event('mouseleave'));
+    await esperar(f);
+    expect(document.querySelector('[role=tooltip]')).toBeNull();
+
+    f.componentInstance.abierto.set(true);
+    await esperar(f);
+    const dialogo = document.querySelector<HTMLElement>('[role=dialog]')!;
+    expect(dialogo.querySelector('.titulo')!.textContent).toContain('Monto');
+    expect(dialogo.querySelector('.dentro')).not.toBeNull();
+    dialogo.querySelector<HTMLButtonElement>('.cerrar')!.click();
+    await esperar(f);
+    expect(f.componentInstance.abierto()).toBe(false);
+    expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 });

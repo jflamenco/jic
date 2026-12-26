@@ -47,3 +47,5 @@ export * from './lib/form/form';
 export * from './lib/switch/switch';
 export * from './lib/radio-group/radio-group';
 export * from './lib/button-group/button-group';
+export * from './lib/file-uploader/file-uploader';
+export * from './lib/tooltip/tooltip';
