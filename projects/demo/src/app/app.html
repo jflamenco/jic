@@ -39,7 +39,7 @@
     />
   </jic-toolbar>
 
-  <jic-drawer class="cuerpo" [minSize]="48" [maxSize]="250" [(opened)]="menuAbierto">
+  <jic-drawer class="cuerpo" revealMode="expand" [minSize]="48" [maxSize]="250" [(opened)]="menuAbierto">
     <div *jicTemplate="let d of 'panel'" class="panel-menu">
       <jic-tree-view
         [items]="menu"

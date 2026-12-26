@@ -168,6 +168,8 @@ describe('jic-drawer y jic-tree-view', () => {
     await esperar(f);
     expect(cajon.style.getPropertyValue('--ancho')).toBe('56px');
     expect(cajon.querySelector('.pagina')).toBeTruthy();
+    // Con revealMode slide (el de omisión), el riel se ve desde su borde y no corrido: si no, los íconos quedan fuera.
+    expect(cajon.classList).toContain('en-riel');
   });
 
   it('abre grupos con un clic, recuerda lo abierto y avisa el nodo con su estado', async () => {

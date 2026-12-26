@@ -75,6 +75,11 @@ const MARGEN_FLOTANTE = 8;
     :host(.despues.slide) .interior {
       transform: translateX(calc(var(--maximo) - var(--ancho)));
     }
+    /* Cerrado con minSize, el panel es un riel de íconos: se ve desde su borde, aunque revealMode sea slide. */
+    :host(.slide.en-riel) .interior {
+      inline-size: var(--ancho);
+      transform: none;
+    }
     .contenido {
       position: relative;
       flex: 1 1 auto;
@@ -138,6 +143,9 @@ const MARGEN_FLOTANTE = 8;
     :host(.jic-flotante.slide) .interior {
       inline-size: calc(var(--maximo) - ${MARGEN_FLOTANTE}px);
     }
+    :host(.jic-flotante.slide.en-riel) .interior {
+      inline-size: calc(var(--ancho) - ${MARGEN_FLOTANTE}px);
+    }
     :host(.jic-riel) .interior {
       background: var(--jic-fondo-pagina);
       border-inline-end: 1px solid var(--jic-borde);
@@ -197,7 +205,7 @@ export class JicDrawer {
   protected readonly clases = computed(
     () =>
       `${this.openedStateMode()} ${this.revealMode()} jic-${this.aparienciaActual()}` +
-      `${this.despues() ? ' despues' : ''}${this.anchoActual() ? '' : ' oculto'}`,
+      `${this.despues() ? ' despues' : ''}${this.anchoActual() ? '' : ' oculto'}${this.enRiel() ? ' en-riel' : ''}`,
   );
 
   constructor() {
