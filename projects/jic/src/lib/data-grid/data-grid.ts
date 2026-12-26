@@ -36,6 +36,28 @@ import { JicDateBox } from '../date-box/date-box';
 import { JicSelectBox } from '../select-box/select-box';
 import { JicDropDownButton } from '../drop-down-button/drop-down-button';
 import { JicAlCrear } from './al-crear';
+import { confirm } from '../dialog/dialog';
+import { JicPopup, JicPopupToolbarItem } from '../popup/popup';
+import { JicForm } from '../form/form';
+import { ItemDeForm, itemDeObjeto } from '../nucleo/item';
+import { JicWidget } from '../toolbar/widget';
+import { JicValidationRule } from '../validacion/validator';
+import {
+  CambioDeGrilla,
+  EdicionDeGrilla,
+  EditCancelingEvent,
+  EditingStartEvent,
+  InitNewRowEvent,
+  RowInsertedEvent,
+  RowInsertingEvent,
+  RowRemovedEvent,
+  RowRemovingEvent,
+  RowUpdatedEvent,
+  RowUpdatingEvent,
+  SavedEvent,
+  SavingEvent,
+  aplicarEn,
+} from './edicion';
 import {
   BotonDeColumna,
   Columna,
@@ -72,6 +94,9 @@ import {
   JicGridGrouping,
   JicGridHeaderFilter,
   JicGridFilterRow,
+  JicGridEditing,
+  JicGridEditPopup,
+  JicGridEditForm,
   JicGridLoadPanel,
   JicGridPager,
   JicGridPaging,
@@ -148,6 +173,19 @@ export interface DataGridRowPreparedEvent extends DataGridEvent {
   values: any[];
   isSelected?: boolean;
 }
+export interface DataGridEditorPreparingEvent extends DataGridEvent {
+  parentType: 'dataRow' | 'filterRow' | 'searchPanel' | 'headerRow';
+  dataField?: string;
+  editorName: string;
+  editorOptions: any;
+  value: any;
+  setValue: (v: any) => void;
+  row?: FilaVisible;
+  column?: Columna;
+  readOnly: boolean;
+  cancel: boolean;
+}
+
 export interface DataGridExportingEvent extends DataGridEvent {
   format: string;
   selectedRowsOnly: boolean;
@@ -177,6 +215,10 @@ const NIVELES_DE_GRUPO = 6;
     JicDateBox,
     JicSelectBox,
     JicDropDownButton,
+    JicWidget,
+    JicPopup,
+    JicPopupToolbarItem,
+    JicForm,
   ],
   host: {
     '[class.bordes]': 'showBorders()',
@@ -242,6 +284,19 @@ export class JicDataGrid {
   readonly onExporting = output<DataGridExportingEvent>();
   readonly onKeyDown = output<DataGridEvent & { event: KeyboardEvent; handled: boolean }>();
   readonly onOptionChanged = output<DataGridEvent & { name: string; fullName: string; value: unknown }>();
+  readonly onInitNewRow = output<InitNewRowEvent>();
+  readonly onRowInserting = output<RowInsertingEvent>();
+  readonly onRowInserted = output<RowInsertedEvent>();
+  readonly onRowUpdating = output<RowUpdatingEvent>();
+  readonly onRowUpdated = output<RowUpdatedEvent>();
+  readonly onRowRemoving = output<RowRemovingEvent>();
+  readonly onRowRemoved = output<RowRemovedEvent>();
+  readonly onSaving = output<SavingEvent>();
+  readonly onSaved = output<SavedEvent>();
+  readonly onEditingStart = output<EditingStartEvent>();
+  readonly onEditCanceling = output<EditCancelingEvent>();
+  readonly onEditCanceled = output<DataGridEvent & { changes: CambioDeGrilla[] }>();
+  readonly onEditorPreparing = output<DataGridEditorPreparingEvent>();
 
   // ---------- Hijos ----------
   private readonly directivasColumna = contentChildren(JicColumn);
@@ -252,6 +307,7 @@ export class JicDataGrid {
   protected readonly exportOpc = contentChild(JicGridExport);
   protected readonly headerFilterOpc = contentChild(JicGridHeaderFilter);
   protected readonly filterRowOpc = contentChild(JicGridFilterRow);
+  protected readonly editingOpc = contentChild(JicGridEditing);
   protected readonly sortingOpc = contentChild(JicGridSorting);
   protected readonly groupingOpc = contentChild(JicGridGrouping);
   protected readonly groupPanelOpc = contentChild(JicGridGroupPanel);
@@ -263,6 +319,210 @@ export class JicDataGrid {
   protected readonly summaryOpc = contentChild(JicGridSummary);
 
   private readonly elemento: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  // ---------- Edición ----------
+  protected readonly edicion = new EdicionDeGrilla({
+    component: this,
+    element: this.elemento,
+    opciones: () => this.editingOpc(),
+    columnas: () => this.columnas(),
+    columnasVisibles: () => this.columnasDeCelda().map((p) => p.col!),
+    original: (clave) => this.datos().find((d) => igual(this.claveDe(d), clave)),
+    claveDe: (d) => this.claveDe(d),
+    insertar: async (d) => {
+      const f = this.dataSource();
+      if (Array.isArray(f)) f.push(d);
+      else await this.fuente?.store().insert(d);
+    },
+    actualizar: async (clave, cambios, dato) => {
+      const f = this.dataSource();
+      if (Array.isArray(f)) aplicarEn(dato, cambios);
+      else await this.fuente?.store().update(clave, cambios);
+    },
+    quitar: async (clave, dato) => {
+      const f = this.dataSource();
+      if (Array.isArray(f)) f.splice(f.indexOf(dato), 1);
+      else await this.fuente?.store().remove(clave);
+    },
+    recargar: () => (Array.isArray(this.dataSource()) ? this.cargarDe(this.dataSource()) : this.refresh()),
+    confirmar: (texto) => confirm(texto, 'Eliminar'),
+    avisar: {
+      initNewRow: (e) => this.onInitNewRow.emit(e),
+      rowInserting: (e) => this.onRowInserting.emit(e),
+      rowInserted: (e) => this.onRowInserted.emit(e),
+      rowUpdating: (e) => this.onRowUpdating.emit(e),
+      rowUpdated: (e) => this.onRowUpdated.emit(e),
+      rowRemoving: (e) => this.onRowRemoving.emit(e),
+      rowRemoved: (e) => this.onRowRemoved.emit(e),
+      saving: (e) => this.onSaving.emit(e),
+      saved: (e) => this.onSaved.emit(e),
+      editingStart: (e) => this.onEditingStart.emit(e),
+      editCanceling: (e) => this.onEditCanceling.emit(e),
+      editCanceled: (e) => this.onEditCanceled.emit(e),
+    },
+  });
+  private readonly formEdicion = viewChild<JicForm>('formEdicion');
+  /** Lo que DevExtreme arma una vez por editor (onEditorPreparing incluido); se olvida al terminar de editar. */
+  private readonly basesDeEditor = new Map<string, Record<string, any>>();
+
+  protected tipoEditor(col: Columna): string {
+    return ({ lookup: 'dxSelectBox', booleano: 'dxCheckBox', numero: 'dxNumberBox', fecha: 'dxDateBox', texto: 'dxTextBox' } as const)[
+      this.tipoFiltro(col)
+    ];
+  }
+
+  private opcionesPorTipo(col: Columna, tipo: string): Record<string, any> {
+    const formato = typeof col.format === 'string' ? col.format : undefined;
+    if (tipo === 'dxSelectBox') {
+      const l = col.lookup!;
+      return { dataSource: l.dataSource, valueExpr: l.valueExpr, displayExpr: l.displayExpr, searchEnabled: true };
+    }
+    if (tipo === 'dxNumberBox') return formato ? { format: formato } : {};
+    if (tipo === 'dxDateBox')
+      return { type: col.dataType === 'datetime' ? 'datetime' : 'date', ...(formato ? { displayFormat: formato } : {}) };
+    return {};
+  }
+
+  /** Las opciones del editor de una celda: lo de la columna, `onEditorPreparing` y el valor y error de ahora. */
+  protected opcionesEditor(col: Columna, r: Renglon & { tipo: 'dato' }, i: number): Record<string, any> {
+    const k = `${String(r.clave)}|${col.clave}`;
+    let base = this.basesDeEditor.get(k);
+    if (!base) {
+      base = this.prepararEditor(col, r, i);
+      this.basesDeEditor.set(k, base);
+    }
+    const error = this.edicion.error(r.clave, col);
+    return { ...base, value: this.edicion.valor(r.clave, col) ?? null, isValid: !error, hint: error ?? base['hint'] };
+  }
+
+  private prepararEditor(col: Columna, r: Renglon & { tipo: 'dato' }, i: number): Record<string, any> {
+    const tipo = this.tipoEditor(col);
+    const propias = col.editorOptions ?? {};
+    const fijar = (v: any) => {
+      if (!Object.is(v, this.edicion.valor(r.clave, col))) void this.edicion.fijar(r.clave, col, v);
+    };
+    const e: DataGridEditorPreparingEvent = {
+      component: this,
+      element: this.elemento,
+      parentType: 'dataRow',
+      dataField: col.dataField,
+      editorName: tipo,
+      editorOptions: {
+        width: '100%',
+        ...this.opcionesPorTipo(col, tipo),
+        ...propias,
+        onValueChanged: (ev: any) => {
+          propias.onValueChanged?.(ev);
+          fijar(ev.value);
+        },
+      },
+      value: this.edicion.valor(r.clave, col),
+      setValue: fijar,
+      row: this.filaVisible(r, i, this.getVisibleColumns()),
+      column: col,
+      readOnly: false,
+      cancel: false,
+    };
+    this.onEditorPreparing.emit(e);
+    return { ...e.editorOptions, readOnly: e.readOnly || e.editorOptions.readOnly, editorName: e.editorName };
+  }
+
+  /** El editor que recibe el foco: el de la celda en modo cell/batch; en modo row, el de la primera columna editable. */
+  protected enfocarEditor(clave: any, col: Columna): boolean {
+    if (this.edicion.porCelda()) return true;
+    return this.columnasDeCelda().find((p) => this.edicion.editable(p.col!, clave))?.col === col;
+  }
+
+  protected contextoEdicion(col: Columna, r: Renglon & { tipo: 'dato' }, i: number): any {
+    const ctx = this.contextoCelda(col, r, i);
+    ctx.$implicit.setValue = (v: any) => void this.edicion.fijar(r.clave, col, v);
+    ctx.$implicit.value = this.edicion.valor(r.clave, col);
+    return ctx;
+  }
+
+  /** Enter guarda (o sale de la celda), Escape cancela, Tab pasa a la siguiente celda editable. */
+  protected teclaEnEdicion(event: KeyboardEvent): void {
+    if (event.defaultPrevented) return;
+    const e = this.edicion;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void (e.porCelda() ? e.cerrarCelda() : this.saveEditData());
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (e.modo() === 'batch') e.celda.set(null);
+      else e.cancelar();
+    } else if (event.key === 'Tab' && e.porCelda()) {
+      event.preventDefault();
+      void e.moverCelda(!event.shiftKey);
+    }
+  }
+
+  /** Los ítems del formulario de los modos popup y form: los de `<jico-form>` o, sin ellos, las columnas con campo. */
+  protected readonly itemsDeFormulario = computed<ItemDeForm[]>(() => {
+    const propios = this.editingOpc()?.form()?.items() ?? [];
+    const columnas = this.columnas().filter((c) => c.dataField && !c.type);
+    const deColumna = (col: Columna, extra: Record<string, any> = {}) => {
+      const tipo = this.tipoEditor(col);
+      return {
+        dataField: col.dataField,
+        editorType: tipo,
+        label: { text: col.caption },
+        validationRules: col.validationRules,
+        ...col.formItem,
+        ...extra,
+        editorOptions: { ...this.opcionesPorTipo(col, tipo), ...col.editorOptions, readOnly: !col.allowEditing, ...extra['editorOptions'] },
+      };
+    };
+    if (!propios.length) return columnas.filter((c) => c.visible && c.formItem?.visible !== false).map((c) => itemDeObjeto(deColumna(c)));
+    return propios.map((it) => {
+      const col = it.dataField() && !it.conContenido() ? columnas.find((c) => c.dataField === it.dataField()) : undefined;
+      if (!col) return it;
+      const etiqueta = it.etiquetaDeItem();
+      return itemDeObjeto(
+        deColumna(col, {
+          colSpan: it.colSpan(),
+          visible: it.visible(),
+          cssClass: it.cssClass(),
+          helpText: it.helpText(),
+          ...(it.editorType() ? { editorType: it.editorType() } : {}),
+          ...(it.editorOptions() ? { editorOptions: it.editorOptions() } : {}),
+          label: { text: col.caption, ...etiqueta },
+          validationRules: [...col.validationRules, ...it.reglasDeItem()],
+        }),
+      );
+    });
+  });
+
+  protected cambioEnFormulario(e: { dataField: string; value: unknown }): void {
+    const clave = this.edicion.filaEditando();
+    const col = this.columnas().find((c) => c.dataField === e.dataField) ?? (normalizar({ dataField: e.dataField }, -1) as Columna);
+    void this.edicion.fijar(clave, col, e.value);
+  }
+
+  /** Los botones del popup: los `jici-…-toolbar-item` de `<jico-popup>` o, sin ellos, Guardar y Cancelar. */
+  protected readonly botonesDePopup = computed(() => {
+    const propios = this.editingOpc()?.popup()?.items() ?? [];
+    if (propios.length)
+      return propios.filter((i) => i.visible()).map((i) => ({ toolbar: i.toolbar(), location: i.location() as any, options: i.options() }));
+    const textos = this.editingOpc()?.texts() ?? {};
+    return [
+      {
+        toolbar: 'bottom' as const,
+        location: 'after' as const,
+        options: {
+          text: textos['saveRowChanges'] ?? 'Guardar',
+          type: 'default',
+          stylingMode: 'contained',
+          onClick: () => this.saveEditData(),
+        },
+      },
+      {
+        toolbar: 'bottom' as const,
+        location: 'after' as const,
+        options: { text: textos['cancelRowChanges'] ?? 'Cancelar', stylingMode: 'text', onClick: () => this.cancelEditData() },
+      },
+    ];
+  });
   private readonly cuerpo = viewChild.required<ElementRef<HTMLElement>>('cuerpo');
   private readonly plantillaBuscar = viewChild.required<TemplateRef<unknown>>('buscar');
   private readonly plantillaFiltro = viewChild.required<TemplateRef<unknown>>('panelFiltro');
@@ -350,11 +610,26 @@ export class JicDataGrid {
     }
     return fuera;
   });
-  protected readonly columnaComandos = computed(() => this.columnas().find((c) => c.type === 'buttons' && c.visible));
+  /** La columna de comandos: la propia, o la que DevExtreme agrega sola cuando la edición permite editar o borrar filas. */
+  protected readonly columnaComandos = computed(() => {
+    const propia = this.columnas().find((c) => c.type === 'buttons');
+    if (propia) return propia.visible ? propia : undefined;
+    const e = this.edicion;
+    return (e.puedeActualizar() && !e.porCelda()) || e.puedeBorrar() ? this.comandosAutomaticos : undefined;
+  });
+  private readonly comandosAutomaticos = normalizar({ type: 'buttons', name: '#comandos' }, -1);
   /** Comandos que se ven en la fila: hasta dos; desde el tercero, los demás van al ⋮. */
   protected readonly ranurasComandos = computed(() => {
-    const n = (this.columnaComandos()?.buttons ?? []).filter((b) => b.visible !== false && !esPredefinido(b)).length;
-    return n > 2 ? 3 : n;
+    const col = this.columnaComandos();
+    if (!col) return 0;
+    const e = this.edicion;
+    const n = this.listaDeBotones(col).filter((b) => {
+      if (b.visible === false) return false;
+      if (!esPredefinido(b)) return true;
+      return b.name === 'edit' ? e.puedeActualizar() && !e.porCelda() : b.name === 'delete' ? e.puedeBorrar() : false;
+    }).length;
+    const total = Math.max(n, e.modo() === 'row' || e.modo() === 'form' ? 2 : 0);
+    return total > 2 ? 3 : total;
   });
   private anchoEspeciales(): number {
     return (this.conCasillas() ? 40 : 0) + this.ranurasComandos() * 32 + 12;
@@ -412,7 +687,7 @@ export class JicDataGrid {
   protected readonly grupos = computed<Grupo[]>(() =>
     this.gruposActivos().length ? agrupar(this.ordenados(), this.columnas(), this.textoLookup) : [],
   );
-  protected readonly renglones = computed<Renglon[]>(() => {
+  private readonly renglonesBase = computed<Renglon[]>(() => {
     const auto = this.groupingOpc()?.autoExpandAll() ?? true;
     const alternados = this.alternados();
     return aplanar(
@@ -421,6 +696,18 @@ export class JicDataGrid {
       (g) => alternados.has(g.clave) === auto,
       (d) => this.claveDe(d),
     );
+  });
+  /** Con la edición: las filas nuevas arriba (o abajo, según newRowPosition) y las cambiadas con sus valores nuevos. */
+  protected readonly renglones = computed<Renglon[]>(() => {
+    const base = this.renglonesBase();
+    const cambios = this.edicion.cambios();
+    if (!cambios.size) return base;
+    const editados = base.map((r) =>
+      r.tipo === 'dato' && cambios.get(r.clave)?.type === 'update' ? { ...r, dato: this.edicion.datoVisible(r.clave, r.dato) } : r,
+    );
+    const nuevas: Renglon[] = this.edicion.nuevas().map((c) => ({ tipo: 'dato', dato: c.data, clave: c.key, indice: -1 }));
+    const abajo = ['last', 'pageBottom', 'viewportBottom'].includes(this.editingOpc()?.newRowPosition() ?? '');
+    return abajo ? [...editados, ...nuevas] : [...nuevas, ...editados];
   });
   protected readonly paginar = computed(() => {
     const modo = this.scrolling()?.mode ?? this.scrollingOpc()?.mode() ?? 'standard';
@@ -499,6 +786,23 @@ export class JicDataGrid {
   private readonly predefinidos = computed(() => {
     const m = new Map<string, ItemDeBarra | null>();
     m.set('groupPanel', null);
+    const e = this.edicion;
+    m.set(
+      'addRowButton',
+      e.puedeAgregar() ? itemBoton('after', { icon: 'add', hint: 'Agregar una fila', onClick: () => this.addRow() }) : null,
+    );
+    const lote = e.modo() === 'batch' && (e.puedeAgregar() || e.puedeActualizar() || e.puedeBorrar());
+    const sinCambios = !e.hayCambios();
+    m.set(
+      'saveButton',
+      lote ? itemBoton('after', { icon: 'save', hint: 'Guardar cambios', disabled: sinCambios, onClick: () => this.saveEditData() }) : null,
+    );
+    m.set(
+      'revertButton',
+      lote
+        ? itemBoton('after', { icon: 'revert', hint: 'Descartar cambios', disabled: sinCambios, onClick: () => this.cancelEditData() })
+        : null,
+    );
     m.set(
       'exportButton',
       this.exportOpc()?.enabled()
@@ -541,6 +845,21 @@ export class JicDataGrid {
 
   constructor() {
     effect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
+    // Al terminar o cambiar de fila/celda, los editores se vuelven a preparar la próxima vez.
+    effect(() => {
+      this.edicion.filaEditando();
+      this.edicion.celda();
+      this.basesDeEditor.clear();
+    });
+    // En modo cell/batch, un clic fuera de la celda que se edita (y fuera de sus listas desplegables) sale de ella.
+    const alTocarAfuera = (ev: PointerEvent) => {
+      if (!this.edicion.celda()) return;
+      const t = ev.target as HTMLElement;
+      if (t.closest('td.editando, .desplegable, .velo') || (this.elemento.contains(t) && t.closest('td[data-col]'))) return;
+      void this.edicion.cerrarCelda();
+    };
+    document.addEventListener('pointerdown', alTocarAfuera, true);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('pointerdown', alTocarAfuera, true));
     effect(() => {
       const fuente = this.dataSource();
       untracked(() => this.cargarDe(fuente));
@@ -700,6 +1019,62 @@ export class JicDataGrid {
     this.filtrosEncabezado.set(new Map());
     this.filtrosFila.set(new Map());
     this.busqueda.set('');
+  }
+
+  // ---------- Edición (API de DevExtreme) ----------
+  addRow(): Promise<void> {
+    return this.edicion.agregar();
+  }
+
+  editRow(indice: number): Promise<void> {
+    return this.edicion.editarFila(this.getKeyByRowIndex(indice));
+  }
+
+  editCell(indice: number, columna: string | number): Promise<void> {
+    const col = this.columnaPorNombre(columna);
+    return col ? this.edicion.editarCelda(this.getKeyByRowIndex(indice), col) : Promise.resolve();
+  }
+
+  closeEditCell(): Promise<void> {
+    return this.edicion.cerrarCelda();
+  }
+
+  /** Guarda lo pendiente. En los modos popup y form valida antes el formulario, como DevExtreme. */
+  async saveEditData(): Promise<void> {
+    const form = this.formEdicion();
+    if (form && !form.validate().isValid) return;
+    await this.edicion.guardar();
+  }
+
+  cancelEditData(): void {
+    this.edicion.cancelar();
+  }
+
+  deleteRow(indice: number): Promise<void> {
+    return this.edicion.borrar(this.getKeyByRowIndex(indice));
+  }
+
+  undeleteRow(indice: number): void {
+    this.edicion.recuperar(this.getKeyByRowIndex(indice));
+  }
+
+  hasEditData(): boolean {
+    return this.edicion.hayCambios();
+  }
+
+  cellValue(indice: number, columna: string | number, valor?: unknown): any {
+    const clave = this.getKeyByRowIndex(indice);
+    const col = this.columnaPorNombre(columna);
+    if (!col) return undefined;
+    if (arguments.length < 3) return this.edicion.valor(clave, col);
+    void this.edicion.fijar(clave, col, valor);
+    return undefined;
+  }
+
+  private columnaPorNombre(columna: string | number): Columna | undefined {
+    return typeof columna === 'number'
+      ? this.columnasDeCelda()[columna]?.col
+      : this.columnas().find((c) => c.dataField === columna || c.name === columna || c.clave === columna);
   }
 
   clearSorting(): void {
@@ -956,11 +1331,44 @@ export class JicDataGrid {
     return p.fija ? (this.desplazamientos().get(p.clave) ?? 0) : null;
   }
 
+  /** Los botones de la columna; sin ninguno, los de edición de DevExtreme. Los predefinidos llevan su ícono y su texto. */
+  private listaDeBotones(col: Columna): BotonDeColumna[] {
+    const lista: BotonDeColumna[] = col.buttons.length
+      ? col.buttons
+      : ['edit', 'delete', 'save', 'cancel', 'undelete'].map((name) => ({ name }));
+    const textos = this.editingOpc()?.texts() ?? {};
+    return lista.map((b) => {
+      if (!esPredefinido(b)) return b;
+      const [clave, texto] = TEXTO_DE_COMANDO[b.name!];
+      return { icon: ICONO_DE_COMANDO[b.name!], hint: textos[clave] ?? texto, ...b };
+    });
+  }
+
+  /** Si un botón predefinido va en esta fila: editar y borrar fuera de edición, guardar y cancelar mientras se edita. */
+  private predefinidoVisible(b: BotonDeColumna, r: Renglon & { tipo: 'dato' }): boolean {
+    const e = this.edicion;
+    const editandoFila = (e.modo() === 'row' || e.modo() === 'form') && e.filaEditando() === r.clave;
+    switch (b.name) {
+      case 'edit':
+        return !editandoFila && !e.porCelda() && !e.esBorrada(r.clave) && e.puedeActualizar(r.dato);
+      case 'delete':
+        return !editandoFila && !e.esBorrada(r.clave) && e.puedeBorrar(r.dato);
+      case 'save':
+      case 'cancel':
+        return editandoFila;
+      case 'undelete':
+        return e.esBorrada(r.clave);
+    }
+    return false;
+  }
+
   protected botonesDe(r: Renglon & { tipo: 'dato' }, indice: number): { enFila: BotonDeColumna[]; enMenu: BotonDeColumna[] } {
     const col = this.columnaComandos();
     if (!col) return { enFila: [], enMenu: [] };
     const fila = this.filaVisible(r, indice, this.getVisibleColumns());
-    const visibles = col.buttons.filter((b) => !esPredefinido(b) && evaluar(b.visible, { row: fila, column: col }, true));
+    const visibles = this.listaDeBotones(col).filter(
+      (b) => (!esPredefinido(b) || this.predefinidoVisible(b, r)) && evaluar(b.visible, { row: fila, column: col }, true),
+    );
     return visibles.length > 2 ? { enFila: visibles.slice(0, 2), enMenu: visibles.slice(2) } : { enFila: visibles, enMenu: [] };
   }
 
@@ -972,6 +1380,15 @@ export class JicDataGrid {
   protected tocarBoton(b: BotonDeColumna, r: Renglon & { tipo: 'dato' }, indice: number, event: Event): void {
     event.stopPropagation();
     this.desplegableComandos.cerrar();
+    if (esPredefinido(b)) {
+      const e = this.edicion;
+      if (b.name === 'edit') void e.editarFila(r.clave);
+      else if (b.name === 'delete') void e.borrar(r.clave);
+      else if (b.name === 'save') void this.saveEditData();
+      else if (b.name === 'cancel') this.cancelEditData();
+      else if (b.name === 'undelete') e.recuperar(r.clave);
+      return;
+    }
     b.onClick?.({
       component: this,
       element: this.elemento,
@@ -1032,6 +1449,8 @@ export class JicDataGrid {
   protected tocarFila(r: Renglon, i: number, event: MouseEvent, doble = false): void {
     const td = (event.target as HTMLElement).closest<HTMLElement>('td[data-col]');
     const col = td ? this.columnas().find((c) => c.clave === td.dataset['col']) : undefined;
+    if (col && r.tipo === 'dato' && this.edicion.porCelda() && doble === (this.editingOpc()?.startEditAction() === 'dblClick'))
+      void this.edicion.editarCelda(r.clave, col);
     const fila = this.filaVisible(r, i, this.getVisibleColumns());
     if (r.tipo === 'dato' && !doble) {
       if (this.focusedRowEnabled()) this.enfocar(r.clave, i);
@@ -1538,6 +1957,16 @@ export class JicDataGrid {
 }
 
 /** Botones de edición (`edit`, `delete`, `save`, `cancel`): llegan con la edición (fase 4). */
+const ICONO_DE_COMANDO: Record<string, string> = { edit: 'edit', delete: 'trash', save: 'save', cancel: 'revert', undelete: 'revert' };
+/** El texto de cada comando: su clave en `editing.texts` y el de DevExtreme en español. */
+const TEXTO_DE_COMANDO: Record<string, [string, string]> = {
+  edit: ['editRow', 'Editar'],
+  delete: ['deleteRow', 'Eliminar'],
+  save: ['saveRowChanges', 'Guardar'],
+  cancel: ['cancelRowChanges', 'Cancelar'],
+  undelete: ['undeleteRow', 'Recuperar'],
+};
+
 function esPredefinido(b: BotonDeColumna): boolean {
   return !!b.name && ['edit', 'delete', 'save', 'cancel', 'undelete'].includes(b.name) && !b.onClick;
 }
@@ -1589,6 +2018,10 @@ export const JicDataGridModule = [
   JicGridExport,
   JicGridHeaderFilter,
   JicGridFilterRow,
+  JicGridEditing,
+  JicGridEditPopup,
+  JicGridEditForm,
+  JicValidationRule,
   JicGridSorting,
   JicGridGrouping,
   JicGridGroupPanel,

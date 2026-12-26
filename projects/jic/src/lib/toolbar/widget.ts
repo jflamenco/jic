@@ -47,6 +47,8 @@ export class JicWidget {
   readonly jicWidget = input.required<string>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- las opciones de DevExtreme, de cualquier control.
   readonly jicWidgetOptions = input<Record<string, any> | null | undefined>();
+  /** Enfoca el control al crearlo (el editor de una celda que se empieza a editar). */
+  readonly jicWidgetEnfocar = input(false);
   /** El control creado, para `getEditor()` y para marcarle errores. */
   readonly instancia = signal<unknown>(undefined);
 
@@ -65,6 +67,8 @@ export class JicWidget {
         salidas = new Set(meta.outputs.map((o) => o.templateName));
         ref = vcr.createComponent(tipo) as typeof ref;
         this.instancia.set(ref!.instance);
+        const creado = ref!.instance as unknown as { focus?: () => void };
+        if (this.jicWidgetEnfocar()) setTimeout(() => creado.focus?.());
       });
       limpiar(() => {
         suscripciones.forEach((s) => s.unsubscribe());

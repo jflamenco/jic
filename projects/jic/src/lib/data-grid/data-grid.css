@@ -516,3 +516,33 @@ button.item:disabled {
   padding: 8px;
   border-block-start: 1px solid var(--jic-borde);
 }
+
+/* Edición: la celda que se edita lleva su editor a todo lo ancho; lo cambiado y lo inválido se marcan sin mover nada. */
+td.editando {
+  padding-block: 1px;
+  padding-inline: 2px;
+  --jic-alto: calc(var(--alto-fila, 32px) - 2px);
+}
+td.modificada {
+  background: color-mix(in srgb, var(--jic-aviso) 18%, transparent);
+}
+td.invalida {
+  box-shadow: inset 0 0 0 1px var(--jic-peligro);
+}
+tr.nueva td {
+  background: color-mix(in srgb, var(--jic-acento) 6%, transparent);
+}
+tr.borrada td {
+  color: var(--jic-texto-secundario);
+  text-decoration: line-through;
+}
+tr.fila-form > td {
+  padding: calc(var(--jic-espacio) * 2);
+  background: var(--jic-fondo);
+}
+.acciones-form {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--jic-espacio);
+  margin-block-start: calc(var(--jic-espacio) * 2);
+}
