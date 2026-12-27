@@ -256,6 +256,9 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: los editores con `label` y sin `labelMode` ponen la etiqueta fuera del campo, como DevExtreme en Fluent
   (el tema de HSCloud), en vez de dentro; los combos dicen «Seleccionar...», como el español de DevExtreme, y el área de
   texto no tiene tirador. El usuario lo vio en el popup de nueva atención ambulatoria de Consulta externa.
+- 2026-12-27: el grosor de las barras sale de la banda como en DevExtreme: `barGroupPadding` del gráfico (0.3 por
+  defecto) deja el espacio entre grupos y `barPadding` de la serie achica cada barra dentro del suyo. Antes JIC usaba
+  `barPadding` como el espacio del grupo y las barras quedaban más gruesas (el usuario lo vio en el tablero).
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
