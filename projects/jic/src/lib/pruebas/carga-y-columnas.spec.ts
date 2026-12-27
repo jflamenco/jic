@@ -249,4 +249,16 @@ describe('panel de carga y columnas de ancho automático', () => {
     });
     expect(medidas).toEqual(['14px 20px 14px', '10px 16px 10px']);
   });
+  it('los z-index del encabezado fijo quedan dentro de la grilla y no tapan lo que la página pone encima', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid [dataSource]="datos"><jici-column dataField="codigo" /></jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    expect(getComputedStyle(f.nativeElement.querySelector('jic-data-grid')).isolation).toBe('isolate');
+  });
 });

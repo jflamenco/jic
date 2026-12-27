@@ -266,6 +266,10 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   renglón para ella, como DevExtreme en Fluent (`margin-top` de 7.5 px); sin eso la primera fila de un formulario bajo una
   cabecera o dentro de un scroll perdía la parte de arriba. Y su ancho tope se divide por la escala (.82): antes se cortaba
   con puntos suspensivos aunque quedara campo libre (el usuario lo vio en el formulario de contrato).
+- 2026-12-27: la grilla aísla sus capas (`isolation: isolate`). El encabezado fijo y las columnas fijas usan z-index 2 y 3
+  para el sticky y, sin contexto propio, quedaban por encima del panel lateral de HSCloud (z-index 2): el usuario lo vio
+  en Acceso de red con «Nueva regla» abierta. Los desplegables de la grilla van en `<body>`, así que no quedan atrapados.
+  Prueba en carga-y-columnas.spec.ts (falla sin la regla); 203 pruebas pasan.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

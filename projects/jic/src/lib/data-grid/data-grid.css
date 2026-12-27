@@ -14,6 +14,9 @@
   --fondo-encabezado: var(--jic-fondo);
   /* El alto de control de la grilla (normal o compacto), para los editores de celda que redefinen --jic-alto. */
   --alto-base: var(--jic-alto);
+  /* El encabezado y las columnas fijas usan z-index para el sticky: sin contexto propio competían con lo que la página
+     pone encima, como el panel lateral de HSCloud (el encabezado lo tapaba). Los desplegables van en <body>. */
+  isolation: isolate;
 }
 :host(.bordes) {
   border: 1px solid var(--jic-borde);
