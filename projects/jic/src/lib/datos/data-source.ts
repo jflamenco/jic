@@ -2,7 +2,7 @@ import { FilterExpr, LoadOptions, Selector, SortExpr, leerCampo } from './consul
 import { ArrayStore, CustomStore, CustomStoreOptions, Store } from './stores';
 
 export interface DataSourceOptions<T = any, K = any> {
-  store?: Store<T, K> | T[] | ({ type: 'array'; data: T[]; key?: string } & Record<string, unknown>);
+  store?: Store<T, K> | T[] | ({ type: 'array'; data: T[]; key?: string } & Record<string, unknown>) | StoreAjeno;
   key?: string;
   paginate?: boolean;
   pageSize?: number;
