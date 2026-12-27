@@ -329,6 +329,8 @@ export interface SchedulerOptionChangedEvent extends EventoBase {
     .mes {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
+      /* La fila de los nombres de los días mide lo suyo; sólo las semanas se reparten el alto. */
+      grid-template-rows: auto;
       grid-auto-rows: minmax(calc(var(--jic-alto) * 3.5), 1fr);
       min-block-size: 100%;
     }
