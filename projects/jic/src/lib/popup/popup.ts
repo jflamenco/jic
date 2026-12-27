@@ -176,7 +176,6 @@ let capaSiguiente = 0;
     }
     .pie {
       padding: 12px 20px;
-      border-block-start: 1px solid var(--jic-borde);
     }
     @keyframes aparecer {
       from {
