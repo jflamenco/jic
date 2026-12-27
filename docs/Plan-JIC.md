@@ -243,6 +243,8 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-26: en la barra de la grilla, una entrada predefinida (`exportButton`, `searchPanel`…) sin `location` va
   donde DevExtreme la pone (a la derecha) y en el orden escrito; antes caía al centro, delante de los botones propios.
   `jici-item` ya no trae `center` por omisión: sin valor, la barra lo trata como centro.
+- 2026-12-27: `jici-popup-toolbar-item` pinta lo que lleva adentro sin `*jicTemplate` (un `<jic-button>` directo, como en
+  DevExtreme); antes la barra del popup quedaba vacía. `JicPopupModule` trae `JicItem` para eso.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

@@ -21,6 +21,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { JicWidget } from '../toolbar/widget';
+import { JicItem } from '../nucleo/item';
 import { JicButton, ButtonStylingMode, ButtonType } from '../button/button';
 import { Capa, enfocables } from '../nucleo/capa';
 import { Medida, aCss } from '../nucleo/medida';
@@ -56,6 +57,11 @@ export class JicPopupToolbarItem {
   /** Aceptado: en un popup siempre hay espacio; el menú ⋮ es del jic-toolbar. */
   readonly locateInMenu = input<string | undefined>();
   readonly plantilla = contentChild(JicTemplate);
+  /** Lo que lleva adentro sin plantilla (un `<jic-button>`, como en DevExtreme): lo guarda el jici-item del mismo elemento. */
+  private readonly comoItem = inject(JicItem, { self: true, optional: true });
+  contenidoPropio(): TemplateRef<unknown> | null {
+    return this.comoItem?.contenido() ?? null;
+  }
 }
 
 export interface PopupEvent {
@@ -270,6 +276,8 @@ let capaSiguiente = 0;
                   />
                 } @else if (item.text()) {
                   <span>{{ item.text() }}</span>
+                } @else if (item.contenidoPropio(); as c) {
+                  <ng-container *ngTemplateOutlet="c" />
                 }
               }
             </div>
@@ -453,5 +461,5 @@ export class JicPopup {
   }
 }
 
-export const JicPopupModule = [JicPopup, JicPopupToolbarItem, JicTemplate] as const;
+export const JicPopupModule = [JicPopup, JicPopupToolbarItem, JicItem, JicTemplate] as const;
 export const JicPopupToolbarItemModule = [JicPopupToolbarItem, JicTemplate] as const;

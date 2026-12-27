@@ -1,10 +1,11 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JicPopupModule, PopupHidingEvent } from '../popup/popup';
+import { JicButtonModule } from '../button/button';
 import { confirm, notify } from '../dialog/dialog';
 
 @Component({
-  imports: [JicPopupModule],
+  imports: [JicPopupModule, JicButtonModule],
   template: `
     <jic-popup
       title="Nuevo producto"
@@ -23,6 +24,10 @@ import { confirm, notify } from '../dialog/dialog';
       <jici-popup-toolbar-item toolbar="bottom" location="before"
         ><div *jicTemplate><span class="propio">Total 10</span></div></jici-popup-toolbar-item
       >
+      <!-- Sin plantilla, como en DevExtreme: el control va directo adentro. -->
+      <jici-popup-toolbar-item toolbar="bottom" location="after">
+        <jic-button class="cancelar" text="Cancelar" (onClick)="visible.set(false)" />
+      </jici-popup-toolbar-item>
     </jic-popup>
   `,
 })
@@ -57,6 +62,7 @@ describe('jic-popup', () => {
     expect(enBody('h2')?.textContent).toBe('Nuevo producto');
     expect(enBody('.pie .propio')?.textContent).toBe('Total 10');
     expect(enBody('.pie jic-button')?.textContent?.trim()).toBe('Guardar');
+    expect(enBody('.pie jic-button.cancelar')?.textContent?.trim()).toBe('Cancelar');
   });
 
   it('el botón de la barra llama al onClick de sus opciones', async () => {

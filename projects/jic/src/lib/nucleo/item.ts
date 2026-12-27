@@ -140,7 +140,7 @@ export function itemDeObjeto(entrada: string | ItemDeForm | Record<string, any>)
  */
 @Component({
   selector:
-    'jici-item, jici-box-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
+    'jici-item, jici-box-item, jici-toolbar-item, jici-popup-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #contenido><ng-content /></ng-template>`,
 })
