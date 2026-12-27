@@ -290,4 +290,7 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   (dejaba una franja vacía bajo la cabecera). Sólo de estilo: lo prueba el usuario en el navegador.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
+- 2026-12-27: con `showCheckBoxesMode="always"` tocar la fila ya no la tilda: sólo la casilla (usuario, 2026-12-27; en
+  HSCloud, abrir una cuenta por pagar la tildaba). Marcar con toda la fila queda para los ítems de Control de accesos.
+  Prueba en `pruebas/grilla.spec.ts`. `onClick` sigue eligiendo la fila tocada, y Ctrl la suma.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

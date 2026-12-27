@@ -174,6 +174,16 @@ describe('jic-data-grid', () => {
     expect(f.componentInstance.elegidas()?.length).toBe(4);
   });
 
+  it('con casillas siempre visibles, tocar la fila no la tilda: sólo la casilla', async () => {
+    const { f, filas } = await crear();
+    f.componentInstance.modoSeleccion.set('multiple');
+    await esperar(f);
+    filas()[1].querySelector<HTMLElement>('td[data-col]')!.click();
+    await esperar(f);
+    expect(f.componentInstance.elegidas() ?? []).toEqual([]);
+    expect(filas()[1].querySelector<HTMLInputElement>('.casilla')!.checked).toBe(false);
+  });
+
   it('enfoca la fila al tocarla y la mueve con las flechas', async () => {
     const { f, el, filas } = await crear();
     filas()[1].click();

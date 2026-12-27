@@ -2166,8 +2166,11 @@ export class JicDataGrid {
     }
     if (modo !== 'multiple') return;
     const casillas = this.selectionOpc()?.showCheckBoxesMode() ?? 'onClick';
+    // Con las casillas a la vista sólo la casilla tilda: tocar la fila para abrirla la tildaba sin querer (usuario,
+    // 2026-12-27). Marcar con toda la fila queda para los ítems de Control de accesos.
+    if (casillas === 'always') return;
     const s = new Set(this.seleccion());
-    if (casillas === 'always' || event.ctrlKey || event.metaKey) {
+    if (event.ctrlKey || event.metaKey) {
       if (s.has(r.clave)) s.delete(r.clave);
       else s.add(r.clave);
       this.fijarSeleccion([...s]);
