@@ -22,7 +22,8 @@
   pointer-events: none;
 }
 
-.barra {
+/* Sin peso, para que la pantalla le ponga su propio relleno, como hacía con el de DevExtreme. */
+:where(.barra) {
   padding: 4px 8px;
 }
 .panel-grupos {

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JicLoadPanelModule } from '../load-panel/load-panel';
 import { JicDataGridModule } from '../data-grid/data-grid';
@@ -188,5 +188,32 @@ describe('panel de carga y columnas de ancho automático', () => {
       i.querySelector('input') ? 'buscar' : i.textContent!.trim() || 'exportar',
     );
     expect(textos).toEqual(['Nuevo', 'exportar', 'buscar']);
+  });
+  it('la pantalla le pone su relleno a la barra de la grilla, y la barra no corta la etiqueta de un editor', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      encapsulation: ViewEncapsulation.None,
+      styles: `
+        .pantalla jic-data-grid > jic-toolbar {
+          padding: 20px 24px;
+        }
+      `,
+      template: `<div class="pantalla">
+        <jic-data-grid [dataSource]="datos">
+          <jico-toolbar
+            ><jici-item location="before"><span>Auxiliar</span></jici-item></jico-toolbar
+          >
+          <jici-column dataField="codigo" />
+        </jic-data-grid>
+      </div>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const barra = f.nativeElement.querySelector('jic-data-grid > jic-toolbar') as HTMLElement;
+    expect([getComputedStyle(barra).paddingTop, getComputedStyle(barra).paddingLeft]).toEqual(['20px', '24px']);
+    expect(getComputedStyle(barra.querySelector('.fila')!).overflowY).not.toBe('hidden');
   });
 });

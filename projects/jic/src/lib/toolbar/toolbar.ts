@@ -56,7 +56,8 @@ type Lado = 'before' | 'center' | 'after';
         align-items: center;
         gap: var(--jic-espacio);
         min-block-size: calc(var(--jic-alto) + 4px);
-        overflow: hidden;
+        /* Sólo a lo ancho: la etiqueta de un editor va sobre su borde y se cortaba arriba. */
+        overflow-x: clip;
       }
       .separador {
         align-self: stretch;
@@ -74,7 +75,7 @@ type Lado = 'before' | 'center' | 'after';
         flex: 1 1 auto;
         justify-content: center;
         min-inline-size: 0;
-        overflow: hidden;
+        overflow-x: clip;
       }
       .despues {
         margin-inline-start: auto;
@@ -87,7 +88,7 @@ type Lado = 'before' | 'center' | 'after';
       }
       .centro .item {
         flex: 0 1 auto;
-        overflow: hidden;
+        overflow-x: clip;
       }
       .item:empty {
         display: none;

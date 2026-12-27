@@ -246,6 +246,9 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: `jici-popup-toolbar-item` pinta lo que lleva adentro sin `*jicTemplate` (un `<jic-button>` directo, como en
   DevExtreme); antes la barra del popup quedaba vacía. `JicPopupModule` trae `JicItem` para eso.
 - 2026-12-27: la barra inferior del popup va sin línea divisoria arriba, como en DevExtreme (usuario, 2026-12-27).
+- 2026-12-27: el relleno de la barra de la grilla queda sin peso (`:where(.barra)`), así la pantalla le pone el suyo
+  como con DevExtreme; antes ganaba el de JIC (4px) y la barra quedaba pegada arriba. La barra recorta sólo a lo ancho
+  (`overflow-x: clip`), y la etiqueta de un editor sobre su borde ya no se corta.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
