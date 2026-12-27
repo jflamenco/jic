@@ -66,6 +66,26 @@ describe('jic-tag-box, jic-list y jic-drop-down-button', () => {
     expect(f.componentInstance.elegidos()).toEqual([1]);
   });
 
+  it('tag-box con valores propios deja escribir sin búsqueda y agrega lo escrito con Enter', async () => {
+    @Component({
+      imports: [JicTagBoxModule],
+      template: `<jic-tag-box [items]="opciones" [acceptCustomValue]="true" [(value)]="valor" />`,
+    })
+    class Libre {
+      readonly opciones = ['Cirujano'];
+      readonly valor = signal<unknown[] | null | undefined>(['Cirujano']);
+    }
+    const f = TestBed.createComponent(Libre);
+    await f.whenStable();
+    const input = f.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(input.readOnly).toBe(false);
+    input.value = 'Instrumentista';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await f.whenStable();
+    expect(f.componentInstance.valor()).toEqual(['Cirujano', 'Instrumentista']);
+  });
+
   it('list avisa el ítem tocado y el borrado', async () => {
     const f = TestBed.createComponent(Anfitrion);
     await f.whenStable();

@@ -270,6 +270,9 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   para el sticky y, sin contexto propio, quedaban por encima del panel lateral de HSCloud (z-index 2): el usuario lo vio
   en Acceso de red con «Nueva regla» abierta. Los desplegables de la grilla van en `<body>`, así que no quedan atrapados.
   Prueba en carga-y-columnas.spec.ts (falla sin la regla); 203 pruebas pasan.
+- 2026-12-27: jic-tag-box con `acceptCustomValue` deja escribir aunque no tenga `searchEnabled` (como DevExtreme) y Enter
+  agrega lo escrito salvo que sea justo el ítem resaltado; antes el campo quedaba de sólo lectura y no había cómo agregar
+  un valor nuevo (el usuario lo vio en Configuraciones, tipo Lista). Prueba en listas.spec.ts.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
