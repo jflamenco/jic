@@ -259,6 +259,9 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: el grosor de las barras sale de la banda como en DevExtreme: `barGroupPadding` del gráfico (0.3 por
   defecto) deja el espacio entre grupos y `barPadding` de la serie achica cada barra dentro del suyo. Antes JIC usaba
   `barPadding` como el espacio del grupo y las barras quedaban más gruesas (el usuario lo vio en el tablero).
+- 2026-12-27: la fila de títulos de columna mide como la de DevExtreme Fluent: 48 px en normal y 36 en compacto
+  (`padding-block` y `line-height` salen de `--jic-alto`). Con el aire de las filas de datos medía 34 y se veía apretada
+  junto a las grillas aún sin migrar (el usuario, en Contratos). Las filas de datos no cambian.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

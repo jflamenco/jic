@@ -232,4 +232,21 @@ describe('panel de carga y columnas de ancho automático', () => {
     const [ancha, angosta] = f.nativeElement.querySelectorAll('jic-data-grid') as NodeListOf<HTMLElement>;
     expect([getComputedStyle(ancha).width, getComputedStyle(angosta).width]).toEqual(['100%', '300px']);
   });
+  it('la fila de títulos de columna mide como la de DevExtreme Fluent: 48 px normal y 36 px compacta', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<jic-data-grid style="--jic-alto: 32px" [dataSource]="datos"><jici-column dataField="codigo" /></jic-data-grid>
+        <jic-data-grid style="--jic-alto: 24px" [dataSource]="datos"><jici-column dataField="codigo" /></jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const medidas = [...f.nativeElement.querySelectorAll('tr.encabezado th')].map((th) => {
+      const e = getComputedStyle(th as HTMLElement);
+      return [e.paddingTop, e.lineHeight, e.paddingBottom].join(' ');
+    });
+    expect(medidas).toEqual(['14px 20px 14px', '10px 16px 10px']);
+  });
 });

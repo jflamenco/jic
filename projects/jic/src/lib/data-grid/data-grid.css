@@ -111,6 +111,12 @@ thead {
   inset-block-start: 0;
   z-index: 2;
 }
+/* La fila de títulos con el aire de DevExtreme Fluent: 14 px y renglón de 20 (48 px) en normal, 10 y 16 (36 px) en
+   compacto; con el de las filas de datos se veía apretada al lado de las grillas aún sin migrar (usuario, 2026-12-27). */
+thead tr.encabezado th {
+  padding-block: calc(var(--jic-alto) / 2 - 2px);
+  line-height: calc(var(--jic-alto) / 2 + 4px);
+}
 thead th {
   background: var(--fondo-encabezado);
   border-block-end: 1px solid var(--jic-borde);
