@@ -130,6 +130,8 @@ interface Pintada {
   /** Ancho CSS (px o calc); sin él, el navegador reparte. */
   ancho: string | null;
   minimo: number | null;
+  /** Con maxWidth y mientras su contenido quepa: en una línea, del ancho de lo que tiene. */
+  natural?: boolean;
   fija: 'left' | 'right' | null;
 }
 
@@ -681,6 +683,19 @@ export class JicDataGrid {
     const total = Math.max(n, e.modo() === 'row' || e.modo() === 'form' ? 2 : 0);
     return total > 2 ? 3 : total;
   });
+  /** Los botones que de verdad se ven en las filas pintadas: la columna mide eso, como `width: 'auto'` en DevExtreme. */
+  protected readonly ranurasEnUso = computed(() => {
+    if (!this.ranurasComandos()) return 0;
+    const desde = this.ventanaDesde();
+    let maximo = 0;
+    this.aPintar().forEach((r, n) => {
+      if (r.tipo !== 'dato') return;
+      // Con las columnas de datos: las pintadas dependen de este ancho.
+      const b = this.botonesDe(r, n + desde, this.columnasDeDatos());
+      maximo = Math.max(maximo, b.enFila.length + (b.enMenu.length ? 1 : 0));
+    });
+    return maximo;
+  });
   private anchoEspeciales(): number {
     return (this.conCasillas() ? 40 : 0) + this.ranurasComandos() * 32 + 12;
   }
@@ -693,7 +708,7 @@ export class JicDataGrid {
         tipo: 'comandos',
         col: cmd,
         clave: cmd.clave,
-        ancho: `calc(var(--jic-alto) * ${this.ranurasComandos()} + 12px)`,
+        ancho: `calc(var(--jic-alto) * ${this.ranurasEnUso()} + 12px)`,
         minimo: null,
         fija: 'left',
       });
@@ -702,12 +717,16 @@ export class JicDataGrid {
     const ocultas = new Set(this.ocultasPorAncho());
     for (const c of this.columnasDeDatos()) {
       if (ocultas.has(c)) continue;
-      const ancho = c.width === 'auto' ? '1px' : aCss(c.width as Medida);
+      const tope = c.maxWidth != null && typeof c.width !== 'number' ? c.maxWidth : null;
+      const topada = tope != null && this.topadas().has(c.clave);
+      const ancho = topada ? `${tope}px` : c.width === 'auto' || tope != null ? '1px' : aCss(c.width as Medida);
       salida.push({
         tipo: 'dato',
         col: c,
         clave: c.clave,
         ancho,
+        // `width="auto"` es el ancho de lo que tiene, en una línea: con texto partible, una cifra se partía dígito a dígito.
+        natural: (tope != null && !topada) || (c.width === 'auto' && tope == null),
         minimo: c.minWidth ?? this.columnMinWidth() ?? null,
         fija: c.fixed ? (c.fixedPosition === 'right' ? 'right' : 'left') : null,
       });
@@ -715,6 +734,12 @@ export class JicDataGrid {
     return salida;
   });
   protected readonly columnasDeCelda = computed(() => this.columnasPintadas().filter((p) => p.tipo === 'dato'));
+  /** Con una columna `width="auto"` la tabla mide por contenido, aunque no traiga columnAutoWidth: si no, esa columna medía 1 px. */
+  protected readonly ajusteAuto = computed(
+    () => this.columnAutoWidth() || this.columnasDeCelda().some((p) => p.col?.width === 'auto' || p.natural != null),
+  );
+  /** Columnas con maxWidth cuyo contenido no cabe en él: se miden después de pintar y quedan en su tope. */
+  private readonly topadas = signal<ReadonlySet<string>>(new Set());
   /** Distancia de cada columna fija a su borde, medida después de pintar. */
   protected readonly desplazamientos = signal<ReadonlyMap<string, number>>(new Map());
 
@@ -973,9 +998,16 @@ export class JicDataGrid {
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([e]) => this.anchoDisponible.set(e.contentRect.width));
     observador?.observe(this.elemento);
     inject(DestroyRef).onDestroy(() => observador?.disconnect());
+    // Otros datos u otras columnas: los topes se vuelven a medir.
+    effect(() => {
+      this.aPintar();
+      this.columnasDeDatos();
+      untracked(() => this.topadas().size && this.topadas.set(new Set()));
+    });
     afterRenderEffect(() => {
       this.columnasPintadas();
       this.aPintar();
+      this.medirTopes();
       this.medirFijas();
       this.medirFila();
     });
@@ -1265,8 +1297,15 @@ export class JicDataGrid {
     return t ? calcularTotal(t, this.filtrados(), this.columnas(), this.summaryOpc()?.calculateCustomSummary()) : undefined;
   }
 
+  /**
+   * Bajo el botón que lo abrió, sea el de la barra de la grilla o uno propio de la pantalla (HSCloud oculta la barra y lo
+   * abre desde la suya). Sin botón a la vista, bajo la barra; y sin barra visible, arriba de la grilla.
+   */
   showColumnChooser(): void {
-    this.anclaColumnas = this.elemento.querySelector<HTMLElement>('.barra') ?? this.elemento;
+    const seVe = (el: Element | null): el is HTMLElement => !!el && el !== document.body && el.getBoundingClientRect().width > 0;
+    const activo = document.activeElement;
+    const barra = this.elemento.querySelector('.barra');
+    this.anclaColumnas = seVe(activo) ? activo : seVe(barra) ? barra : this.elemento;
     this.desplegableColumnas.abrir();
   }
 
@@ -1466,10 +1505,14 @@ export class JicDataGrid {
     return false;
   }
 
-  protected botonesDe(r: Renglon & { tipo: 'dato' }, indice: number): { enFila: BotonDeColumna[]; enMenu: BotonDeColumna[] } {
+  protected botonesDe(
+    r: Renglon & { tipo: 'dato' },
+    indice: number,
+    columnas?: Columna[],
+  ): { enFila: BotonDeColumna[]; enMenu: BotonDeColumna[] } {
     const col = this.columnaComandos();
     if (!col) return { enFila: [], enMenu: [] };
-    const fila = this.filaVisible(r, indice, this.getVisibleColumns());
+    const fila = this.filaVisible(r, indice, columnas ?? this.getVisibleColumns());
     const visibles = this.listaDeBotones(col).filter(
       (b) => (!esPredefinido(b) || this.predefinidoVisible(b, r)) && evaluar(b.visible, { row: fila, column: col }, true),
     );
@@ -2123,8 +2166,11 @@ export class JicDataGrid {
     }
     if (modo !== 'multiple') return;
     const casillas = this.selectionOpc()?.showCheckBoxesMode() ?? 'onClick';
+    // Con las casillas a la vista sólo la casilla tilda: tocar la fila para abrirla la tildaba sin querer (usuario,
+    // 2026-12-27). Marcar con toda la fila queda para los ítems de Control de accesos.
+    if (casillas === 'always') return;
     const s = new Set(this.seleccion());
-    if (casillas === 'always' || event.ctrlKey || event.metaKey) {
+    if (event.ctrlKey || event.metaKey) {
       if (s.has(r.clave)) s.delete(r.clave);
       else s.add(r.clave);
       this.fijarSeleccion([...s]);
@@ -2160,6 +2206,15 @@ export class JicDataGrid {
       if (fila) fila.scrollIntoView?.({ block: 'nearest' });
       else if (this.virtual()) cuerpo.scrollTop = i * this.altoFila() - cuerpo.clientHeight / 2;
     });
+  }
+
+  private medirTopes(): void {
+    const naturales = this.columnasDeCelda().filter((p) => p.natural && p.col?.maxWidth != null);
+    if (!naturales.length) return;
+    const encabezados = this.cuerpo().nativeElement.querySelectorAll<HTMLElement>('thead th[data-clave]');
+    const anchos = new Map(Array.from(encabezados, (th) => [th.dataset['clave'], th.getBoundingClientRect().width]));
+    const pasan = naturales.filter((p) => (anchos.get(p.clave) ?? 0) > p.col!.maxWidth! + 0.5);
+    if (pasan.length) this.topadas.set(new Set([...this.topadas(), ...pasan.map((p) => p.clave)]));
   }
 
   private medirFijas(): void {

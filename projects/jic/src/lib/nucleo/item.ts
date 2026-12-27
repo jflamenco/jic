@@ -19,7 +19,8 @@ import { JicTemplate } from './plantilla';
 
 /** Lo que una barra necesita de una entrada: un `jici-item`, o uno que arma el control dueño (p. ej. el buscador de la grilla). */
 export interface ItemDeBarra {
-  location(): string;
+  /** Sin valor, `center`; en la grilla, el lugar de su entrada predefinida. */
+  location(): string | undefined;
   locateInMenu(): string | undefined;
   widget(): string | undefined;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- las opciones del widget, sean cuales sean.
@@ -139,12 +140,12 @@ export function itemDeObjeto(entrada: string | ItemDeForm | Record<string, any>)
  */
 @Component({
   selector:
-    'jici-item, jici-box-item, jici-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
+    'jici-item, jici-box-item, jici-toolbar-item, jici-popup-toolbar-item, jici-data-grid-item, jici-data-grid-toolbar-item, jici-form-item, jici-tab-panel-item, jici-accordion-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #contenido><ng-content /></ng-template>`,
 })
 export class JicItem implements ItemDeBarra, ItemDeForm {
-  readonly location = input<'before' | 'center' | 'after' | (string & {})>('center');
+  readonly location = input<'before' | 'center' | 'after' | (string & {}) | undefined>();
   /** En el popup de edición de la grilla: barra de arriba o de abajo. */
   readonly toolbar = input<'top' | 'bottom'>('top');
   /** `never` (por defecto), `always`, o `auto`: pasa al menú ⋮ cuando no cabe. Otro valor cuenta como `never`. */

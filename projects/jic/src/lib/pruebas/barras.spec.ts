@@ -77,6 +77,8 @@ describe('jic-toolbar y jic-tabs', () => {
     await esperar(f);
     const opcion = document.querySelector<HTMLElement>('.desplegable [role="menuitem"]')!;
     expect(opcion.textContent).toContain('Exportar');
+    // La clase con la que jic.css estira los editores del menú a todo su ancho.
+    expect(opcion.closest('.desplegable')!.classList).toContain('jic-menu-barra');
     opcion.click();
     expect(f.componentInstance.exportados()).toBe(1);
   });

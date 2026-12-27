@@ -470,7 +470,12 @@ export class JicForm {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly items = input<readonly (string | ItemDeForm | Record<string, any>)[]>();
   private readonly itemsHijos = contentChildren(JicItem);
-  protected readonly elementos = computed<readonly ItemDeForm[]>(() => this.items()?.map(itemDeObjeto) ?? this.itemsHijos());
+  /** Los que pone `option('items', […])` desde el código: ganan a `items` y a los hijos. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private readonly itemsDeCodigo = signal<readonly (string | ItemDeForm | Record<string, any>)[] | undefined>(undefined);
+  protected readonly elementos = computed<readonly ItemDeForm[]>(
+    () => (this.itemsDeCodigo() ?? this.items())?.map(itemDeObjeto) ?? this.itemsHijos(),
+  );
   private readonly porPantalla = contentChildren(JicColCountByScreen);
   private readonly elemento: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly miembros = new Set<Validable>();
@@ -597,6 +602,10 @@ export class JicForm {
     if (nombre.startsWith('formData.')) {
       if (arguments.length < 2) return leer(this.datos(), nombre.slice(9));
       this.cambiar(nombre.slice(9), valor);
+      return undefined;
+    }
+    if (nombre === 'items' && arguments.length > 1) {
+      this.itemsDeCodigo.set(valor as readonly Record<string, unknown>[]);
       return undefined;
     }
     const s = (this as unknown as Record<string, unknown>)[nombre];

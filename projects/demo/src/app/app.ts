@@ -38,6 +38,8 @@ import {
   JicStepperModule,
   JicSortableModule,
   JicHtmlEditorModule,
+  JicSchedulerModule,
+  JicSpeedDialActionModule,
   JicApariencia,
   JicAparienciaNombre,
   JicPaletaNombre,
@@ -77,6 +79,8 @@ import {
     JicStepperModule,
     JicSortableModule,
     JicHtmlEditorModule,
+    JicSchedulerModule,
+    JicSpeedDialActionModule,
     JicLoadIndicatorModule,
     JicSelectBoxModule,
     JicDateBoxModule,
@@ -113,6 +117,22 @@ export class App {
     { id: 'riel', text: 'Riel' },
     { id: 'lateral', text: 'Lateral' },
   ];
+  protected vistaPlanificador: 'day' | 'week' | 'workWeek' | 'month' | 'agenda' = 'workWeek';
+  protected readonly tiposDeCita = [
+    { id: 'consulta', text: 'Consulta', color: '#4a5fd0' },
+    { id: 'pre-admision', text: 'Pre-Admisión', color: '#c07a1e' },
+  ];
+  protected readonly citasDemo = (() => {
+    const hoy = new Date();
+    const en = (dias: number, h: number, m = 0) => new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias, h, m);
+    return [
+      { text: 'Ana Martínez', calendarId: 'consulta', startDate: en(0, 8), endDate: en(0, 8, 30) },
+      { text: 'Luis Pérez', calendarId: 'consulta', startDate: en(0, 8, 15), endDate: en(0, 9) },
+      { text: 'Rosa Díaz', calendarId: 'pre-admision', startDate: en(1, 8), endDate: en(1, 9), disabled: true },
+      { text: 'Marta Ruiz', calendarId: 'consulta', startDate: en(2, 11), endDate: en(2, 12) },
+      { text: 'Jorge Flores', calendarId: 'consulta', startDate: en(-1, 15), endDate: en(-1, 16) },
+    ];
+  })();
   protected readonly paletas: { id: JicPaletaNombre; text: string }[] = [
     { id: 'azul', text: 'Azul' },
     { id: 'turquesa', text: 'Turquesa' },

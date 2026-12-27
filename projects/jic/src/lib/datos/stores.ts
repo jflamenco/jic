@@ -92,19 +92,23 @@ export class CustomStore<T = any, K = any> extends StoreBase<T, K> {
     return p.totalCount ?? p.data.length;
   }
 
-  async insert(values: T): Promise<unknown> {
+  // Promise<any>, como DevExtreme: devuelve lo que devuelva el insert/update/remove de la pantalla, y ella lo tipa.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async insert(values: T): Promise<any> {
     const r = await this.o.insert?.(values);
     this.clearRawDataCache();
     return r;
   }
 
-  async update(key: K, values: T): Promise<unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async update(key: K, values: T): Promise<any> {
     const r = await this.o.update?.(key, values);
     this.clearRawDataCache();
     return r;
   }
 
-  async remove(key: K): Promise<unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async remove(key: K): Promise<any> {
     const r = await this.o.remove?.(key);
     this.clearRawDataCache();
     return r;

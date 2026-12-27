@@ -147,4 +147,15 @@ describe('stores de otra librería (DevExtreme durante la migración)', () => {
     await agrupado.load();
     expect((agrupado.items() as { key: string }[]).map((g) => g.key)).toEqual(['A', 'B', 'C']);
   });
+
+  it('un DataSource de JIC acepta en `store` el store de un servicio que sigue en DevExtreme, y pagina sobre él', async () => {
+    const ajeno = {
+      key: () => 'id',
+      load: (o: { skip?: number; take?: number }) => Promise.resolve(pacientes.slice(o.skip ?? 0, (o.skip ?? 0) + (o.take ?? 99))),
+    };
+    const ds = new DataSource<(typeof pacientes)[number]>({ store: ajeno, paginate: true, pageSize: 2 });
+    await ds.load();
+    expect(ds.items().map((p) => p.id)).toEqual([1, 2]);
+    expect(ds.key()).toBe('id');
+  });
 });

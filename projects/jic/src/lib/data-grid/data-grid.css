@@ -3,6 +3,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* Todo el ancho de su contenedor, como DevExtreme, también dentro de una fila flex; [width] lo cambia. */
+  box-sizing: border-box;
+  inline-size: 100%;
   min-block-size: 0;
   min-inline-size: 0;
   color: var(--jic-texto);
@@ -11,6 +14,9 @@
   --fondo-encabezado: var(--jic-fondo);
   /* El alto de control de la grilla (normal o compacto), para los editores de celda que redefinen --jic-alto. */
   --alto-base: var(--jic-alto);
+  /* El encabezado y las columnas fijas usan z-index para el sticky: sin contexto propio competían con lo que la página
+     pone encima, como el panel lateral de HSCloud (el encabezado lo tapaba). Los desplegables van en <body>. */
+  isolation: isolate;
 }
 :host(.bordes) {
   border: 1px solid var(--jic-borde);
@@ -22,7 +28,8 @@
   pointer-events: none;
 }
 
-.barra {
+/* Sin peso, para que la pantalla le ponga su propio relleno, como hacía con el de DevExtreme. */
+:where(.barra) {
   padding: 4px 8px;
 }
 .panel-grupos {
@@ -84,7 +91,13 @@ td {
 }
 :host(.envolver) td {
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* break-word y no anywhere: anywhere también achica el mínimo de la columna y deja partir cifras y fechas. */
+  overflow-wrap: break-word;
+}
+/* width="auto", y maxWidth mientras el contenido quepa: una línea, del ancho de lo que tiene. */
+th.natural,
+:host td.natural {
+  white-space: nowrap;
 }
 :host(.lineas-fila) tbody td {
   border-block-end-color: var(--borde-celda);
@@ -100,6 +113,12 @@ thead {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
+}
+/* La fila de títulos con el aire de DevExtreme Fluent: 14 px y renglón de 20 (48 px) en normal, 10 y 16 (36 px) en
+   compacto; con el de las filas de datos se veía apretada al lado de las grillas aún sin migrar (usuario, 2026-12-27). */
+thead tr.encabezado th {
+  padding-block: calc(var(--jic-alto) / 2 - 2px);
+  line-height: calc(var(--jic-alto) / 2 + 4px);
 }
 thead th {
   background: var(--fondo-encabezado);
@@ -150,13 +169,11 @@ th[style*='text-align: center'] .titulo {
   background: none;
   color: color-mix(in srgb, var(--jic-texto-secundario) 60%, transparent);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--jic-transicion);
 }
+/* Siempre a la vista, como en DevExtreme: es la pista de que la columna se puede filtrar. */
 th:hover .embudo,
-.embudo:focus-visible,
-.embudo.activo {
-  opacity: 1;
+.embudo:focus-visible {
+  color: var(--jic-texto);
 }
 .embudo.activo {
   color: var(--jic-acento);
@@ -184,6 +201,10 @@ thead .fila-filtro th {
   display: flex;
   align-items: center;
   gap: 2px;
+  /* Los editores no dan ancho a la columna: lo da el contenido. Sin esto, con columnAutoWidth el ancho natural de cada
+     editor (~170 px) volvía todas las columnas iguales e impedía angostarlas. */
+  inline-size: 0;
+  min-inline-size: 100%;
   /* Del alto de una fila de datos, también en compacto. */
   --jic-alto: var(--alto-base);
   /* Como DevExtreme: campos sin borde; sólo la línea de abajo al pasar el mouse o al escribir. */
@@ -353,7 +374,10 @@ tr.grupo td {
   color: var(--color-nivel);
 }
 
-/* Pie de totales, fijo abajo. */
+/* Pie de totales, fijo abajo y en una línea: un total partido no se lee. */
+:host tfoot td {
+  white-space: nowrap;
+}
 tfoot td {
   position: sticky;
   inset-block-end: 0;

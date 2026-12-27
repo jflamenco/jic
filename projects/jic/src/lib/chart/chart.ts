@@ -283,6 +283,8 @@ export class JicChart {
   readonly animation = input<unknown>();
   readonly palette = input<string | string[] | undefined>();
   readonly title = input<string | undefined>();
+  /** Como DevExtreme: el espacio entre grupos de barras, en fracción de la banda. `barPadding` de la serie achica cada barra dentro de su grupo. */
+  readonly barGroupPadding = input(0.3);
 
   private readonly hijos = contentChildren(JicSeries);
   private readonly comunes = contentChild(JicCommonSeriesSettings);
@@ -326,7 +328,7 @@ export class JicChart {
       campoArg: s?.argumentField() ?? c?.argumentField() ?? 'arg',
       campoValor: s?.valueField() ?? c?.valueField() ?? 'val',
       radio: s?.cornerRadius() ?? c?.cornerRadius() ?? 4,
-      relleno: s?.barPadding() ?? c?.barPadding() ?? 0.3,
+      relleno: s?.barPadding() ?? c?.barPadding() ?? 0,
       etiqueta: s?.etiqueta() ?? c?.etiqueta(),
     });
     const plantilla = this.seriesTemplate();
@@ -550,8 +552,10 @@ export class JicChart {
     const columnas = apiladas ? 1 : deBarras.length;
     const acumulado = new Map<unknown, number>();
     deBarras.forEach((s, k) => {
-      const grosorBanda = banda * (1 - Math.min(0.9, Math.max(0, s.relleno)));
-      const grosor = grosorBanda / columnas;
+      const fraccion = (v: number) => 1 - Math.min(0.9, Math.max(0, v));
+      const grosorGrupo = banda * fraccion(this.barGroupPadding());
+      const columna = grosorGrupo / columnas;
+      const grosor = columna * fraccion(s.relleno);
       const ultimaDeLaPila = (a: unknown) => deBarras.slice(k + 1).every((o) => !o.filas.some((f) => clave(f[o.campoArg]) === clave(a)));
       for (const f of s.filas) {
         const v = Number(f?.[s.campoValor]);
@@ -563,7 +567,7 @@ export class JicChart {
           p1 = aValor(previo + v);
         const desdeV = Math.min(p0, p1),
           hastaV = Math.max(p0, p1);
-        const inicioBanda = centro(i) - grosorBanda / 2 + (apiladas ? 0 : k * grosor);
+        const inicioBanda = centro(i) - grosorGrupo / 2 + (apiladas ? 0 : k * columna) + (columna - grosor) / 2;
         const radio = s.tipo === 'stackedBar' && !ultimaDeLaPila(f[s.campoArg]) ? 0 : Math.min(s.radio, grosor / 2, hastaV - desdeV);
         const b: Barra = {
           serie: s,

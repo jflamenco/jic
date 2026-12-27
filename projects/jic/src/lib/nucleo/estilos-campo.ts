@@ -38,7 +38,14 @@ export const ESTILOS_CAMPO = `
   /* El fondo empieza 3 px sobre el centro para tapar el borde y el anillo de foco, que pasan justo por ahí. */
   background: linear-gradient(to bottom, transparent calc(50% - 3px), var(--fondo-caja) calc(50% - 3px));
 }
-.etiqueta.arriba { inset-block-start: 0; transform: translateY(-50%) scale(.82); }
+.etiqueta.arriba {
+  inset-block-start: 0; transform: translateY(-50%) scale(.82);
+  /* El ancho tope se mide antes de achicarla: sin dividir, se cortaba con un 18 % del campo libre. */
+  max-inline-size: calc((100% - 2 * var(--jic-relleno-x)) / .82);
+}
+/* Con contorno, la etiqueta sobresale medio renglón por arriba: el campo le deja ese lugar, como DevExtreme en Fluent
+   (margin-top de 7.5 px), y no la tapa la cabecera ni la corta un contenedor con scroll. */
+.caja[data-modo='outlined']:has(> .etiqueta) { margin-block-start: calc(var(--jic-tam) * .54); }
 .caja.foco .etiqueta.arriba { color: var(--jic-acento); }
 .caja.invalido .etiqueta.arriba { color: var(--jic-peligro); }
 

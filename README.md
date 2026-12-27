@@ -36,9 +36,11 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 | `jic-tree-list` (la grilla con `parentIdExpr`)                                 | `dx-tree-list`                                                         |
 | `jic-autocomplete`, `jic-box`, `jic-stepper`, `jic-sortable`                   | `dx-autocomplete`, `dx-box`, `dx-stepper`, `dx-sortable`               |
 | `jic-html-editor` + `jico-toolbar`                                             | `dx-html-editor` con la barra completa, tablas incluidas               |
+| `jic-scheduler` + `jici-scheduler-view`, `jici-scheduler-resource`             | `dx-scheduler` (día, semana, semana laboral, mes y agenda)             |
+| `jic-speed-dial-action`                                                        | `dx-speed-dial-action` (una acción)                                    |
 | `JicDataGridTypes`, `JicButtonTypes`, `JicListTypes`… desde `'jic'`            | `DxDataGridTypes`, `DxButtonTypes`, `DxListTypes`…                     |
 | `exportDataGridExcel`, `exportDataGridPdf` desde `'jic'`                       | `devextreme/excel_exporter`, `pdf_exporter`                            |
-| `CustomStore`, `ArrayStore`, `DataSource` desde `'jic'`                        | `devextreme/data/*`, `devextreme/common/data`                          |
+| `CustomStore`, `ArrayStore`, `DataSource`, `Query` desde `'jic'`               | `devextreme/data/*`, `devextreme/common/data`                          |
 | `confirm`, `alert`, `custom`, `notify` desde `'jic'`                           | `devextreme/ui/dialog`, `devextreme/ui/notify`                         |
 | `*jicTemplate`                                                                 | `*dxTemplate`                                                          |
 

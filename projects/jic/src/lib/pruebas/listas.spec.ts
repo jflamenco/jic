@@ -66,6 +66,26 @@ describe('jic-tag-box, jic-list y jic-drop-down-button', () => {
     expect(f.componentInstance.elegidos()).toEqual([1]);
   });
 
+  it('tag-box con valores propios deja escribir sin búsqueda y agrega lo escrito con Enter', async () => {
+    @Component({
+      imports: [JicTagBoxModule],
+      template: `<jic-tag-box [items]="opciones" [acceptCustomValue]="true" [(value)]="valor" />`,
+    })
+    class Libre {
+      readonly opciones = ['Cirujano'];
+      readonly valor = signal<unknown[] | null | undefined>(['Cirujano']);
+    }
+    const f = TestBed.createComponent(Libre);
+    await f.whenStable();
+    const input = f.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(input.readOnly).toBe(false);
+    input.value = 'Instrumentista';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await f.whenStable();
+    expect(f.componentInstance.valor()).toEqual(['Cirujano', 'Instrumentista']);
+  });
+
   it('list avisa el ítem tocado y el borrado', async () => {
     const f = TestBed.createComponent(Anfitrion);
     await f.whenStable();
@@ -89,5 +109,32 @@ describe('jic-tag-box, jic-list y jic-drop-down-button', () => {
     await f.whenStable();
     expect(f.componentInstance.accion()).toBe('Anular');
     expect(items()).toHaveLength(0);
+  });
+
+  it('el menú de un botón pegado al borde derecho se corre para caber entero en la pantalla', async () => {
+    const medida = HTMLElement.prototype.getBoundingClientRect;
+    const ancho = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!;
+    const derecha = window.innerWidth - 10;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.closest('#d') ? ({ top: 100, bottom: 132, left: derecha - 60, right: derecha, width: 60, height: 32 } as DOMRect) : medida.call(this);
+    };
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('desplegable') ? 220 : 0;
+      },
+    });
+    try {
+      const f = TestBed.createComponent(Anfitrion);
+      await f.whenStable();
+      (f.nativeElement.querySelector('#d button') as HTMLButtonElement).click();
+      await f.whenStable();
+      await new Promise((r) => requestAnimationFrame(r));
+      await f.whenStable();
+      expect(document.querySelector<HTMLElement>('.desplegable')!.style.left).toBe(`${window.innerWidth - 220 - 8}px`);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = medida;
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', ancho);
+    }
   });
 });

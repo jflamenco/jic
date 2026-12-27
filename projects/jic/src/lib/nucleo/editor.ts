@@ -59,7 +59,8 @@ export abstract class JicEditor<T> {
   /** El valor vigente: el de la entrada, o el último que eligió el usuario hasta que la entrada cambie. */
   protected readonly valor = linkedSignal(() => this.value());
   readonly label = input<string>('');
-  readonly labelMode = input<LabelMode>('static');
+  // Como DevExtreme en el tema Fluent (el de HSCloud): con `label` y sin `labelMode`, la etiqueta va arriba, fuera del campo.
+  readonly labelMode = input<LabelMode>('outside');
   readonly placeholder = input<string>('');
   readonly stylingMode = input<EditorStylingMode>('outlined');
   readonly readOnly = input(false, { transform: booleanAttribute });
@@ -144,7 +145,7 @@ export abstract class JicEditor<T> {
     this.valueChange.emit(nuevo as T);
   }
 
-  /** El texto de ayuda cuando no se pasa `placeholder` (el combo dice «Seleccione...», como DevExtreme en español). */
+  /** El texto de ayuda cuando no se pasa `placeholder` (el combo dice «Seleccionar...», como DevExtreme en español). */
   protected placeholderPorDefecto(): string {
     return '';
   }

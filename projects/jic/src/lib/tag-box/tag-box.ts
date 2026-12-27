@@ -158,7 +158,7 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
           [attr.aria-expanded]="desplegable.abierto()"
           [value]="texto()"
           [placeholder]="elegidos().length ? '' : placeholderVisible()"
-          [readOnly]="readOnly() || !searchEnabled()"
+          [readOnly]="readOnly() || !(searchEnabled() || acceptCustomValue())"
           [disabled]="disabled()"
           (input)="escribir($event)"
           (keydown)="teclado($event)"
@@ -326,7 +326,7 @@ export class JicTagBox<T = any> extends JicEditor<any[]> {
   }
 
   protected override placeholderPorDefecto(): string {
-    return 'Seleccione...';
+    return 'Seleccionar...';
   }
 
   protected override estaVacio(v: unknown[] | null | undefined): boolean {
@@ -391,7 +391,10 @@ export class JicTagBox<T = any> extends JicEditor<any[]> {
       this.resaltado.update((i) => (n ? (i + (event.key === 'ArrowDown' ? 1 : n - 1)) % n : -1));
     } else if (event.key === 'Enter') {
       const item = this.fuente.items()[this.resaltado()];
-      if (this.desplegable.abierto() && item) {
+      // Con valores propios, lo escrito gana salvo que sea justo el ítem resaltado: la lista filtra con demora y su
+      // primer ítem podía quitarse en vez de agregar lo que se escribió.
+      const propio = this.acceptCustomValue() && !!this.texto() && this.fuente.textoDe(item).toLowerCase() !== this.texto().trim().toLowerCase();
+      if (this.desplegable.abierto() && item && !propio) {
         event.preventDefault();
         this.alternarItem(item, event);
       } else if (this.acceptCustomValue() && this.texto()) {

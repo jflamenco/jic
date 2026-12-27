@@ -105,4 +105,18 @@ describe('jic-calendar', () => {
     await f.whenStable();
     expect((a.cal() as Date).getDate()).toBe(18);
   });
+
+  it('pasar el puntero por un día del mes de al lado no cambia el mes que se ve', async () => {
+    const { f } = await montar();
+    const cal = f.nativeElement.querySelector('#c') as HTMLElement;
+    const titulo = () => cal.querySelector('.titulo')?.textContent?.trim();
+    const antes = titulo();
+    const fuera = cal.querySelectorAll<HTMLButtonElement>('.celda.fuera');
+    fuera[0].dispatchEvent(new Event('pointerenter'));
+    await f.whenStable();
+    fuera[fuera.length - 1].dispatchEvent(new Event('pointerenter'));
+    await f.whenStable();
+    expect(titulo()).toBe(antes);
+    expect(cal.querySelectorAll('.celda.fuera').length).toBe(fuera.length);
+  });
 });

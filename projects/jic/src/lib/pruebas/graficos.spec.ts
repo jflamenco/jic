@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JicChartModule, marcasBonitas } from '../chart/chart';
 
@@ -55,6 +55,45 @@ describe('jic-chart', () => {
     barras[1].dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await esperar(f);
     expect(el.querySelector('.tooltip')!.textContent!.trim()).toBe('Caja 1: 900');
+  });
+
+  it('el grosor de la barra sale de la banda como en DevExtreme: barGroupPadding 0.3 y, dentro, barPadding', async () => {
+    @Component({
+      imports: [JicChartModule],
+      template: `
+        <jic-chart [dataSource]="filas" [rotated]="true">
+          <jico-size [height]="300" [width]="400" />
+          <jici-series argumentField="nombre" valueField="monto" type="bar" [cornerRadius]="0" [barPadding]="relleno()" />
+          <jico-legend [visible]="false" />
+        </jic-chart>
+      `,
+    })
+    class Anfitrion {
+      readonly relleno = signal<number | undefined>(undefined);
+      readonly filas = [
+        { nombre: 'A', monto: 10 },
+        { nombre: 'B', monto: 20 },
+        { nombre: 'C', monto: 30 },
+      ];
+    }
+    // Alto de cada barra y distancia entre centros (la banda), leídos del camino SVG.
+    const medir = (el: HTMLElement) => {
+      const ys = [...el.querySelectorAll('path.barra')].map((b) => {
+        // Sin radio, el camino es «M x,y h ancho v alto h -ancho Z».
+        const [, y, , alto] = (b.getAttribute('d')!.match(/-?[\d.]+/g) ?? []).map(Number);
+        return [y, y + alto];
+      });
+      const centros = ys.map(([a, b]) => (a + b) / 2).sort((a, b) => a - b);
+      return { alto: ys[0][1] - ys[0][0], banda: centros[1] - centros[0] };
+    };
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const sinRelleno = medir(f.nativeElement);
+    expect(sinRelleno.alto / sinRelleno.banda).toBeCloseTo(0.7, 2);
+    f.componentInstance.relleno.set(0.3);
+    await esperar(f);
+    const conRelleno = medir(f.nativeElement);
+    expect(conRelleno.alto / conRelleno.banda).toBeCloseTo(0.49, 2);
   });
 
   it('seriesTemplate arma una serie por nombre y las apila con leyenda', async () => {

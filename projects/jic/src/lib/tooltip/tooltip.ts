@@ -195,7 +195,8 @@ export abstract class JicFlotante {
   /** Del lado pedido; si no cabe en la ventana, del contrario; y siempre dentro de la ventana. */
   private ubicar(): void {
     const el = this.objetivo();
-    const caja = this.capa.nodos()[0]?.querySelector<HTMLElement>('.flotante');
+    // La caja es el nodo raíz de la capa: querySelector no se encuentra a sí mismo, y sin esto nunca se ubicaba.
+    const caja = this.capa.nodos().find((n) => n.classList.contains('flotante'));
     if (!el || !caja) return;
     const p = this.position();
     const pedido = ((typeof p === 'object' ? p.at?.split(' ')[0] : p) ?? 'top') as Lado;

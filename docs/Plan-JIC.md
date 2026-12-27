@@ -206,4 +206,91 @@ exportarGrilla })` reemplaza el `onExporting` por defecto de `main.ts`. 114 prue
   `codeView` (extra de JIC: editar el HTML). 178 pruebas. La copia de HSCloud sigue compilando con 376 componentes.
 - 2026-12-26 (noche): rama `fase-10-lateral`: apariencia `lateral` (también en riel) y las cuatro paletas, en claro y
   oscuro con contraste AA del texto sobre el acento. 180 pruebas. La copia de HSCloud sigue compilando con 376.
+- 2026-12-26 (noche): en `fase-10-lateral`, dos arreglos que pidió Julio: las listas desplegables se pintaban dentro
+  del control y no en `<body>` (la barra flotante las dejaba debajo de la grilla), y la fila de filtro dejaba un hueco
+  en compacto (ahora el `thead` entero va fijo y el filtro mide lo que una fila).
+- 2026-12-26 (noche): fase 11 en la rama `fase-11-planificador`: `jic-scheduler` (vistas día, semana, semana laboral,
+  mes y agenda; recursos con color; plantilla de cita; formulario con `option('items')`; agregar, cambiar y borrar
+  cancelables; arrastrar para mover) y `jic-speed-dial-action`. `jic-form` acepta `option('items', […])` y `'jic'`
+  exporta `Query` (lo que usa HSCloud: `filter` y `toArray`). 189 pruebas. La copia de HSCloud compila con 377
+  componentes migrados; sólo falta el arranque de la app (5), que se migra a mano.
+- Con `--datos` (stores y DataSource de `'jic'`) la copia de HSCloud también compila sin errores; el `insert`/`update`/
+  `remove` de `CustomStore` devuelve `Promise<any>` como DevExtreme. Quedan en DevExtreme 10 archivos: el arranque
+  (`main.ts`, `app.component`, `app.config`, `theme.service`, `auth.service`), el layout (`sidenav-toolbar`,
+  `sidenav`, `exp-sidenav`) y los dos puentes de exportar e imprimir.
+- 2026-12-26 (noche): tres fallas que vio Julio en la demo, cada una con su prueba: el popover y el tooltip nunca se
+  ubicaban (buscaban su caja con `querySelector` desde la caja misma y quedaban en -9999 px); el panel de carga sobre un
+  elemento más alto que la pantalla centraba el aviso fuera de la vista (ahora cubre sólo la parte visible); y una
+  columna `width="auto"` sin `columnAutoWidth` medía 1 px, por eso el árbol de cuentas no mostraba el código ni la
+  flecha (ahora la tabla mide por contenido si alguna columna es `auto`). Los títulos del planificador van con
+  mayúscula sólo al inicio.
+- 2026-12-26 (noche, prueba de Julio en Bancos): con `columnAutoWidth` todas las columnas quedaban del mismo ancho y no
+  se podían angostar, porque los editores de la fila de filtro aportaban su ancho natural (~170 px) a cada columna. Ahora
+  la celda de filtro no aporta ancho (lo da el contenido) y el embudo del filtro de encabezado se ve siempre, como en
+  DevExtreme.
+- 2026-12-26: `maxWidth` de columna, que DevExtreme no tiene (Julio lo pidió el mismo día): ancho de su contenido en una
+  línea hasta el tope; si no cabe, queda en el tope y el texto baja de línea. Se mide después de pintar y se vuelve a
+  medir cuando cambian los datos o las columnas.
+- 2026-12-26 (segunda prueba de Julio): la columna de botones mide los que se ven en las filas pintadas (como `width:
+'auto'` en DevExtreme) en vez de reservar dos, y el pie de totales no baja de línea.
+- 2026-12-26: el selector de columnas abre bajo el botón que lo pidió (HSCloud oculta la barra de la grilla y lo abre
+  desde la suya); antes se anclaba a la barra oculta y salía arriba a la izquierda de la pantalla.
+- 2026-12-26: una columna `width="auto"` con `wordWrapEnabled` partía las cifras dígito a dígito (el `overflow-wrap:
+anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del ancho de lo que tiene, y el resto de las
+  celdas parte con `break-word`.
+- 2026-12-26: un editor que pasa al menú de la barra (`locateInMenu`) ocupa todo el ancho del menú, como en
+  DevExtreme; HSCloud lo forzaba con reglas `.dx-toolbar-menu-section` en cada pantalla.
+- 2026-12-26: en la barra de la grilla, una entrada predefinida (`exportButton`, `searchPanel`…) sin `location` va
+  donde DevExtreme la pone (a la derecha) y en el orden escrito; antes caía al centro, delante de los botones propios.
+  `jici-item` ya no trae `center` por omisión: sin valor, la barra lo trata como centro.
+- 2026-12-27: `jici-popup-toolbar-item` pinta lo que lleva adentro sin `*jicTemplate` (un `<jic-button>` directo, como en
+  DevExtreme); antes la barra del popup quedaba vacía. `JicPopupModule` trae `JicItem` para eso.
+- 2026-12-27: la barra inferior del popup va sin línea divisoria arriba, como en DevExtreme (usuario, 2026-12-27).
+- 2026-12-27: el relleno de la barra de la grilla queda sin peso (`:where(.barra)`), así la pantalla le pone el suyo
+  como con DevExtreme; antes ganaba el de JIC (4px) y la barra quedaba pegada arriba. La barra recorta sólo a lo ancho
+  (`overflow-x: clip`), y la etiqueta de un editor sobre su borde ya no se corta.
+- 2026-12-27: la grilla toma todo el ancho de su contenedor (`inline-size: 100%`), como DevExtreme; dentro de una fila
+  flex quedaba del ancho de sus columnas (Laboratorio en HSCloud). `[width]` lo sigue cambiando.
+- 2026-12-27: `migrar.mjs` también pasa a JIC los selectores de etiqueta de las hojas (`dx-select-box {` →
+  `jic-select-box {`); antes dejaba el estilo sin aplicar (el selector de plantilla del informe de imagen quedó angosto).
+- 2026-12-27: los editores con `label` y sin `labelMode` ponen la etiqueta fuera del campo, como DevExtreme en Fluent
+  (el tema de HSCloud), en vez de dentro; los combos dicen «Seleccionar...», como el español de DevExtreme, y el área de
+  texto no tiene tirador. El usuario lo vio en el popup de nueva atención ambulatoria de Consulta externa.
+- 2026-12-27: el grosor de las barras sale de la banda como en DevExtreme: `barGroupPadding` del gráfico (0.3 por
+  defecto) deja el espacio entre grupos y `barPadding` de la serie achica cada barra dentro del suyo. Antes JIC usaba
+  `barPadding` como el espacio del grupo y las barras quedaban más gruesas (el usuario lo vio en el tablero).
+- 2026-12-27: la fila de títulos de columna mide como la de DevExtreme Fluent: 48 px en normal y 36 en compacto
+  (`padding-block` y `line-height` salen de `--jic-alto`). Con el aire de las filas de datos medía 34 y se veía apretada
+  junto a las grillas aún sin migrar (el usuario, en Contratos). Las filas de datos no cambian.
+- 2026-12-27: la etiqueta en el borde (static y floating) ya no se corta. Con contorno, el campo deja arriba medio
+  renglón para ella, como DevExtreme en Fluent (`margin-top` de 7.5 px); sin eso la primera fila de un formulario bajo una
+  cabecera o dentro de un scroll perdía la parte de arriba. Y su ancho tope se divide por la escala (.82): antes se cortaba
+  con puntos suspensivos aunque quedara campo libre (el usuario lo vio en el formulario de contrato).
+- 2026-12-27: la grilla aísla sus capas (`isolation: isolate`). El encabezado fijo y las columnas fijas usan z-index 2 y 3
+  para el sticky y, sin contexto propio, quedaban por encima del panel lateral de HSCloud (z-index 2): el usuario lo vio
+  en Acceso de red con «Nueva regla» abierta. Los desplegables de la grilla van en `<body>`, así que no quedan atrapados.
+  Prueba en carga-y-columnas.spec.ts (falla sin la regla); 203 pruebas pasan.
+- 2026-12-27: jic-tag-box con `acceptCustomValue` deja escribir aunque no tenga `searchEnabled` (como DevExtreme) y Enter
+  agrega lo escrito salvo que sea justo el ítem resaltado; antes el campo quedaba de sólo lectura y no había cómo agregar
+  un valor nuevo (el usuario lo vio en Configuraciones, tipo Lista). Prueba en listas.spec.ts.
+- 2026-12-27: `DataSource` de JIC acepta en `store` el store de un servicio que sigue en DevExtreme. En ejecución ya se
+  envolvía; sólo el tipo lo rechazaba, y Gerencial (receta de producto, insumos paginados) no compilaba. Prueba en
+  datos.spec.ts; 205 pruebas pasan.
+- 2026-12-27: el desplegable con ancho `auto` (menú «Más» de un panel derecho) se corre por lo que mide ya abierto y cabe
+  entero en la pantalla; antes se acomodaba por el ancho del botón y quedaba cortado a la derecha (el usuario lo vio en
+  el panel del Censo). Vale para todo lo que usa el desplegable: combos, etiquetas, fechas y menús. Prueba en
+  listas.spec.ts; 206 pruebas pasan.
+- 2026-12-27: en el calendario, pasar el puntero por un día del mes anterior o siguiente (o un año fuera de la década)
+  ya no cambia lo que se ve: el puntero sólo movía el cursor, y el cursor decide el mes. El usuario lo vio en el
+  selector de fecha. Prueba en fechas.spec.ts; 207 pruebas pasan.
+- 2026-12-27: en las vistas de Día y Semana del planificador la etiqueta de la primera hora ya no queda tapada por la
+  cabecera de los días, y una cita corta pone título y hora seguidos en vez de en dos renglones. Es sólo de estilo
+  (jsdom no mide alturas): lo prueba el usuario en el navegador.
+- 2026-12-27: en la vista Mes del planificador la fila de los nombres de los días ya no se estira como una semana más
+  (dejaba una franja vacía bajo la cabecera). Sólo de estilo: lo prueba el usuario en el navegador.
+- Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
+  evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
+- 2026-12-27: con `showCheckBoxesMode="always"` tocar la fila ya no la tilda: sólo la casilla (usuario, 2026-12-27; en
+  HSCloud, abrir una cuenta por pagar la tildaba). Marcar con toda la fila queda para los ítems de Control de accesos.
+  Prueba en `pruebas/grilla.spec.ts`. `onClick` sigue eligiendo la fila tocada, y Ctrl la suma.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

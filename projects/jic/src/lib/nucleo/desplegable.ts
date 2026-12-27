@@ -74,7 +74,9 @@ export class Desplegable {
     const anchoPedido = this.opciones.ancho?.();
     const ancho =
       typeof anchoPedido === 'number' ? anchoPedido : anchoPedido ? Math.max(r.width, parseFloat(anchoPedido) || r.width) : r.width;
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8));
+    // Con ancho 'auto' el panel crece con su contenido: se corre por lo que mide ya abierto, no por el ancho del ancla.
+    const ocupa = Math.max(ancho, this.panel()?.offsetWidth ?? 0);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - ocupa - 8));
     this.posicion.set({
       top: arriba ? r.top - margen : r.bottom + margen,
       left,

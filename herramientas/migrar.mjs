@@ -141,6 +141,7 @@ const POR_DEFECTO = new Map([
         ['devextreme/data/custom_store', 'CustomStore'],
         ['devextreme/data/data_source', 'DataSource'],
         ['devextreme/data/array_store', 'ArrayStore'],
+        ['devextreme/data/query', 'Query'],
       ]
     : []),
 ]);
@@ -170,7 +171,7 @@ const nombresDe = (que) =>
           return [dx, local];
         })
     : [['default', que.trim()]];
-const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store)|common\/data)$/;
+const DE_DATOS = /^devextreme\/(data\/(custom_store|data_source|array_store|query)|common\/data)$/;
 const NOMBRES_DATOS = new Set([
   'CustomStore',
   'DataSource',
@@ -179,6 +180,7 @@ const NOMBRES_DATOS = new Set([
   'CustomStoreOptions',
   'DataSourceOptions',
   'ArrayStoreOptions',
+  'Query',
 ]);
 
 /** Un `DxXModule` que JIC no tiene y cuya etiqueta la pantalla no usa: el import sobra y se quita al migrar. */
@@ -332,9 +334,16 @@ for (const [base, lista] of grupos) {
   }
   migrados++;
   console.log(`✓ ${nombre}${faltas.length ? ' (forzado)' : ''}`);
-  // Los estilos que retocan clases internas de DevExtreme dejan de aplicar: se avisan para revisarlos a mano.
+  // En los estilos, los selectores de etiqueta (`dx-select-box {`) pasan a la de JIC como en la plantilla. Los que
+  // retocan clases internas de DevExtreme (`.dx-toolbar`) dejan de aplicar: se avisan para revisarlos a mano.
   for (const hoja of [`${base}.scss`, `${base}.component.scss`].filter(existsSync)) {
-    const clases = [...new Set(readFileSync(hoja, 'utf8').match(/\.dx-[\w-]+/g) ?? [])];
+    const css = readFileSync(hoja, 'utf8');
+    const migrado = css.replace(
+      /(^|[\s,>+~(])(dx[io]?)-(?=[a-z])/gm,
+      (_, antes, p) => `${antes}${{ dx: 'jic', dxi: 'jici', dxo: 'jico' }[p]}-`,
+    );
+    if (aplicar && migrado !== css) writeFileSync(hoja, migrado);
+    const clases = [...new Set(css.match(/\.dx-[\w-]+/g) ?? [])];
     if (clases.length) console.log(`    ⚠ ${relative(process.cwd(), hoja)} retoca ${clases.join(', ')}`);
   }
   if (aplicar) for (const [a, s] of contenidos) writeFileSync(a, a.endsWith('.html') ? migrarPlantilla(s) : migrarTs(s, plantillas));

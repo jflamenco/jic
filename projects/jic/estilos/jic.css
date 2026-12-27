@@ -296,3 +296,10 @@ html.jic-paleta-granate > body.theme-dark {
   outline: 2px dashed var(--jic-acento);
   outline-offset: 2px;
 }
+
+/* Un editor que pasa al menú de la barra (locateInMenu) ocupa todo el ancho del menú, como en DevExtreme. El menú vive
+   en <body>, fuera de los estilos del componente; por eso va aquí. */
+.jic-menu-barra .item-menu:not(.boton) > :not(jic-icono) {
+  flex: 1 1 auto;
+  inline-size: 100% !important;
+}
