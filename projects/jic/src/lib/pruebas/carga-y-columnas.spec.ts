@@ -216,4 +216,20 @@ describe('panel de carga y columnas de ancho automático', () => {
     expect([getComputedStyle(barra).paddingTop, getComputedStyle(barra).paddingLeft]).toEqual(['20px', '24px']);
     expect(getComputedStyle(barra.querySelector('.fila')!).overflowY).not.toBe('hidden');
   });
+  it('la grilla ocupa todo el ancho de su contenedor, también dentro de una fila flex', async () => {
+    @Component({
+      imports: [JicDataGridModule],
+      template: `<div style="display: flex">
+          <jic-data-grid [dataSource]="datos"><jici-column dataField="codigo" /></jic-data-grid>
+        </div>
+        <jic-data-grid class="angosta" width="300" [dataSource]="datos"><jici-column dataField="codigo" /></jic-data-grid>`,
+    })
+    class Anfitrion {
+      datos = [{ codigo: '1.1' }];
+    }
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const [ancha, angosta] = f.nativeElement.querySelectorAll('jic-data-grid') as NodeListOf<HTMLElement>;
+    expect([getComputedStyle(ancha).width, getComputedStyle(angosta).width]).toEqual(['100%', '300px']);
+  });
 });

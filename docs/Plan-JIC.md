@@ -249,6 +249,8 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: el relleno de la barra de la grilla queda sin peso (`:where(.barra)`), así la pantalla le pone el suyo
   como con DevExtreme; antes ganaba el de JIC (4px) y la barra quedaba pegada arriba. La barra recorta sólo a lo ancho
   (`overflow-x: clip`), y la etiqueta de un editor sobre su borde ya no se corta.
+- 2026-12-27: la grilla toma todo el ancho de su contenedor (`inline-size: 100%`), como DevExtreme; dentro de una fila
+  flex quedaba del ancho de sus columnas (Laboratorio en HSCloud). `[width]` lo sigue cambiando.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

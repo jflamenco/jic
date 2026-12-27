@@ -3,6 +3,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* Todo el ancho de su contenedor, como DevExtreme, también dentro de una fila flex; [width] lo cambia. */
+  box-sizing: border-box;
+  inline-size: 100%;
   min-block-size: 0;
   min-inline-size: 0;
   color: var(--jic-texto);
