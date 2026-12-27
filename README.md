@@ -47,5 +47,5 @@ pnpm migrar <carpeta de HSCloud> [--aplicar]
 La barra principal (`<jic-toolbar principal>`), el drawer y su menú vienen en cuatro apariencias, `marca`, `flotante`,
 `riel` y `lateral` (menú a todo el alto con la marca arriba, `*jicTemplate="let m of 'marca'"` en el drawer, y la barra
 transparente): `provideJic({ apariencia })` la elige para toda la app y `JicApariencia.cambiar()` la cambia en vivo. La
-paleta de color (`azul`, `turquesa`, `uva`, `granate`) se elige igual, con `provideJic({ paleta })` y
+paleta de color (`azul`, `petroleo`, `indigo`, `grafito`) se elige igual, con `provideJic({ paleta })` y
 `JicApariencia.cambiarPaleta()`.

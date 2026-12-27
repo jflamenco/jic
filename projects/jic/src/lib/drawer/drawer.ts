@@ -129,7 +129,8 @@ const MARGEN_FLOTANTE = 8;
     }
 
     /* Apariencias: el panel. */
-    :host(.jic-marca) .interior {
+    :host(.jic-marca) .interior,
+    :host(.jic-lateral) .interior {
       ${TOKENS_SOBRE_MARCA}
       background:
         linear-gradient(180deg, color-mix(in srgb, #fff 6%, transparent), transparent 40%),
@@ -183,7 +184,6 @@ const MARGEN_FLOTANTE = 8;
       inline-size: 100%;
     }
     :host(.jic-lateral) .interior {
-      background: var(--jic-fondo);
       box-shadow: 0 0 24px color-mix(in srgb, #000 10%, transparent);
     }
     .marca {

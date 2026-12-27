@@ -339,17 +339,17 @@ describe('apariencia lateral', () => {
 });
 
 describe('paletas', () => {
-  afterEach(() => document.documentElement.classList.remove('jic-paleta-uva', 'jic-paleta-granate'));
+  afterEach(() => document.documentElement.classList.remove('jic-paleta-indigo', 'jic-paleta-grafito'));
 
   it('provideJic pone la paleta en <html> al arrancar y cambiarPaleta la cambia en vivo; azul no deja clase', async () => {
-    TestBed.configureTestingModule({ providers: [provideJic({ paleta: 'uva' })] });
+    TestBed.configureTestingModule({ providers: [provideJic({ paleta: 'indigo' })] });
     const apariencia = TestBed.inject(JicApariencia);
     TestBed.tick();
     const clases = () => [...document.documentElement.classList].filter((c) => c.startsWith('jic-paleta-'));
-    expect(clases()).toEqual(['jic-paleta-uva']);
-    apariencia.cambiarPaleta('granate');
+    expect(clases()).toEqual(['jic-paleta-indigo']);
+    apariencia.cambiarPaleta('grafito');
     TestBed.tick();
-    expect(clases()).toEqual(['jic-paleta-granate']);
+    expect(clases()).toEqual(['jic-paleta-grafito']);
     apariencia.cambiarPaleta('azul');
     TestBed.tick();
     expect(clases()).toEqual([]);

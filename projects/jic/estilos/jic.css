@@ -5,23 +5,25 @@
  */
 :root {
   --jic-acento: var(--accent-color, #26436b);
-  /* El color de la barra y el menú en la apariencia `marca`; por defecto, el acento. */
-  --jic-marca: var(--jic-acento);
-  --jic-sobre-marca: var(--jic-texto-sobre-acento);
+  /* La barra y el menú en la apariencia `marca`: un tono profundo de la paleta con texto claro, también en oscuro, para no
+     poner dos superficies grandes y saturadas. */
+  --jic-marca: #1b2f52;
+  --jic-sobre-marca: #e5e7eb;
   --jic-texto-sobre-acento: var(--hs-text-on-accent, #ffffff);
   --jic-texto: var(--base-text-color, #1e293b);
   --jic-texto-secundario: var(--subtitle-text-color, #5e6b88);
   --jic-etiqueta: var(--texteditor-label-color, #5e6b88);
   --jic-fondo-pagina: var(--base-bg, #eef2f6);
   --jic-fondo: var(--card-background, #ffffff);
-  --jic-fondo-control: var(--dx-component-color-bg, #ffffff);
+  --jic-fondo-control: var(--control-background, #ffffff);
   --jic-borde: var(--border-color, #e0e0e0);
+  --jic-borde-control: var(--control-border-color, var(--jic-borde));
   --jic-exito: var(--success-color, #107c10);
   --jic-peligro: var(--error-color, #d13438);
   --jic-aviso: var(--warning-color, #fde300);
   --jic-aviso-texto: var(--hs-color-aviso, color-mix(in srgb, #fde300 35%, #1e293b));
-  --jic-radio: var(--dx-border-radius, 4px);
-  --jic-alto: var(--dx-component-height, 32px);
+  --jic-radio: var(--hs-radio, 4px);
+  --jic-alto: var(--hs-alto-control, 32px);
   --jic-relleno-x: var(--filled-texteditor-input-horizontal-padding, 12px);
   --jic-espacio: 8px;
   --jic-fuente: var(--hs-font-body, 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif);
@@ -58,30 +60,33 @@
  */
 /* Los colores de cada paleta, también para mostrarlos (la muestra en las preferencias): en el oscuro, los claros. */
 :root {
-  --jic-color-turquesa: #0f766e;
-  --jic-color-uva: #6d28d9;
-  --jic-color-granate: #9f1239;
+  --jic-color-petroleo: #0f5e6e;
+  --jic-color-indigo: #3f4a8a;
+  --jic-color-grafito: #3d4a5c;
 }
 html:root.theme-dark,
 html > body.theme-dark {
-  --jic-color-turquesa: #3fb8a9;
-  --jic-color-uva: #a78bfa;
-  --jic-color-granate: #fb7185;
+  --jic-color-petroleo: #5aaebd;
+  --jic-color-indigo: #98a3e0;
+  --jic-color-grafito: #9fb0c8;
 }
-html:root.jic-paleta-turquesa,
-html.jic-paleta-turquesa > body {
-  --accent-color: var(--jic-color-turquesa);
+html:root.jic-paleta-petroleo,
+html.jic-paleta-petroleo > body {
+  --accent-color: var(--jic-color-petroleo);
   --hs-text-on-accent: #ffffff;
+  --jic-marca: #0f3b46;
 }
-html:root.jic-paleta-uva,
-html.jic-paleta-uva > body {
-  --accent-color: var(--jic-color-uva);
+html:root.jic-paleta-indigo,
+html.jic-paleta-indigo > body {
+  --accent-color: var(--jic-color-indigo);
   --hs-text-on-accent: #ffffff;
+  --jic-marca: #262d58;
 }
-html:root.jic-paleta-granate,
-html.jic-paleta-granate > body {
-  --accent-color: var(--jic-color-granate);
+html:root.jic-paleta-grafito,
+html.jic-paleta-grafito > body {
+  --accent-color: var(--jic-color-grafito);
   --hs-text-on-accent: #ffffff;
+  --jic-marca: #263040;
 }
 html:root.theme-dark[class*='jic-paleta-'],
 html[class*='jic-paleta-'] > body.theme-dark {
@@ -89,8 +94,8 @@ html[class*='jic-paleta-'] > body.theme-dark {
 }
 
 /* Compacto web: con la clase en <html> (la que ya pone el ThemeService de HSCloud) o en cualquier contenedor. */
-:root.dx-compact,
-.dx-compact,
+:root.hs-compact,
+.hs-compact,
 .jic-compacto {
   --jic-alto: 24px;
   --jic-tam: 12px;

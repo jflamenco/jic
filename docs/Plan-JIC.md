@@ -311,3 +311,5 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   la app lo pone en cualquier contenedor (HSCloud lo pone en `*`), Chrome deja de lado `::-webkit-scrollbar` y pinta la
   barra nativa con flechas; era la causa de que el menú de HSCloud siguiera con la barra nativa. Se comprobó en el CSS
   compilado de HSCloud que la regla de JIC gana por especificidad; falta verlo en el navegador del usuario.
+- 2026-12-27: las paletas pasan a `azul`, `petroleo`, `indigo` y `grafito` (turquesa, uva y granate se confundían con los
+  estados clínicos o los de error), y la apariencia `marca` usa un tono profundo con texto claro (usuario, 2026-12-27).

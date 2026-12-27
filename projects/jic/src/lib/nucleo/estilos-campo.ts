@@ -13,11 +13,11 @@ export const ESTILOS_CAMPO = `
   --fondo-caja: var(--jic-fondo-control);
   position: relative; display: flex; align-items: center; gap: 2px;
   min-block-size: var(--jic-alto); padding-inline: 2px;
-  background: var(--fondo-caja); border: 1px solid var(--jic-borde); border-radius: var(--jic-radio);
+  background: var(--fondo-caja); border: 1px solid var(--jic-borde-control); border-radius: var(--jic-radio);
   transition: border-color var(--jic-transicion), box-shadow var(--jic-transicion), background var(--jic-transicion);
 }
-.caja[data-modo='filled'] { --fondo-caja: color-mix(in srgb, var(--jic-texto) 5%, var(--jic-fondo-control)); border-color: transparent; border-block-end-color: var(--jic-borde); border-end-start-radius: 0; border-end-end-radius: 0; }
-.caja[data-modo='underlined'] { --fondo-caja: transparent; border-color: transparent; border-block-end-color: var(--jic-borde); border-radius: 0; }
+.caja[data-modo='filled'] { --fondo-caja: color-mix(in srgb, var(--jic-texto) 5%, var(--jic-fondo-control)); border-color: transparent; border-block-end-color: var(--jic-borde-control); border-end-start-radius: 0; border-end-end-radius: 0; }
+.caja[data-modo='underlined'] { --fondo-caja: transparent; border-color: transparent; border-block-end-color: var(--jic-borde-control); border-radius: 0; }
 .caja:hover { border-color: color-mix(in srgb, var(--jic-texto) 35%, var(--jic-borde)); }
 .caja[data-modo='filled']:hover, .caja[data-modo='underlined']:hover { border-color: transparent; border-block-end-color: color-mix(in srgb, var(--jic-texto) 45%, var(--jic-borde)); }
 .caja.foco { border-color: var(--jic-acento); box-shadow: 0 0 0 1px var(--jic-acento); }

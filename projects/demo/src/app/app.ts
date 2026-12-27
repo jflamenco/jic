@@ -135,9 +135,9 @@ export class App {
   })();
   protected readonly paletas: { id: JicPaletaNombre; text: string }[] = [
     { id: 'azul', text: 'Azul' },
-    { id: 'turquesa', text: 'Turquesa' },
-    { id: 'uva', text: 'Uva' },
-    { id: 'granate', text: 'Granate' },
+    { id: 'petroleo', text: 'Petróleo' },
+    { id: 'indigo', text: 'Índigo' },
+    { id: 'grafito', text: 'Grafito' },
   ];
   protected readonly menuAbierto = signal(true);
   protected readonly alternarMenu = () => this.menuAbierto.update((v) => !v);
