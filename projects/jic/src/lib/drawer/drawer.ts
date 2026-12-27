@@ -60,7 +60,12 @@ const MARGEN_FLOTANTE = 8;
       overflow: hidden;
       transition: inline-size var(--duracion) cubic-bezier(0.2, 0, 0, 1);
     }
+    /* El panel le da su alto al contenido, como dx-drawer: un menú con height 100% se desplaza solo. Sin esto crecía con
+       sus ítems, el que se desplazaba era el panel y la rueda no hacía nada sobre el menú, que no deja pasar su scroll
+       (overscroll-behavior: contain). */
     .interior {
+      display: flex;
+      flex-direction: column;
       block-size: 100%;
       inline-size: var(--ancho);
       overflow: hidden auto;
@@ -80,6 +85,10 @@ const MARGEN_FLOTANTE = 8;
     :host(.slide.en-riel) .interior {
       inline-size: var(--ancho);
       transform: none;
+    }
+    .interior > :not(.marca) {
+      flex: 1 1 0;
+      min-block-size: 0;
     }
     .contenido {
       position: relative;
@@ -168,8 +177,6 @@ const MARGEN_FLOTANTE = 8;
       inline-size: 100%;
     }
     :host(.jic-lateral) .interior {
-      display: flex;
-      flex-direction: column;
       background: var(--jic-fondo);
       box-shadow: 0 0 24px color-mix(in srgb, #000 10%, transparent);
     }
@@ -186,10 +193,6 @@ const MARGEN_FLOTANTE = 8;
     :host(.en-riel) .marca {
       margin-inline: 0;
       justify-content: center;
-    }
-    .menu {
-      flex: 1;
-      min-block-size: 0;
     }
     :host(.jic-riel) .interior {
       background: var(--jic-fondo-pagina);

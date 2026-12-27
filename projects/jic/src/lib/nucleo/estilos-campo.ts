@@ -53,6 +53,12 @@ input, textarea {
   flex: 1; min-inline-size: 0; block-size: calc(var(--jic-alto) - 2px); padding: 0 calc(var(--jic-relleno-x) - 2px);
   border: 0; outline: 0; background: transparent; color: inherit; font: inherit;
 }
+/* El autocompletado del navegador pinta su propio fondo claro y texto oscuro: en el tema oscuro el campo quedaba blanco
+   (login de HSCloud). Se le devuelve el fondo y el texto de la caja; la transición larga evita el destello del fondo. */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--jic-texto); caret-color: var(--jic-texto);
+  box-shadow: 0 0 0 1000px var(--fondo-caja) inset; transition: background-color 100000s;
+}
 input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--jic-texto) 45%, transparent); }
 input[readonly] { cursor: default; }
 

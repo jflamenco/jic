@@ -293,4 +293,11 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: con `showCheckBoxesMode="always"` tocar la fila ya no la tilda: sólo la casilla (usuario, 2026-12-27; en
   HSCloud, abrir una cuenta por pagar la tildaba). Marcar con toda la fila queda para los ítems de Control de accesos.
   Prueba en `pruebas/grilla.spec.ts`. `onClick` sigue eligiendo la fila tocada, y Ctrl la suma.
+- 2026-12-27 (prueba del usuario sin DevExtreme): once nombres de ícono de DevExtreme que usa HSCloud no tenían par en
+  Flaticon (`eyeopen`, `eyeclose`, `help`, `runner`, `fullscreen`, `attach`, `card`, `repeat`, `errorcircle`,
+  `fieldchooser`, `columnfield`) y dibujaban un botón vacío, como el ojo de la contraseña del login; pruebas en
+  `nucleo/iconos.spec.ts`, y el `verificar-estilos` de HSCloud avisa de cualquier otro. El autocompletado del navegador
+  ya no pinta el campo de claro en el tema oscuro. El drawer le da su alto al contenido del panel: el menú se desplaza
+  solo y la rueda lo mueve (antes se desplazaba el panel y el menú, con `overscroll-behavior: contain`, se tragaba la
+  rueda). Estilo: lo prueba el usuario en el navegador.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
