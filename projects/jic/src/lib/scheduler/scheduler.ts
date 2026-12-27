@@ -254,6 +254,10 @@ export interface SchedulerOptionChangedEvent extends EventoBase {
       text-align: end;
       transform: translateY(-0.6em);
     }
+    /* La primera hora no tiene línea encima: subida, la tapa la cabecera de los días. */
+    .hora:first-child {
+      transform: none;
+    }
     .columna {
       position: relative;
       border-inline-start: 1px solid var(--jic-borde);
@@ -294,7 +298,11 @@ export interface SchedulerOptionChangedEvent extends EventoBase {
       user-select: none;
       touch-action: none;
     }
+    /* Una cita corta no cabe en dos renglones: título y hora van seguidos y sólo bajan si no caben a lo ancho. */
     .tiempo .cita {
+      flex-flow: row wrap;
+      align-content: flex-start;
+      column-gap: 6px;
       position: absolute;
       z-index: 1;
       margin-inline: 1px 2px;
@@ -310,6 +318,7 @@ export interface SchedulerOptionChangedEvent extends EventoBase {
       pointer-events: none;
     }
     .titulo-cita {
+      max-inline-size: 100%;
       font-weight: 600;
       overflow: hidden;
       text-overflow: ellipsis;

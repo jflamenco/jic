@@ -283,6 +283,9 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: en el calendario, pasar el puntero por un día del mes anterior o siguiente (o un año fuera de la década)
   ya no cambia lo que se ve: el puntero sólo movía el cursor, y el cursor decide el mes. El usuario lo vio en el
   selector de fecha. Prueba en fechas.spec.ts; 207 pruebas pasan.
+- 2026-12-27: en las vistas de Día y Semana del planificador la etiqueta de la primera hora ya no queda tapada por la
+  cabecera de los días, y una cita corta pone título y hora seguidos en vez de en dos renglones. Es sólo de estilo
+  (jsdom no mide alturas): lo prueba el usuario en el navegador.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
