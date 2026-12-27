@@ -211,7 +211,7 @@ const mismoDia = (a: Date | null, b: Date | null) =>
           [class.foco]="esFoco(c.fecha)"
           [attr.aria-selected]="esElegida(c.fecha)"
           (click)="tocar(c.fecha, $event)"
-          (pointerenter)="cursor.set(c.fecha)"
+          (pointerenter)="!c.fuera && cursor.set(c.fecha)"
         >
           @if (plantillaCelda(); as t) {
             <ng-container *ngTemplateOutlet="t; context: { $implicit: { date: c.fecha, text: c.texto, view: nivel() } }" />

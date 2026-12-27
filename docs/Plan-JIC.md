@@ -280,6 +280,9 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   entero en la pantalla; antes se acomodaba por el ancho del botón y quedaba cortado a la derecha (el usuario lo vio en
   el panel del Censo). Vale para todo lo que usa el desplegable: combos, etiquetas, fechas y menús. Prueba en
   listas.spec.ts; 206 pruebas pasan.
+- 2026-12-27: en el calendario, pasar el puntero por un día del mes anterior o siguiente (o un año fuera de la década)
+  ya no cambia lo que se ve: el puntero sólo movía el cursor, y el cursor decide el mes. El usuario lo vio en el
+  selector de fecha. Prueba en fechas.spec.ts; 207 pruebas pasan.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
