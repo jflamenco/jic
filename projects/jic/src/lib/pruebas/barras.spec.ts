@@ -192,6 +192,18 @@ describe('jic-drawer y jic-tree-view', () => {
     expect(filas().length).toBe(2);
   });
 
+  it('el contenido del panel toma el alto del panel (la plantilla es del que usa el drawer, no del drawer)', async () => {
+    const { cajon } = await crear();
+    const raiz = cajon.querySelector('.interior')!.firstElementChild as HTMLElement;
+    expect([getComputedStyle(raiz).flexGrow, getComputedStyle(raiz).minHeight]).toEqual(['1', '0px']);
+  });
+
+  it('focus() lleva al buscador del menú, como Ctrl+K en HSCloud', async () => {
+    const { arbol, f } = await crear();
+    arbol.focus();
+    expect(document.activeElement).toBe(f.nativeElement.querySelector('.buscar'));
+  });
+
   it('el filtro deja lo que coincide con sus grupos', async () => {
     const { f, filas } = await crear();
     const buscar = f.nativeElement.querySelector('.buscar') as HTMLInputElement;

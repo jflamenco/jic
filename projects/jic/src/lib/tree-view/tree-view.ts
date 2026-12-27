@@ -242,6 +242,7 @@ export interface TreeViewItemEvent {
   template: `
     @if (searchEnabled() && !enRiel()) {
       <input
+        #buscar
         class="buscar"
         type="search"
         [placeholder]="searchEditorOptions()?.placeholder ?? 'Buscar'"
@@ -379,6 +380,7 @@ export class JicTreeView {
   private readonly plantillas = contentChildren(JicTemplate);
   protected readonly plantillaItem = computed(() => plantillaPorNombre(this.plantillas(), this.itemTemplate()));
   private readonly arbol = viewChild.required<ElementRef<HTMLElement>>('arbol');
+  private readonly buscar = viewChild<ElementRef<HTMLInputElement>>('buscar');
   private readonly plantillaFlotante = viewChild.required<TemplateRef<unknown>>('capaFlotante');
   protected readonly anchoCss = computed(() => aCss(this.width()));
   protected readonly altoCss = computed(() => aCss(this.height()));
@@ -586,6 +588,12 @@ export class JicTreeView {
     if (!destino) return;
     e.preventDefault();
     destino.focus();
+  }
+
+  /** Como `focus()` de DevExtreme: al buscador si lo hay a la vista; si no, a la fila activa. */
+  focus(): void {
+    const destino = this.buscar()?.nativeElement ?? this.arbol().nativeElement.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
+    destino?.focus();
   }
 
   protected enfocarPrimera(e: Event): void {

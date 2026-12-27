@@ -304,3 +304,6 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: las paletas exponen su color en `--jic-color-turquesa|uva|granate` (claro y oscuro), y el acento de cada
   paleta sale de ahí: así una pantalla de preferencias pinta la muestra de una paleta que no es la vigente. El texto
   sobre el acento en el oscuro queda en una sola regla para las tres.
+- 2026-12-27: el drawer sí le da el alto a la plantilla `panel` (la regla anterior no la alcanzaba por el encapsulado:
+  la plantilla es del componente que usa el drawer; ahora va con `::ng-deep`, también dentro de `.menu` en lateral), con
+  su prueba. `jic-tree-view` gana `focus()`, como DevExtreme: al buscador si está a la vista, si no a la fila activa.

@@ -86,9 +86,15 @@ const MARGEN_FLOTANTE = 8;
       inline-size: var(--ancho);
       transform: none;
     }
-    .interior > :not(.marca) {
+    /* La plantilla 'panel' es del componente que usa el drawer: sin ::ng-deep el encapsulado la deja fuera de la regla. */
+    .interior > ::ng-deep :not(.marca),
+    .menu > ::ng-deep * {
       flex: 1 1 0;
       min-block-size: 0;
+    }
+    .menu {
+      display: flex;
+      flex-direction: column;
     }
     .contenido {
       position: relative;
