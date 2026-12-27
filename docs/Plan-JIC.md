@@ -301,3 +301,6 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   solo y la rueda lo mueve (antes se desplazaba el panel y el menú, con `overscroll-behavior: contain`, se tragaba la
   rueda). Estilo: lo prueba el usuario en el navegador.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
+- 2026-12-27: las paletas exponen su color en `--jic-color-turquesa|uva|granate` (claro y oscuro), y el acento de cada
+  paleta sale de ahí: así una pantalla de preferencias pinta la muestra de una paleta que no es la vigente. El texto
+  sobre el acento en el oscuro queda en una sola regla para las tres.
