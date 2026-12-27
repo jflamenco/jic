@@ -262,6 +262,10 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: la fila de títulos de columna mide como la de DevExtreme Fluent: 48 px en normal y 36 en compacto
   (`padding-block` y `line-height` salen de `--jic-alto`). Con el aire de las filas de datos medía 34 y se veía apretada
   junto a las grillas aún sin migrar (el usuario, en Contratos). Las filas de datos no cambian.
+- 2026-12-27: la etiqueta en el borde (static y floating) ya no se corta. Con contorno, el campo deja arriba medio
+  renglón para ella, como DevExtreme en Fluent (`margin-top` de 7.5 px); sin eso la primera fila de un formulario bajo una
+  cabecera o dentro de un scroll perdía la parte de arriba. Y su ancho tope se divide por la escala (.82): antes se cortaba
+  con puntos suspensivos aunque quedara campo libre (el usuario lo vio en el formulario de contrato).
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.

@@ -10,6 +10,7 @@ import { JicSelectBox } from '../select-box/select-box';
 import { JicTagBox } from '../tag-box/tag-box';
 import { JicDateBox } from '../date-box/date-box';
 import { JicTextArea } from '../text-area/text-area';
+import { ESTILOS_CAMPO } from '../nucleo/estilos-campo';
 
 @Component({
   imports: [JicTextBox, JicNumberBox, JicCheckBox],
@@ -259,5 +260,27 @@ describe('editores con label', () => {
     for (const s of ['jic-select-box', 'jic-tag-box'])
       expect(el.querySelector<HTMLInputElement>(`${s} input`)!.placeholder).toBe('Seleccionar...');
     expect(getComputedStyle(el.querySelector('jic-text-area textarea')!).resize).toBe('none');
+  });
+});
+
+@Component({
+  imports: [JicTextBox, JicSelectBox, JicDateBox],
+  template: `
+    <jic-text-box style="--jic-tam: 14px; width: 200px" label="Referencia (n.º del documento)" labelMode="static" />
+    <jic-select-box style="--jic-tam: 14px" label="Clase" labelMode="floating" [items]="[]" />
+    <jic-date-box style="--jic-tam: 14px" label="Empieza" labelMode="static" stylingMode="filled" />
+    <jic-text-box style="--jic-tam: 14px" label="Fuera" labelMode="outside" />
+  `,
+})
+class AnfitrionEtiquetaEnElBorde {}
+
+describe('etiqueta en el borde', () => {
+  it('el campo con contorno deja arriba el lugar de su etiqueta, como DevExtreme en Fluent, y la etiqueta usa todo el ancho', async () => {
+    const f = TestBed.createComponent(AnfitrionEtiquetaEnElBorde);
+    await f.whenStable();
+    const cajas = [...f.nativeElement.querySelectorAll('.caja')] as HTMLElement[];
+    expect(cajas.map((c) => getComputedStyle(c).marginTop)).toEqual(['7.56px', '7.56px', '0px', '0px']);
+    // jsdom no resuelve calc() con %: se vigila la regla. Achicada a .82, el tope se divide para que use todo el campo.
+    expect(ESTILOS_CAMPO.replace(/\s+/g, ' ')).toMatch(/\.etiqueta\.arriba \{[^}]*max-inline-size: calc\(\(100% - 2 \* var\(--jic-relleno-x\)\) \/ \.82\)/);
   });
 });
