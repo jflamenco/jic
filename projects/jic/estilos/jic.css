@@ -248,6 +248,12 @@ html[class*='jic-paleta-'] > body.theme-dark {
 .jic-desplazable:not(.jic-siempre):not(:hover):not(:focus-within)::-webkit-scrollbar-thumb {
   background-color: transparent;
 }
+/* scrollbar-color se hereda: con él (o scrollbar-width) puesto por la app en un contenedor, Chrome deja de lado
+   ::-webkit-scrollbar y pinta la barra nativa, con flechas. Aquí vuelven a auto. */
+.jic-desplazable {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
 @supports not selector(::-webkit-scrollbar) {
   .jic-desplazable {
     scrollbar-width: thin;

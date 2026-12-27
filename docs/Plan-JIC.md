@@ -307,3 +307,7 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: el drawer sí le da el alto a la plantilla `panel` (la regla anterior no la alcanzaba por el encapsulado:
   la plantilla es del componente que usa el drawer; ahora va con `::ng-deep`, también dentro de `.menu` en lateral), con
   su prueba. `jic-tree-view` gana `focus()`, como DevExtreme: al buscador si está a la vista, si no a la fila activa.
+- 2026-12-27: `.jic-desplazable` vuelve `scrollbar-width` y `scrollbar-color` a `auto`. `scrollbar-color` se hereda: si
+  la app lo pone en cualquier contenedor (HSCloud lo pone en `*`), Chrome deja de lado `::-webkit-scrollbar` y pinta la
+  barra nativa con flechas; era la causa de que el menú de HSCloud siguiera con la barra nativa. Se comprobó en el CSS
+  compilado de HSCloud que la regla de JIC gana por especificidad; falta verlo en el navegador del usuario.
