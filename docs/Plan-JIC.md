@@ -251,6 +251,8 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   (`overflow-x: clip`), y la etiqueta de un editor sobre su borde ya no se corta.
 - 2026-12-27: la grilla toma todo el ancho de su contenedor (`inline-size: 100%`), como DevExtreme; dentro de una fila
   flex quedaba del ancho de sus columnas (Laboratorio en HSCloud). `[width]` lo sigue cambiando.
+- 2026-12-27: `migrar.mjs` también pasa a JIC los selectores de etiqueta de las hojas (`dx-select-box {` →
+  `jic-select-box {`); antes dejaba el estilo sin aplicar (el selector de plantilla del informe de imagen quedó angosto).
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
