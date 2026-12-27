@@ -276,6 +276,10 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-27: `DataSource` de JIC acepta en `store` el store de un servicio que sigue en DevExtreme. En ejecución ya se
   envolvía; sólo el tipo lo rechazaba, y Gerencial (receta de producto, insumos paginados) no compilaba. Prueba en
   datos.spec.ts; 205 pruebas pasan.
+- 2026-12-27: el desplegable con ancho `auto` (menú «Más» de un panel derecho) se corre por lo que mide ya abierto y cabe
+  entero en la pantalla; antes se acomodaba por el ancho del botón y quedaba cortado a la derecha (el usuario lo vio en
+  el panel del Censo). Vale para todo lo que usa el desplegable: combos, etiquetas, fechas y menús. Prueba en
+  listas.spec.ts; 206 pruebas pasan.
 - Encontrado de paso en HSCloud (no se tocó): `onCellClick` del planificador lee `cellData.startDate` del evento, pero el
   evento trae la celda en `e.cellData`, así que con DevExtreme y con JIC siempre toma la fecha de hoy.
 - Sin probar aún: ver las pantallas migradas y las tres apariencias en un navegador con sesión real de HSCloud.
