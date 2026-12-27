@@ -34,6 +34,7 @@ export const WIDGETS: Record<string, Type<unknown>> = {
   dxDateBox: JicDateBox,
   dxDateRangeBox: JicDateRangeBox,
   dxHtmlEditor: JicHtmlEditor,
+  dxLookup: JicSelectBox,
   dxNumberBox: JicNumberBox,
   dxRadioGroup: JicRadioGroup,
   dxSelectBox: JicSelectBox,
@@ -72,6 +73,10 @@ export class JicWidget {
         entradas = new Set(meta.inputs.map((i) => i.templateName));
         salidas = new Set(meta.outputs.map((o) => o.templateName));
         ref = vcr.createComponent(tipo) as typeof ref;
+        // dx-lookup es el combo con búsqueda; creado aquí no lleva la etiqueta jic-lookup que lo activa.
+        if (this.jicWidget().endsWith('Lookup') && this.jicWidgetOptions()?.['searchEnabled'] === undefined) {
+          ref!.setInput('searchEnabled', true);
+        }
         this.instancia.set(ref!.instance);
         const r = ref!;
         (r.instance as unknown as { ajustarEntrada?: (n: string, v: unknown) => boolean }).ajustarEntrada = (n, v) => {
