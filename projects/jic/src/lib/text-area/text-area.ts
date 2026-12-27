@@ -28,11 +28,11 @@ import { Medida, aCss } from '../nucleo/medida';
         block-size: 100%;
         min-block-size: calc(var(--jic-alto) * 2);
         padding-block: 6px;
-        resize: vertical;
+        /* Sin el tirador para cambiar el tamaño, como DevExtreme en Fluent. */
+        resize: none;
         line-height: 1.43;
       }
       .auto textarea {
-        resize: none;
         overflow: hidden;
       }
       .etiqueta:not(.arriba) {

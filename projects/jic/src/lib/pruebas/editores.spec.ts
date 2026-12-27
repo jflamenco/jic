@@ -7,6 +7,9 @@ import { JicTextBox, JicTextBoxModule } from '../text-box/text-box';
 import { JicSwitchModule } from '../switch/switch';
 import { JicWidget } from '../toolbar/widget';
 import { JicSelectBox } from '../select-box/select-box';
+import { JicTagBox } from '../tag-box/tag-box';
+import { JicDateBox } from '../date-box/date-box';
+import { JicTextArea } from '../text-area/text-area';
 
 @Component({
   imports: [JicTextBox, JicNumberBox, JicCheckBox],
@@ -228,5 +231,33 @@ describe('option() en un control creado por widget, y getButton', () => {
     await f.whenStable();
     expect(combo!.option('items')).toEqual(['B', 'C']);
     expect(combo!.option('value')).toBeNull();
+  });
+});
+
+// Los editores con `label` y sin `labelMode`, como DevExtreme en Fluent (el tema de HSCloud): la etiqueta va fuera.
+@Component({
+  imports: [JicTextBox, JicNumberBox, JicSelectBox, JicTagBox, JicDateBox, JicTextArea],
+  template: `
+    <jic-text-box label="Etiqueta" />
+    <jic-number-box label="Etiqueta" />
+    <jic-select-box label="Etiqueta" [items]="[]" />
+    <jic-tag-box label="Etiqueta" [items]="[]" />
+    <jic-date-box label="Etiqueta" />
+    <jic-text-area label="Etiqueta" />
+  `,
+})
+class AnfitrionEtiquetas {}
+
+describe('editores con label', () => {
+  it('ponen la etiqueta fuera del campo y los combos dicen «Seleccionar...», como DevExtreme en Fluent', async () => {
+    const f = TestBed.createComponent(AnfitrionEtiquetas);
+    await f.whenStable();
+    const el: HTMLElement = f.nativeElement;
+    const editores = [...el.children];
+    expect(editores.length).toBe(6);
+    for (const e of editores) expect(e.querySelector('.etiqueta-fuera')?.textContent?.trim(), e.tagName).toBe('Etiqueta');
+    for (const s of ['jic-select-box', 'jic-tag-box'])
+      expect(el.querySelector<HTMLInputElement>(`${s} input`)!.placeholder).toBe('Seleccionar...');
+    expect(getComputedStyle(el.querySelector('jic-text-area textarea')!).resize).toBe('none');
   });
 });

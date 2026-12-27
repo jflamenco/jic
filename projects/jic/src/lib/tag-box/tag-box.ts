@@ -326,7 +326,7 @@ export class JicTagBox<T = any> extends JicEditor<any[]> {
   }
 
   protected override placeholderPorDefecto(): string {
-    return 'Seleccione...';
+    return 'Seleccionar...';
   }
 
   protected override estaVacio(v: unknown[] | null | undefined): boolean {
