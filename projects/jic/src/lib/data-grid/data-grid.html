@@ -321,7 +321,7 @@
                     [class.modificada]="edicion.modificada(r.clave, col)"
                     [class.invalida]="!!edicion.error(r.clave, col)"
                     [attr.title]="edicion.error(r.clave, col)"
-                    (keydown)="editando && teclaEnEdicion($event)"
+                    (keydown)="editando ? teclaEnEdicion($event) : undefined"
                     [class.fija-izq]="p.fija === 'left'"
                     [class.fija-der]="p.fija === 'right'"
                     [style.left.px]="p.fija === 'left' ? desplazamientoDe(p) : null"

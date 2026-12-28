@@ -120,7 +120,7 @@ export function formatoDeSerializacion(valor: unknown): string | null {
           (focus)="entrar($event)"
           (blur)="salir($event)"
           (keydown)="teclado($event)"
-          (click)="openOnFieldClick() && abrir()"
+          (click)="openOnFieldClick() ? abrir() : undefined"
         />
         @if (etiquetaDentro()) {
           <label class="etiqueta" [class.arriba]="etiquetaArriba()" [for]="idCampo()">{{ label() }}</label>

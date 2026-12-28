@@ -383,7 +383,8 @@ tfoot td {
   inset-block-end: 0;
   z-index: 1;
   border-block-start: 1px solid var(--jic-borde);
-  background: var(--jic-fondo);
+  /* Mezcla opaca: el pie queda fijo y las filas pasan por debajo. */
+  background: color-mix(in srgb, var(--jic-acento) 10%, var(--jic-fondo));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

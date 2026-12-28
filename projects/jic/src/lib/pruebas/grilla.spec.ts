@@ -65,7 +65,29 @@ class Anfitrion {
   readonly esPendiente = (e: { row: { data: { pagada: boolean } } }) => !e.row.data.pagada;
 }
 
+@Component({
+  imports: [JicDataGridModule],
+  template: `
+    <jic-data-grid [dataSource]="datos" keyExpr="id">
+      <jici-column dataField="monto" cellTemplate="caja" />
+      <div *jicTemplate="let c of 'caja'"><input /></div>
+    </jic-data-grid>
+  `,
+})
+class ConCampoEnCelda {
+  readonly datos = facturas;
+}
+
 describe('jic-data-grid', () => {
+  // Un manejador de plantilla que devuelve false hace preventDefault: la celda dejaba el campo sin poder escribir.
+  it('deja escribir en un campo puesto en una celda por plantilla', async () => {
+    const f = TestBed.createComponent(ConCampoEnCelda);
+    await esperar(f);
+    const tecla = new KeyboardEvent('keydown', { key: '7', bubbles: true, cancelable: true });
+    (f.nativeElement as HTMLElement).querySelector('tbody input')!.dispatchEvent(tecla);
+    expect(tecla.defaultPrevented).toBe(false);
+  });
+
   afterEach(() => document.querySelectorAll('.desplegable').forEach((n) => n.remove()));
 
   const crear = async () => {

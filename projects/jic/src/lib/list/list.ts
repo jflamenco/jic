@@ -101,7 +101,7 @@ export interface ListItemEvent<T> {
   template: `
     @if (grouped()) {
       @for (g of fuente.items(); track $index) {
-        <div class="grupo" [class.plegable]="collapsibleGroups()" (click)="collapsibleGroups() && plegar($index)">
+        <div class="grupo" [class.plegable]="collapsibleGroups()" (click)="collapsibleGroups() ? plegar($index) : undefined">
           @if (collapsibleGroups()) {
             <jic-icono [nombre]="plegados().has($index) ? 'angle-small-right' : 'angle-small-down'" />
           }
