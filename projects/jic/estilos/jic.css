@@ -63,12 +63,14 @@
   --jic-color-petroleo: #0f5e6e;
   --jic-color-indigo: #3f4a8a;
   --jic-color-grafito: #3d4a5c;
+  --jic-color-rosa: #9c3d68;
 }
 html:root.theme-dark,
 html > body.theme-dark {
   --jic-color-petroleo: #5aaebd;
   --jic-color-indigo: #98a3e0;
   --jic-color-grafito: #9fb0c8;
+  --jic-color-rosa: #e39ab9;
 }
 html:root.jic-paleta-petroleo,
 html.jic-paleta-petroleo > body {
@@ -87,6 +89,12 @@ html.jic-paleta-grafito > body {
   --accent-color: var(--jic-color-grafito);
   --hs-text-on-accent: #ffffff;
   --jic-marca: #263040;
+}
+html:root.jic-paleta-rosa,
+html.jic-paleta-rosa > body {
+  --accent-color: var(--jic-color-rosa);
+  --hs-text-on-accent: #ffffff;
+  --jic-marca: #4a1f33;
 }
 html:root.theme-dark[class*='jic-paleta-'],
 html[class*='jic-paleta-'] > body.theme-dark {

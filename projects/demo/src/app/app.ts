@@ -138,6 +138,7 @@ export class App {
     { id: 'petroleo', text: 'Petróleo' },
     { id: 'indigo', text: 'Índigo' },
     { id: 'grafito', text: 'Grafito' },
+    { id: 'rosa', text: 'Rosa' },
   ];
   protected readonly menuAbierto = signal(true);
   protected readonly alternarMenu = () => this.menuAbierto.update((v) => !v);

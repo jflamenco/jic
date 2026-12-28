@@ -25,6 +25,7 @@ const cuentas = [
     />
     <jic-select-box id="b" [dataSource]="remoto" valueExpr="id" displayExpr="nombre" [(value)]="remota" />
     <jic-select-box id="c" [items]="['Contado', 'Crédito']" [(value)]="forma" />
+    <jic-select-box id="d" [items]="['Femenino']" displayExpr="" valueExpr="" [value]="'Femenino'" />
   `,
 })
 class Anfitrion {
@@ -106,5 +107,10 @@ describe('jic-select-box', () => {
     opciones()[1].click();
     await f.whenStable();
     expect(a.forma()).toBe('Crédito');
+  });
+
+  it('una expresión vacía es «sin expresión»: un arreglo de textos se ve', async () => {
+    const { campo } = await montar();
+    expect(campo('d').value).toBe('Femenino');
   });
 });

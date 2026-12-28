@@ -52,13 +52,14 @@ export class FuenteDeLista<T = any> {
   readonly valorDe = (item: T | null | undefined): unknown => {
     if (item == null) return null;
     const e = this.o.valueExpr();
-    return e == null || e === 'this' ? item : leerCampo(item, e as Selector<T>);
+    // '' es «sin expresión», como en dxSelectBox: hay envoltorios que la mandan por defecto.
+    return !e || e === 'this' ? item : leerCampo(item, e as Selector<T>);
   };
 
   readonly textoDe = (item: T | null | undefined): string => {
     if (item == null) return '';
     const e = this.o.displayExpr();
-    const v = e == null ? item : leerCampo(item, e as Selector<T>);
+    const v = !e ? item : leerCampo(item, e as Selector<T>);
     return v == null ? '' : typeof v === 'object' ? '' : String(v);
   };
 
@@ -81,7 +82,7 @@ export class FuenteDeLista<T = any> {
         this.items.set([]);
         return;
       }
-      const expr = this.o.searchExpr() ?? this.o.displayExpr() ?? 'this';
+      const expr = this.o.searchExpr() ?? (this.o.displayExpr() || 'this');
       this.ds.searchExpr(expr as Selector<T> | Selector<T>[]);
       this.ds.searchOperation(this.o.searchMode());
       this.ds.searchValue(texto || null);
@@ -118,7 +119,7 @@ export class FuenteDeLista<T = any> {
   async itemDe(valor: unknown): Promise<T | null> {
     if (valor == null) return null;
     const e = this.o.valueExpr();
-    if (e == null || e === 'this') return valor as T;
+    if (!e || e === 'this') return valor as T;
     const enLista = this.items().find((i) => this.valorDe(i) === valor) ?? this.conocidos.get(valor);
     if (enLista) return enLista;
     if (!this.ds) return null;

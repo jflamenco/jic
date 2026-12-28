@@ -25,7 +25,7 @@ export type JicAparienciaNombre = 'marca' | 'flotante' | 'riel' | 'lateral';
  * La paleta de color de la app: `azul` es la de HSCloud; las otras cambian el acento (y con él la marca, la selección y
  * el foco) en el tema claro y en el oscuro. Los colores de los gráficos no cambian: son datos, no marca.
  */
-export type JicPaletaNombre = 'azul' | 'petroleo' | 'indigo' | 'grafito';
+export type JicPaletaNombre = 'azul' | 'petroleo' | 'indigo' | 'grafito' | 'rosa';
 
 export interface JicConfig {
   /** La apariencia de toda la app. Por defecto `flotante`. */
