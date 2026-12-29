@@ -41,6 +41,13 @@ export class FuenteDeLista<T = any> {
         this.items.set(Array.isArray(fuente) ? fuente : []);
         if (Array.isArray(fuente)) this.cargada.set(true);
         else if (this.o.cargarAlCambiar()) void this.recargar();
+        // Como en DevExtreme: la pantalla puede recargar ella la fuente (getDataSource().reload() al abrir), y esa carga
+        // descarta la que había empezado el control. Sin escucharla, la lista quedaba vacía y «cargando» para siempre.
+        this.ds?.on('changed', () => {
+          this.items.set([...this.ds!.items()]);
+          this.cargada.set(true);
+        });
+        this.ds?.on('loadingChanged', (v) => this.cargando.set(v as boolean));
       });
     });
     inject(DestroyRef).onDestroy(() => {

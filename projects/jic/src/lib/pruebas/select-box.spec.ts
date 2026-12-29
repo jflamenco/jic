@@ -26,6 +26,7 @@ const cuentas = [
     <jic-select-box id="b" [dataSource]="remoto" valueExpr="id" displayExpr="nombre" [(value)]="remota" />
     <jic-select-box id="c" [items]="['Contado', 'Crédito']" [(value)]="forma" />
     <jic-select-box id="d" [items]="['Femenino']" displayExpr="" valueExpr="" [value]="'Femenino'" />
+    <jic-select-box id="e" [dataSource]="cruda" valueExpr="id" displayExpr="nombre" [searchEnabled]="true" (onOpened)="recargar($event)" />
   `,
 })
 class Anfitrion {
@@ -35,6 +36,15 @@ class Anfitrion {
   readonly forma = signal<string | null>(null);
   readonly cambios: SelectionChangedEvent<unknown>[] = [];
   pedidosPorClave: unknown[] = [];
+  readonly cruda = new CustomStore({
+    key: 'id',
+    loadMode: 'raw',
+    cacheRawData: false,
+    load: () => new Promise<typeof cuentas>((r) => setTimeout(() => r(cuentas), 0)),
+  });
+  recargar(e: { component: unknown }) {
+    void (e.component as { getDataSource(): DataSource<unknown> }).getDataSource().reload();
+  }
   readonly texto = (c: { codigo: string; nombre: string } | null) => (c ? `${c.codigo} ${c.nombre}` : '');
   readonly remoto = new DataSource({
     store: new CustomStore({
@@ -112,5 +122,14 @@ describe('jic-select-box', () => {
   it('una expresión vacía es «sin expresión»: un arreglo de textos se ve', async () => {
     const { campo } = await montar();
     expect(campo('d').value).toBe('Femenino');
+  });
+
+  it('la lista se llena aunque la pantalla recargue la fuente al abrirla', async () => {
+    const { f } = await montar();
+    (f.nativeElement.querySelector('#e .caja') as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 20));
+    await f.whenStable();
+    expect(opciones().map((o) => o.textContent?.trim())).toEqual(['Caja general', 'Bancos', 'Proveedores']);
+    expect(document.querySelector('.desplegable .mas')).toBeNull();
   });
 });
