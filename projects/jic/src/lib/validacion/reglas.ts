@@ -27,59 +27,76 @@ export interface ContextoDeRegla {
   formItem?: unknown;
 }
 
-/** Los textos de DevExtreme en español, para que los mensajes por defecto no cambien al migrar. */
-const MENSAJES: Record<TipoDeRegla, string> = {
-  required: 'Obligatorio',
-  email: 'El correo electrónico no es válido',
-  pattern: 'El valor no coincide con el patrón',
-  stringLength: 'La longitud del valor no es correcta',
-  range: 'El valor está fuera del rango',
-  numeric: 'El valor debe ser un número',
-  compare: 'Los valores no coinciden',
-  custom: 'El valor no es válido',
-  async: 'El valor no es válido',
+/** Los textos de `devextreme/localization/messages/es.json`, que HSCloud cargaba: sin nombre y con el nombre del campo. */
+const MENSAJES: Record<TipoDeRegla, [string, (n: string) => string]> = {
+  required: ['Obligatorio', (n) => `${n} es obligatorio`],
+  email: ['Email inválido', (n) => `${n} inválido`],
+  pattern: ['Valor no coincide con el patrón', (n) => `${n} no coincide con el patrón`],
+  stringLength: ['El tamaño del valor es incorrecto', (n) => `El tamaño de ${n} es incorrecto`],
+  range: ['Valor fuera de rango', (n) => `${n} fuera de rango`],
+  numeric: ['El valor debe ser un número', (n) => `${n} debe ser un número`],
+  compare: ['Valores no coinciden', (n) => `${n} no coinciden`],
+  custom: ['Valor inválido', (n) => `${n} inválido`],
+  async: ['Valor inválido', (n) => `${n} inválido`],
 };
 
 const CORREO = /^[\d\w.+_-]+@[\d\w._-]+\.[\w]+$/i;
 
 export function mensajeDe(regla: ValidationRule, nombre?: string): string {
   if (regla.message) return regla.message;
-  return regla.type === 'required' && nombre ? `${nombre} es obligatorio` : MENSAJES[regla.type];
+  const [simple, conNombre] = MENSAJES[regla.type];
+  return nombre ? conNombre(nombre) : simple;
+}
+
+/** La regla `required` de DevExtreme: null, `false` y el texto en blanco no cuentan; un arreglo, cada elemento. */
+function lleno(valor: unknown, recortar = true): boolean {
+  return cadaUno(valor, (v) => v != null && v !== false && (recortar ? String(v).trim() : String(v)) !== '');
+}
+
+/** DevExtreme valida un arreglo elemento por elemento, y uno vacío como null. */
+function cadaUno(valor: unknown, cumple: (v: unknown) => boolean): boolean {
+  return Array.isArray(valor) ? (valor.length ? valor.every(cumple) : cumple(null)) : cumple(valor);
 }
 
 export function vacio(valor: unknown): boolean {
-  return valor == null || valor === '' || (Array.isArray(valor) && valor.length === 0) || (typeof valor === 'string' && !valor.trim());
+  return !lleno(valor);
 }
 
 /** true si la regla se cumple; una promesa cuando es `async` o el `validationCallback` devuelve una. */
 export function cumpleRegla(regla: ValidationRule, valor: unknown, ctx: ContextoDeRegla = {}): boolean | Promise<boolean> {
-  if (regla.type === 'required')
-    return regla.trim === false ? valor != null && valor !== '' && !(Array.isArray(valor) && !valor.length) : !vacio(valor);
-  if (regla.ignoreEmptyValue !== false && vacio(valor) && regla.type !== 'custom' && regla.type !== 'async' && regla.type !== 'compare')
-    return true;
+  // Como en DevExtreme: email, pattern, numeric y range dejan pasar el vacío salvo `ignoreEmptyValue: false`; las demás, sólo con `true`.
+  const ignorar = ['email', 'pattern', 'numeric', 'range'].includes(regla.type)
+    ? regla.ignoreEmptyValue !== false
+    : !!regla.ignoreEmptyValue;
+  const porElemento = (cumple: (v: unknown) => boolean) => cadaUno(valor, (v) => (ignorar && vacio(v)) || cumple(v));
   switch (regla.type) {
+    case 'required':
+      return lleno(valor, regla.trim !== false);
     case 'email':
-      return CORREO.test(String(valor));
+      return porElemento((v) => CORREO.test(String(v)));
     case 'pattern': {
       const re = typeof regla.pattern === 'string' ? new RegExp(regla.pattern) : regla.pattern;
-      return !re || re.test(String(valor));
+      return porElemento((v) => !re || re.test(String(v)));
     }
     case 'numeric':
-      return valor !== '' && Number.isFinite(Number(valor));
+      return porElemento((v) => v !== '' && v != null && Number.isFinite(Number(v)));
+    case 'range':
+      return porElemento((v) => {
+        const n = comoNumero(v);
+        return (
+          v != null && v !== '' && (regla.min == null || n >= comoNumero(regla.min)) && (regla.max == null || n <= comoNumero(regla.max))
+        );
+      });
     case 'stringLength': {
-      const largo = String(regla.trim === false ? valor : String(valor).trim()).length;
-      return (regla.min == null || largo >= Number(regla.min)) && (regla.max == null || largo <= Number(regla.max));
-    }
-    case 'range': {
-      const n = comoNumero(valor);
-      return (regla.min == null || n >= comoNumero(regla.min)) && (regla.max == null || n <= comoNumero(regla.max));
+      const texto = regla.trim === false ? String(valor ?? '') : String(valor ?? '').trim();
+      if (ignorar && !texto) return true;
+      return (regla.min == null || texto.length >= Number(regla.min)) && (regla.max == null || texto.length <= Number(regla.max));
     }
     case 'compare':
-      return comparar(valor, regla.comparisonTarget?.(), regla.comparisonType ?? '==');
+      return porElemento((v) => comparar(v, regla.comparisonTarget?.(), regla.comparisonType ?? '=='));
     case 'custom':
     case 'async': {
-      if (!regla.validationCallback) return true;
-      if (regla.type === 'custom' && regla.ignoreEmptyValue && vacio(valor)) return true;
+      if (!regla.validationCallback || (ignorar && vacio(valor))) return true;
       const r = regla.validationCallback({ value: valor, rule: regla, ...ctx });
       return r instanceof Promise ? r.then(resultadoAsincrono, () => false) : !!r;
     }

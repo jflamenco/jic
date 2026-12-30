@@ -57,6 +57,15 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
   carga; una clase completa (`fi fi-tr-…`) o una imagen pasan tal cual. Los 102 nombres que usa HSCloud resuelven.
 - **Fechas del servidor**: «yyyy-MM-dd» se lee como día local, no UTC (el error que corre un día las fechas del PACS).
 - **El `onValueChanged` de los editores también avisa cambios hechos desde el código** (sin `e.event`), como DevExtreme.
+- **La validación valida cuando DevExtreme valida** (usuario, 2026-12-30: «que funcione tal y como los de DevExtreme»;
+  validar sólo al perder el foco causaba problemas). Medido en el código de DevExtreme 26.1.4: el validador valida en
+  cada cambio de valor, del usuario o del código (no sólo los del usuario, como hacía JIC antes de un primer
+  `validate()`), menos el vaciado de `reset()`; revalida al cambiar las reglas de un campo validado; un editor
+  deshabilitado pasa; el error propio del editor (fecha mal escrita, `invalidDateMessage`/`dateOutOfRangeMessage`) gana
+  a las reglas. En el formulario igual, también si la pantalla ya escribió el valor en `formData`, y un `formData` vacío
+  quita los mensajes. En la grilla, la celda que cambia se valida al momento (antes, sólo al guardar). Las reglas siguen
+  a DevExtreme en `false` y arreglos para `required`, `stringLength` con texto vacío, y los mensajes son los de
+  `messages/es.json` con el nombre del campo («Edad fuera de rango»). Pruebas en validacion.spec.ts y edicion.spec.ts.
 - **Cuarta apariencia `lateral`** (usuario, 2026-12-26): menú a todo el alto de la pantalla con la marca arriba y la barra
   transparente a su derecha. El drawer avisa por `JicApariencia.reservaDelMenu` cuánto ocupa, y la barra se corre eso.
   La app pone la marca en `*jicTemplate="'marca'"` del drawer y oculta la de la barra con `[visible]`.

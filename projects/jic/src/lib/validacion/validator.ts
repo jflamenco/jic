@@ -1,6 +1,6 @@
-import { Component, DestroyRef, Directive, contentChildren, inject, input, output } from '@angular/core';
+import { Component, DestroyRef, Directive, contentChildren, effect, inject, input, output, untracked } from '@angular/core';
 import { JicEditor } from '../nucleo/editor';
-import { ResultadoDeValidacion, ValidationRule, validarValor } from './reglas';
+import { ContextoDeRegla, ResultadoDeValidacion, ValidationRule, validarValor } from './reglas';
 
 /** `<dxi-validation-rule>` dentro de un validador, un ítem de formulario o una columna. */
 @Directive({ selector: 'jici-validation-rule, jici-validator-validation-rule, jici-form-validation-rule, jici-data-grid-validation-rule' })
@@ -116,8 +116,9 @@ export interface ValidatedEvent extends ResultadoDeValidacion {
 }
 
 /**
- * `<dx-validator>` dentro de un editor: valida cuando el usuario cambia el valor y cuando el grupo llama `validate()`,
- * y pone el mensaje en el editor. Hasta entonces no marca nada, aunque el campo empiece vacío.
+ * `<dx-validator>` dentro de un editor, como DevExtreme: valida cada vez que el valor cambia (lo cambie el usuario o el
+ * código), cuando cambian las reglas de un campo ya validado y cuando el grupo llama `validate()`. Al inicio no marca
+ * nada, aunque el campo empiece vacío; `reset()` vacía el campo sin marcarlo y un editor deshabilitado no se valida.
  */
 @Directive({ selector: 'jic-validator' })
 export class JicValidator implements Validable {
@@ -127,12 +128,21 @@ export class JicValidator implements Validable {
   private readonly hijas = contentChildren(JicValidationRule);
   private readonly editor = inject(JicEditor, { optional: true });
   private vuelta = 0;
-  /** Ya se validó una vez: desde ahí cualquier cambio revalida; antes, sólo los que hace el usuario. */
   private validado = false;
+  /** El vaciado que hace `reset()` llega después como un cambio de valor: ese no se valida. */
+  private reiniciando = false;
 
   constructor() {
     const quitar = inject(JicValidationGroup, { optional: true })?.registrar(this);
-    const sub = this.editor?.onValueChanged.subscribe((e) => (e.event || this.validado) && this.validate());
+    const sub = this.editor?.onValueChanged.subscribe((e) => {
+      const delReinicio = this.reiniciando && e.value == null;
+      this.reiniciando = false;
+      if (!delReinicio) this.validate();
+    });
+    effect(() => {
+      this.reglas();
+      untracked(() => this.validado && this.validate());
+    });
     inject(DestroyRef).onDestroy(() => {
       quitar?.();
       sub?.unsubscribe();
@@ -149,7 +159,7 @@ export class JicValidator implements Validable {
 
   validate(): ResultadoDeValidacion {
     this.validado = true;
-    const r = validarValor(this.reglas(), this.editor?.option('value'), { validator: this }, this.name());
+    const r = validarEditor(this.editor, this.reglas(), this.editor?.option('value'), { validator: this }, this.name());
     const vuelta = ++this.vuelta;
     this.mostrar(r);
     r.complete?.then((final) => vuelta === this.vuelta && this.mostrar(final));
@@ -159,6 +169,7 @@ export class JicValidator implements Validable {
   reset(): void {
     this.vuelta++;
     this.validado = false;
+    this.reiniciando = true;
     this.editor?.reset();
     this.editor?.errorPropio.set(null);
   }
@@ -172,6 +183,25 @@ export class JicValidator implements Validable {
     this.editor?.errorPropio.set(r.brokenRule?.message ?? null);
     this.onValidated.emit({ ...r, component: this });
   }
+}
+
+/**
+ * Lo que DevExtreme hace antes de las reglas: un editor deshabilitado pasa sin validar, y el error propio del editor
+ * (una fecha mal escrita) gana a las reglas.
+ */
+export function validarEditor(
+  editor: JicEditor<unknown> | null | undefined,
+  reglas: ValidationRule[],
+  valor: unknown,
+  ctx: ContextoDeRegla,
+  nombre?: string,
+): ResultadoDeValidacion {
+  // El editor de un ítem puede no ser un JicEditor (contenido propio): de ahí el `?.()`.
+  if (editor?.disabled?.()) return validarValor([], valor);
+  const propio = editor?.errorDelEditor?.();
+  if (!propio) return validarValor(reglas, valor, ctx, nombre);
+  const rota: ValidationRule = { type: 'custom', message: propio, isValid: false };
+  return { isValid: false, status: 'invalid', brokenRule: rota, brokenRules: [rota], validationRules: reglas, value: valor };
 }
 
 export const JicValidatorModule = [JicValidator, JicValidationRule] as const;

@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { leerCampo } from '../datos/consulta';
-import { ResultadoDeValidacion, validarValor } from '../validacion/reglas';
+import { validarValor } from '../validacion/reglas';
 import { Columna, valorDe } from './columna';
 import { ModoDeEdicion, OpcionesDeEdicion } from './opciones';
 
@@ -283,7 +283,11 @@ export class EdicionDeGrilla {
     const c = this.cambios().get(clave);
     if (c?.type === 'insert') Object.assign(c.data, fusionar(c.data, nuevo));
     this.poner(clave, c?.type === 'insert' ? { ...c } : { type: 'update', key: clave, data: fusionar(c?.data ?? {}, nuevo) });
-    if (this.errores().get(clave)?.size) this.validarFila(clave);
+    // Como DevExtreme: cada celda que cambia (también las que toca `setCellValue`) se valida en ese momento.
+    await this.validarCeldas(
+      clave,
+      this.g.columnas().filter((x) => x === col || (!!x.dataField && x.dataField.split('.')[0] in nuevo)),
+    );
   }
 
   valor(clave: any, col: Columna): any {
@@ -336,18 +340,31 @@ export class EdicionDeGrilla {
   // ---------- Validar ----------
   /** Valida las columnas editables de la fila; deja los mensajes en `errores`. Espera las reglas asíncronas. */
   async validarFila(clave: any): Promise<boolean> {
+    const cols = this.g.columnas().filter((c) => this.editable(c, clave) || this.esNueva(clave));
+    return this.validarCeldas(clave, cols, true);
+  }
+
+  /** Valida esas celdas de la fila; `todaLaFila` borra además los mensajes de las demás. */
+  private async validarCeldas(clave: any, columnas: Columna[], todaLaFila = false): Promise<boolean> {
     const dato = this.datoVisible(clave);
-    const resultados: [string, ResultadoDeValidacion][] = this.g
-      .columnas()
-      .filter((c) => c.validationRules.length && (this.editable(c, clave) || this.esNueva(clave)))
-      .map((c) => [c.clave, validarValor(c.validationRules, valorDe(c, dato), { data: dato, column: c }, c.caption)]);
-    const finales = await Promise.all(resultados.map(async ([k, r]) => [k, r.complete ? await r.complete : r] as const));
-    const fallas = new Map(finales.filter(([, r]) => !r.isValid).map(([k, r]) => [k, r.brokenRule?.message ?? '']));
+    const finales = await Promise.all(
+      columnas
+        .filter((c) => c.validationRules.length)
+        .map(async (c) => {
+          const r = validarValor(c.validationRules, valorDe(c, dato), { data: dato, column: c }, c.caption);
+          return [c.clave, r.complete ? await r.complete : r] as const;
+        }),
+    );
+    const fila = new Map(todaLaFila ? [] : this.errores().get(clave));
+    for (const [k, r] of finales) {
+      if (r.isValid) fila.delete(k);
+      else fila.set(k, r.brokenRule?.message ?? '');
+    }
     const todos = new Map(this.errores());
-    if (fallas.size) todos.set(clave, fallas);
+    if (fila.size) todos.set(clave, fila);
     else todos.delete(clave);
     this.errores.set(todos);
-    return !fallas.size;
+    return finales.every(([, r]) => r.isValid);
   }
 
   // ---------- Guardar y cancelar ----------
