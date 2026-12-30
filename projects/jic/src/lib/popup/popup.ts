@@ -72,8 +72,6 @@ export interface PopupHidingEvent extends PopupEvent {
   cancel: boolean | Promise<boolean>;
 }
 
-let capaSiguiente = 0;
-
 @Component({
   selector: 'jic-popup',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -212,7 +210,6 @@ let capaSiguiente = 0;
         class="velo"
         [class.oculto]="!abierto()"
         [class.transparente]="!shading()"
-        [style.z-index]="zIndex()"
         [class]="wrapperAttr()?.['class'] ?? ''"
         (pointerdown)="tocarVelo($event)"
       >
@@ -319,7 +316,6 @@ export class JicPopup {
 
   protected readonly ubicaciones = ['before', 'center', 'after'] as const;
   protected readonly abierto = signal(false);
-  protected readonly zIndex = signal(1500);
   protected readonly desplazamiento = signal<string | null>(null);
   protected readonly css = aCss;
 
@@ -431,7 +427,6 @@ export class JicPopup {
     if (this.abierto()) return;
     this.onShowing.emit(this.evento());
     this.focoPrevio = document.activeElement as HTMLElement | null;
-    this.zIndex.set(1500 + ++capaSiguiente);
     this.desplazamiento.set(null);
     this.capa.mostrar();
     this.abierto.set(true);

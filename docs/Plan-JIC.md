@@ -323,3 +323,8 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
 - 2026-12-28: se agrega la paleta `rosa`, rosado sobrio de contraste AA en claro y oscuro (usuario).
 - 2026-12-27: las paletas pasan a `azul`, `petroleo`, `indigo` y `grafito` (turquesa, uva y granate se confundían con los
   estados clínicos o los de error), y la apariencia `marca` usa un tono profundo con texto claro (usuario, 2026-12-27).
+- 2026-12-30: popups, diálogos, avisos, listas, menús y paneles de carga comparten un solo turno de z-index
+  (`siguienteCapa()` en `nucleo/capa.ts`): lo último que se abre queda encima. Antes el popup subía su z-index en cada
+  apertura (1500 + n) y los demás tenían uno fijo (diálogos 1500, avisos 1510, listas 1520), así la confirmación de un
+  popup abierto siempre quedaba detrás y, tras unas 20 aperturas, también las listas de sus combos (el usuario lo vio al
+  recibir una devolución con otro lote). Prueba en capas.spec.ts (falla sin el cambio); 227 pruebas pasan.

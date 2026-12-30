@@ -18,11 +18,16 @@ interface Patron {
   minDecimales: number;
   maxDecimales: number;
   porcentaje: boolean;
+  /** La sección tras «;» («#,##0.00;(#,##0.00)»): cómo se ven los negativos, sin signo. */
+  negativo?: Patron;
 }
 
 const cachePatrones = new Map<string, Patron>();
 
-/** Separa el patrón en literales y la parte numérica; un '%' sin comillas multiplica por 100, entre comillas no. */
+/**
+ * Separa el patrón en literales y la parte numérica; un '%' sin comillas multiplica por 100, entre comillas no. Un «;» sin
+ * comillas abre la sección de los negativos.
+ */
 function leerPatron(patron: string): Patron {
   const guardado = cachePatrones.get(patron);
   if (guardado) return guardado;
@@ -30,6 +35,7 @@ function leerPatron(patron: string): Patron {
   let sufijo = '';
   let numero = '';
   let porcentaje = false;
+  let negativo: Patron | undefined;
   for (let i = 0; i < patron.length; i++) {
     const c = patron[i];
     if (c === "'") {
@@ -38,6 +44,9 @@ function leerPatron(patron: string): Patron {
       if (numero) sufijo += literal;
       else prefijo += literal;
       i = fin < 0 ? patron.length : fin;
+    } else if (c === ';') {
+      negativo = leerPatron(patron.slice(i + 1));
+      break;
     } else if ('#0,.'.includes(c) && !sufijo) {
       numero += c;
     } else {
@@ -55,6 +64,7 @@ function leerPatron(patron: string): Patron {
     minDecimales: (decimal.match(/0/g) ?? []).length,
     maxDecimales: decimal.replace(/[^0#]/g, '').length,
     porcentaje,
+    negativo,
   };
   cachePatrones.set(patron, p);
   return p;
@@ -74,6 +84,10 @@ function intl(min: number, max: number, agrupar: boolean, enteros = 1): Intl.Num
     cacheIntl.set(clave, f);
   }
   return f;
+}
+
+function cifra(p: Patron, v: number): string {
+  return intl(p.minDecimales, p.maxDecimales, p.agrupar, p.minEnteros).format(v);
 }
 
 export function formatearNumero(valor: number | null | undefined, formato?: FormatoNumero): string {
@@ -104,7 +118,12 @@ export function formatearNumero(valor: number | null | undefined, formato?: Form
   if (formato === 'decimal') return String(valor);
   const p = leerPatron(formato);
   const v = p.porcentaje ? valor * 100 : valor;
-  return p.prefijo + intl(p.minDecimales, p.maxDecimales, p.agrupar, p.minEnteros).format(v) + p.sufijo;
+  if (p.negativo && v < 0) {
+    const texto = cifra(p.negativo, -v);
+    // Un -0.001 que redondea a cero se muestra «0.00», no «(0.00)».
+    return /[1-9]/.test(texto) ? p.negativo.prefijo + texto + p.negativo.sufijo : p.prefijo + cifra(p, -v) + p.sufijo;
+  }
+  return p.prefijo + cifra(p, v) + p.sufijo;
 }
 
 /** El número que escribió el usuario según el formato: quita miles y literales y deshace el %. null si no es número. */

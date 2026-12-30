@@ -17,6 +17,11 @@ describe('formatearNumero', () => {
     [1500, { type: 'fixedPoint', precision: 2 }, '1,500.00'],
     [0.256, { type: 'percent', precision: 1 }, '25.6%'],
     [-1234.5, '#,##0.00', '-1,234.50'],
+    [769613.02, '#,##0.00;(#,##0.00)', '769,613.02'],
+    [-769613.02, '#,##0.00;(#,##0.00)', '(769,613.02)'],
+    [0, '#,##0.00;(#,##0.00)', '0.00'],
+    [-0.001, '#,##0.00;(#,##0.00)', '0.00'],
+    [-5, "#0' ;'", '-5 ;'],
   ];
   it.each(casos)('%s con %j → %s', (valor, formato, esperado) => {
     expect(formatearNumero(valor, formato as never)).toBe(esperado);
@@ -30,6 +35,7 @@ describe('interpretarNumero', () => {
     ['1,234.50', '#,##0.00', 1234.5],
     ['15', '#0.##%', 0.15],
     ['-3', '#0', -3],
+    ['1,234.5', '#,##0.00;(#,##0.00)', 1234.5],
     ['', '#0', null],
     ['abc', '#0', null],
   ] as const)('«%s» con %s → %s', (texto, formato, esperado) => {
