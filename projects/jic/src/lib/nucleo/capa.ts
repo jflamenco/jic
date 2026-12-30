@@ -1,5 +1,16 @@
 import { EmbeddedViewRef, TemplateRef, ViewContainerRef } from '@angular/core';
 
+let turno = 0;
+
+/**
+ * El z-index de la capa que se muestra ahora: popups, diálogos, avisos, listas, menús y paneles de carga comparten este
+ * turno, así lo último que se abre queda encima de todo lo abierto antes. Con un número fijo por tipo de capa, un popup
+ * (que subía en cada apertura) terminaba tapando la confirmación o la lista que se abría desde él.
+ */
+export function siguienteCapa(): string {
+  return String(1500 + ++turno);
+}
+
 /**
  * Lleva una plantilla al final de <body> (como hace DevExtreme con popups y paneles): así ningún `overflow: hidden` o
  * `transform` de la pantalla la recorta. La vista sigue en el árbol de Angular, por lo que enlaces y detección de cambios
@@ -19,7 +30,10 @@ export class Capa {
     // También los comentarios: son las anclas de los @if de la plantilla, y lo que un @if pinte después nace junto a su
     // ancla. Si el ancla se quedara en el control, la lista se pintaría ahí, dentro de quien la recorte o la tape.
     for (const n of this.vista.rootNodes as Node[]) if (n.parentNode !== document.body) document.body.appendChild(n);
-    return this.nodos();
+    const nodos = this.nodos();
+    const capa = siguienteCapa();
+    for (const n of nodos) n.style.zIndex = capa;
+    return nodos;
   }
 
   nodos(): HTMLElement[] {

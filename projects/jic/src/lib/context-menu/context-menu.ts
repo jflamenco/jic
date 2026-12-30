@@ -50,7 +50,7 @@ export interface ContextMenuItemClickEvent {
   styles: `
     .menu {
       position: fixed;
-      z-index: var(--jic-capa);
+      z-index: inherit; /* el turno de la capa lo lleva .niveles */
       min-inline-size: 180px;
       max-inline-size: 320px;
       padding: 4px;

@@ -1,3 +1,5 @@
+import { siguienteCapa } from '../nucleo/capa';
+
 /**
  * `confirm`, `alert` y `custom` con la firma de `devextreme/ui/dialog`, y `notify` con la de `devextreme/ui/notify`.
  * Se dibujan fuera de Angular (como DevExtreme) con las clases de `jic.css`. El mensaje es HTML, igual que en
@@ -45,6 +47,7 @@ export function custom(opciones: CustomDialogOptions): CustomDialog {
       };
       velo = document.createElement('div');
       velo.className = 'jic-velo';
+      velo.style.zIndex = siguienteCapa();
       const dialogo = document.createElement('div');
       dialogo.className = 'jic-dialogo';
       dialogo.setAttribute('role', 'alertdialog');
@@ -145,6 +148,7 @@ export function notify(mensaje: string | NotifyOptions, tipo: NotifyType = 'info
     }, 160);
   };
   aviso.addEventListener('click', quitar);
+  pila.style.zIndex = siguienteCapa();
   pila.append(aviso);
   setTimeout(quitar, duracion);
 }
