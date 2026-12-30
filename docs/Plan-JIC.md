@@ -328,3 +328,11 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   apertura (1500 + n) y los demás tenían uno fijo (diálogos 1500, avisos 1510, listas 1520), así la confirmación de un
   popup abierto siempre quedaba detrás y, tras unas 20 aperturas, también las listas de sus combos (el usuario lo vio al
   recibir una devolución con otro lote). Prueba en capas.spec.ts (falla sin el cambio); 227 pruebas pasan.
+- 2026-12-30: una grilla en modo cell guarda lo tecleado al salir de la celda tocando otra cosa del mismo popup, con
+  Enter o con Tab. Antes todo el popup contaba como «capa encima» (`.velo`) y la celda no se cerraba; y el pointerdown,
+  Enter y Tab llegan antes de que el editor avise su valor (lo confirma al perder el foco y `onValueChanged` sale en la
+  detección de cambios), así que se guardaba sin lo último tecleado. En la bandeja de despachos de HSCloud, la
+  transferencia y el pedido de departamento quedaban con la cantidad de antes (siempre 1). Ahora un `.velo` sólo
+  retiene la celda si no contiene la grilla, y `trasConfirmar()` le quita el foco al editor y sigue en la vuelta
+  siguiente. Prueba en grilla-en-popup.spec.ts (tres fallan sin el cambio); 249 pruebas pasan. Falta verlo en el
+  navegador.

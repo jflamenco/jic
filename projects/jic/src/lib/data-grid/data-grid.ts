@@ -493,15 +493,25 @@ export class JicDataGrid {
     const e = this.edicion;
     if (event.key === 'Enter') {
       event.preventDefault();
-      void (e.porCelda() ? e.cerrarCelda() : this.saveEditData());
+      this.trasConfirmar(() => (e.porCelda() ? e.cerrarCelda() : this.saveEditData()));
     } else if (event.key === 'Escape') {
       event.preventDefault();
       if (e.modo() === 'batch') e.celda.set(null);
       else e.cancelar();
     } else if (event.key === 'Tab' && e.porCelda()) {
       event.preventDefault();
-      void e.moverCelda(!event.shiftKey);
+      this.trasConfirmar(() => e.moverCelda(!event.shiftKey));
     }
+  }
+
+  /**
+   * Guardar o salir de la celda con lo que el usuario tecleó: el editor lo confirma al perder el foco y avisa
+   * onValueChanged en la detección de cambios, así que se le quita el foco y se sigue en la vuelta siguiente.
+   */
+  private trasConfirmar(seguir: () => Promise<unknown>): void {
+    const enfocado = document.activeElement as HTMLElement | null;
+    if (enfocado && this.elemento.querySelector('td.editando')?.contains(enfocado)) enfocado.blur();
+    setTimeout(() => void seguir());
   }
 
   /** Los ítems del formulario de los modos popup y form: los de `<jico-form>` o, sin ellos, las columnas con campo. */
@@ -975,8 +985,12 @@ export class JicDataGrid {
     const alTocarAfuera = (ev: PointerEvent) => {
       if (!this.edicion.celda()) return;
       const t = ev.target as HTMLElement;
-      if (t.closest('td.editando, .desplegable, .velo') || (this.elemento.contains(t) && t.closest('td[data-col]'))) return;
-      void this.edicion.cerrarCelda();
+      // Un popup abierto encima no saca de la celda; el popup que contiene la grilla sí cuenta como fuera.
+      const velo = t.closest('.velo');
+      if (t.closest('td.editando, .desplegable') || (velo && !velo.contains(this.elemento))) return;
+      if (this.elemento.contains(t) && t.closest('td[data-col]')) return;
+      // El pointerdown llega antes que el blur del campo.
+      this.trasConfirmar(() => this.edicion.cerrarCelda());
     };
     document.addEventListener('pointerdown', alTocarAfuera, true);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('pointerdown', alTocarAfuera, true));
