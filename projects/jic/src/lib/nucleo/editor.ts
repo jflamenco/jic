@@ -99,12 +99,14 @@ export abstract class JicEditor<T> {
     this.labelMode() === 'floating' && this.label() && !this.enfocado() ? '' : this.placeholder() || this.placeholderPorDefecto(),
   );
   protected readonly borrable = computed(() => this.showClearButton() && !this.readOnly() && !this.disabled() && !this.vacio());
-  protected readonly invalido = computed(() => this.isValid() === false || this.errorPropio() !== null);
+  protected readonly invalido = computed(() => this.isValid() === false || this.mensajeError() !== null);
   /** El error que puso un validador (jic-validator); null si está bien. */
   readonly errorPropio = signal<string | null>(null);
-  /** El texto bajo el campo: el del validador o, con `[isValid]="false"`, el de `validationError`. */
+  /** El error del propio editor, como una fecha mal escrita: gana a las reglas, como el `editorSpecific` de DevExtreme. */
+  readonly errorDelEditor = signal<string | null>(null);
+  /** El texto bajo el campo: el del editor, el del validador o, con `[isValid]="false"`, el de `validationError`. */
   protected readonly mensajeError = computed(
-    () => this.errorPropio() ?? (this.isValid() === false ? (this.validationError()?.message ?? null) : null),
+    () => this.errorDelEditor() ?? this.errorPropio() ?? (this.isValid() === false ? (this.validationError()?.message ?? null) : null),
   );
 
   private readonly idAuto = idUnico('jic-campo');

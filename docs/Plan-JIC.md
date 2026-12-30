@@ -57,6 +57,15 @@ form 1); selección single 33 / multiple 16; exportar a Excel en 70 (PDF en 19);
   carga; una clase completa (`fi fi-tr-…`) o una imagen pasan tal cual. Los 102 nombres que usa HSCloud resuelven.
 - **Fechas del servidor**: «yyyy-MM-dd» se lee como día local, no UTC (el error que corre un día las fechas del PACS).
 - **El `onValueChanged` de los editores también avisa cambios hechos desde el código** (sin `e.event`), como DevExtreme.
+- **La validación valida cuando DevExtreme valida** (usuario, 2026-12-30: «que funcione tal y como los de DevExtreme»;
+  validar sólo al perder el foco causaba problemas). Medido en el código de DevExtreme 26.1.4: el validador valida en
+  cada cambio de valor, del usuario o del código (no sólo los del usuario, como hacía JIC antes de un primer
+  `validate()`), menos el vaciado de `reset()`; revalida al cambiar las reglas de un campo validado; un editor
+  deshabilitado pasa; el error propio del editor (fecha mal escrita, `invalidDateMessage`/`dateOutOfRangeMessage`) gana
+  a las reglas. En el formulario igual, también si la pantalla ya escribió el valor en `formData`, y un `formData` vacío
+  quita los mensajes. En la grilla, la celda que cambia se valida al momento (antes, sólo al guardar). Las reglas siguen
+  a DevExtreme en `false` y arreglos para `required`, `stringLength` con texto vacío, y los mensajes son los de
+  `messages/es.json` con el nombre del campo («Edad fuera de rango»). Pruebas en validacion.spec.ts y edicion.spec.ts.
 - **Cuarta apariencia `lateral`** (usuario, 2026-12-26): menú a todo el alto de la pantalla con la marca arriba y la barra
   transparente a su derecha. El drawer avisa por `JicApariencia.reservaDelMenu` cuánto ocupa, y la barra se corre eso.
   La app pone la marca en `*jicTemplate="'marca'"` del drawer y oculta la de la barra con `[visible]`.
@@ -319,3 +328,11 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   apertura (1500 + n) y los demás tenían uno fijo (diálogos 1500, avisos 1510, listas 1520), así la confirmación de un
   popup abierto siempre quedaba detrás y, tras unas 20 aperturas, también las listas de sus combos (el usuario lo vio al
   recibir una devolución con otro lote). Prueba en capas.spec.ts (falla sin el cambio); 227 pruebas pasan.
+- 2026-12-30: una grilla en modo cell guarda lo tecleado al salir de la celda tocando otra cosa del mismo popup, con
+  Enter o con Tab. Antes todo el popup contaba como «capa encima» (`.velo`) y la celda no se cerraba; y el pointerdown,
+  Enter y Tab llegan antes de que el editor avise su valor (lo confirma al perder el foco y `onValueChanged` sale en la
+  detección de cambios), así que se guardaba sin lo último tecleado. En la bandeja de despachos de HSCloud, la
+  transferencia y el pedido de departamento quedaban con la cantidad de antes (siempre 1). Ahora un `.velo` sólo
+  retiene la celda si no contiene la grilla, y `trasConfirmar()` le quita el foco al editor y sigue en la vuelta
+  siguiente. Prueba en grilla-en-popup.spec.ts (tres fallan sin el cambio); 249 pruebas pasan. Falta verlo en el
+  navegador.

@@ -102,7 +102,7 @@ export function formatoDeSerializacion(valor: unknown): string | null {
       @if (labelMode() === 'outside' && label()) {
         <label class="etiqueta-fuera" [for]="idCampo()">{{ label() }}</label>
       }
-      <div #caja class="caja" [attr.data-modo]="stylingMode()" [class.foco]="enfocado()" [class.invalido]="invalido() || textoInvalido()">
+      <div #caja class="caja" [attr.data-modo]="stylingMode()" [class.foco]="enfocado()" [class.invalido]="invalido()">
         <input
           #campo
           [id]="idCampo()"
@@ -110,12 +110,11 @@ export function formatoDeSerializacion(valor: unknown): string | null {
           inputmode="numeric"
           [attr.aria-haspopup]="'dialog'"
           [attr.aria-expanded]="desplegable.abierto()"
-          [attr.aria-invalid]="invalido() || textoInvalido() || null"
+          [attr.aria-invalid]="invalido() || null"
           [value]="texto()"
           [placeholder]="placeholderVisible()"
           [readOnly]="readOnly()"
           [disabled]="disabled()"
-          (input)="textoInvalido.set(false)"
           (change)="confirmarTexto($event)"
           (focus)="entrar($event)"
           (blur)="salir($event)"
@@ -228,7 +227,9 @@ export class JicDateBox extends JicEditor<FechaValor> {
   readonly useMaskBehavior = input(false);
   readonly acceptCustomValue = input(true);
 
-  protected readonly textoInvalido = signal(false);
+  /** Los textos de DevExtreme en español para una fecha mal escrita o fuera de min/max. */
+  readonly invalidDateMessage = input('Valor debe ser una fecha u hora');
+  readonly dateOutOfRangeMessage = input('Valor fuera de rango');
   /** Lo elegido en el panel antes de confirmar (datetime y useButtons). */
   protected readonly borrador = signal<Date | null>(null);
   private readonly formato = computed(() => this.displayFormat() ?? FORMATO_POR_TIPO[this.type()]);
@@ -306,10 +307,10 @@ export class JicDateBox extends JicEditor<FechaValor> {
     if (!t) return this.emitir(null, event);
     const f = interpretarFecha(t, this.formato());
     if (!f || this.fueraDeLimite(f)) {
-      this.textoInvalido.set(true);
+      this.errorDelEditor.set(f ? this.dateOutOfRangeMessage() : this.invalidDateMessage());
       return;
     }
-    this.textoInvalido.set(false);
+    this.errorDelEditor.set(null);
     this.emitir(this.conservarHora(f), event);
     // Si quedó el mismo valor, el campo vuelve a mostrarlo con su formato.
     (event.target as HTMLInputElement).value = this.texto();
@@ -352,6 +353,7 @@ export class JicDateBox extends JicEditor<FechaValor> {
   /** Entrega el valor en el formato que corresponde (texto serializado o Date). */
   protected emitir(f: Date | null, event?: Event): void {
     const formato = this.dateSerializationFormat() ?? this.serializacion;
+    this.errorDelEditor.set(null);
     this.fijarValor(f && formato ? formatearFecha(f, formato) : f, event);
   }
 
@@ -370,7 +372,11 @@ export class JicDateBox extends JicEditor<FechaValor> {
     // Recuerda la forma del primer texto que llega (aunque llegue después, del servidor), para devolver la misma.
     effect(() => {
       const v = this.valor();
-      untracked(() => (this.serializacion ??= formatoDeSerializacion(v)));
+      untracked(() => {
+        this.serializacion ??= formatoDeSerializacion(v);
+        // Un valor nuevo, venga de donde venga, deja atrás el texto mal escrito.
+        this.errorDelEditor.set(null);
+      });
     });
   }
 

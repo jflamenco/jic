@@ -101,7 +101,7 @@ describe('jic-form', () => {
     const r = f.componentInstance.grupo().instance.validate();
     await esperar(f);
     expect(r.isValid).toBe(false);
-    expect(r.brokenRules.map((x) => x.message)).toEqual(['Escriba el nombre', 'Edad es obligatorio', 'El correo electrónico no es válido']);
+    expect(r.brokenRules.map((x) => x.message)).toEqual(['Escriba el nombre', 'Edad es obligatorio', 'Correo electrónico inválido']);
     expect([...el.querySelectorAll('.mensaje-error')].length).toBe(3);
 
     f.componentInstance.form().resetValues();

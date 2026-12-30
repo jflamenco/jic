@@ -111,6 +111,22 @@ describe('jic-data-grid: edición', () => {
     expect(f.componentInstance.eventos).toContain('inserted');
   });
 
+  it('como DevExtreme, la celda que cambia se valida al momento, sin esperar a guardar', async () => {
+    const f = TestBed.createComponent(Anfitrion);
+    await esperar(f);
+    const el: HTMLElement = f.nativeElement;
+    filasDe(el)[0].querySelector<HTMLElement>('td.comandos jic-button button')!.click();
+    await esperar(f);
+    const nombre = () => celda(filasDe(el)[0], 'nombre');
+    escribir(nombre().querySelector<HTMLInputElement>('jic-text-box input')!, '');
+    await esperar(f);
+    expect(nombre().classList.contains('invalida')).toBe(true);
+
+    escribir(nombre().querySelector<HTMLInputElement>('jic-text-box input')!, 'Gasa estéril');
+    await esperar(f);
+    expect(nombre().classList.contains('invalida')).toBe(false);
+  });
+
   it('modo cell: clic en la celda la edita y salir guarda; si onRowUpdating cancela, queda en edición', async () => {
     const f = TestBed.createComponent(Anfitrion);
     f.componentInstance.modo.set('cell');

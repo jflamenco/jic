@@ -9,6 +9,7 @@ import {
   booleanAttribute,
   computed,
   contentChildren,
+  effect,
   forwardRef,
   inject,
   input,
@@ -26,7 +27,7 @@ import { JicTemplate } from '../nucleo/plantilla';
 import { JicTabs } from '../tabs/tabs';
 import { JicWidget } from '../toolbar/widget';
 import { ResultadoDeValidacion, validarValor } from '../validacion/reglas';
-import { JicValidationGroup, JicValidationRule, ResultadoDeGrupo, Validable, validarTodos } from '../validacion/validator';
+import { JicValidationGroup, JicValidationRule, ResultadoDeGrupo, Validable, validarEditor, validarTodos } from '../validacion/validator';
 import { JicButtonOptions, JicColCountByScreen, JicFormLabel, Pantalla } from './opciones';
 
 export interface FieldDataChangedEvent {
@@ -172,6 +173,7 @@ export class JicCampoDeForm implements Validable {
   protected readonly form = inject(JicForm);
   private readonly widget = viewChild(JicWidget);
   private validado = false;
+  private reiniciando = false;
   private vuelta = 0;
 
   protected readonly campo = computed(() => this.item().dataField() ?? '');
@@ -252,17 +254,23 @@ export class JicCampoDeForm implements Validable {
   constructor() {
     const quitar = this.form.registrar(this);
     inject(DestroyRef).onDestroy(quitar);
+    effect(() => {
+      this.item().reglasDeItem();
+      untracked(() => this.validado && this.validate());
+    });
   }
 
   editor(): JicEditor<unknown> | undefined {
     return this.widget()?.instancia() as JicEditor<unknown> | undefined;
   }
 
+  /** Como DevExtreme: valida cada cambio de valor, del usuario o del código, menos el vaciado de `reset()`. */
   private alCambiar(e: ValueChangedEvent<unknown>): void {
     const campo = this.campo();
-    if (Object.is(leer(this.form.datos(), campo), e.value)) return;
-    this.form.cambiar(campo, e.value);
-    if (e.event || this.validado) this.validate();
+    if (!Object.is(leer(this.form.datos(), campo), e.value)) this.form.cambiar(campo, e.value);
+    const delReinicio = this.reiniciando && e.value == null;
+    this.reiniciando = false;
+    if (!delReinicio) this.validate();
   }
 
   validate(): ResultadoDeValidacion {
@@ -270,7 +278,13 @@ export class JicCampoDeForm implements Validable {
     if (it.conContenido() || !this.campo()) return validarValor([], undefined);
     this.validado = true;
     const datos = this.form.datos();
-    const r = validarValor(it.reglasDeItem(), leer(datos, this.campo()), { data: datos, formItem: it }, this.textoEtiqueta());
+    const r = validarEditor(
+      this.editor(),
+      it.reglasDeItem(),
+      leer(datos, this.campo()),
+      { data: datos, formItem: it },
+      this.textoEtiqueta(),
+    );
     const vuelta = ++this.vuelta;
     this.mostrar(r);
     r.complete?.then((final) => vuelta === this.vuelta && this.mostrar(final));
@@ -278,9 +292,15 @@ export class JicCampoDeForm implements Validable {
   }
 
   reset(): void {
+    this.olvidar();
+    if (this.campo() && !this.item().conContenido()) this.form.cambiar(this.campo(), null, false);
+  }
+
+  /** Quita el mensaje y no valida el vaciado que viene: lo usan `reset()` y un `formData` vacío. */
+  olvidar(): void {
     this.vuelta++;
     this.validado = false;
-    if (this.campo() && !this.item().conContenido()) this.form.cambiar(this.campo(), null, false);
+    this.reiniciando = true;
     this.editor()?.errorPropio?.set(null);
   }
 
@@ -532,6 +552,11 @@ export class JicForm {
       this.onContentReady.emit({ component: this, element: this.elemento });
     });
     afterRenderEffect((limpiar) => limpiar(aplicarAtributos(this.elemento, this.elementAttr())));
+    // Como DevExtreme: un formData vacío quita los mensajes, y los editores se vacían sin marcarse.
+    effect(() => {
+      if (Object.keys(this.datos()).length) return;
+      untracked(() => this.miembros.forEach((m) => m instanceof JicCampoDeForm && m.olvidar()));
+    });
   }
 
   columnas(colCount: Columnas, porPantalla?: Partial<Record<Pantalla, number>>): Columnas {
