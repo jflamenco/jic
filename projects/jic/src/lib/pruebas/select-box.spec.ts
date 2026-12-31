@@ -132,4 +132,38 @@ describe('jic-select-box', () => {
     expect(opciones().map((o) => o.textContent?.trim())).toEqual(['Caja general', 'Bancos', 'Proveedores']);
     expect(document.querySelector('.desplegable .mas')).toBeNull();
   });
+
+  it('la lista se ajusta a su contenido hasta un tope y cada opción y el campo muestran su texto completo al pasar el mouse', async () => {
+    const { f, campo } = await montar();
+    expect(campo('a').title).toBe('1102 Bancos');
+    (f.nativeElement.querySelector('#a .caja') as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await f.whenStable();
+    const panel = document.querySelector<HTMLElement>('.desplegable')!;
+    expect(panel.classList).toContain('ajustable');
+    expect(panel.style.maxWidth).toBe('480px');
+    expect(opciones().map((o) => o.title)).toEqual(['1101 Caja general', '1102 Bancos', '2101 Proveedores']);
+  });
+
+  it('arrastrar la esquina cambia el tamaño de la lista y se recuerda al volver a abrirla', async () => {
+    const { f } = await montar();
+    const abrir = async () => {
+      (f.nativeElement.querySelector('#c .caja') as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      await f.whenStable();
+    };
+    await abrir();
+    const asa = document.querySelector<HTMLElement>('.desplegable .asa')!;
+    asa.setPointerCapture = () => undefined; // jsdom no conoce un puntero que no se presionó de verdad.
+    asa.dispatchEvent(new PointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+    asa.dispatchEvent(new PointerEvent('pointermove', { clientX: 310, clientY: 210 }));
+    asa.dispatchEvent(new PointerEvent('pointerup'));
+    await f.whenStable();
+    const medidas = () => {
+      const p = document.querySelector<HTMLElement>('.desplegable')!.style;
+      return [p.minWidth, p.maxWidth, p.maxHeight];
+    };
+    expect(medidas()).toEqual(['300px', '300px', '200px']);
+    await abrir();
+    await abrir();
+    expect(medidas()).toEqual(['300px', '300px', '200px']);
+  });
 });

@@ -336,3 +336,11 @@ anywhere` de las celdas achicaba su mínimo). Ahora `auto` va en una línea, del
   retiene la celda si no contiene la grilla, y `trasConfirmar()` le quita el foco al editor y sigue en la vuelta
   siguiente. Prueba en grilla-en-popup.spec.ts (tres fallan sin el cambio); 249 pruebas pasan. Falta verlo en el
   navegador.
+- 2026-12-31: las listas de `jic-select-box` (y `jic-lookup`, `jic-autocomplete`) y `jic-tag-box` se ajustan a su
+  contenido: crecen desde el ancho del campo hasta 480 px (o el ancho de la pantalla menos 16 px) y lo que pase de ahí
+  sigue en otra línea, en vez de cortarse con «…» (usuario: en el editor de partida y en el selector de insumos de
+  órdenes médicas había que elegir al azar). Cada opción y el campo llevan `title` con el texto completo. Una esquina
+  del panel cambia ancho y alto al arrastrarla (arriba si la lista abre hacia arriba); el tamaño se recuerda mientras
+  viva el control y no se muestra con puntero táctil. Un `ResizeObserver` vuelve a ubicar la lista cuando crece al
+  llegar más ítems. `wrapItemText` queda por compatibilidad. Dos pruebas nuevas en select-box.spec.ts; 251 pasan.
+  Falta verlo en el navegador.

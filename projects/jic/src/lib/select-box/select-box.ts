@@ -117,6 +117,7 @@ interface Fila<T> {
             [attr.aria-activedescendant]="resaltado() >= 0 ? idLista + '-' + resaltado() : null"
             [attr.aria-invalid]="invalido() || null"
             [value]="textoVisible()"
+            [attr.title]="textoVisible() || null"
             [placeholder]="placeholderVisible()"
             [readOnly]="readOnly() || !buscable()"
             [disabled]="disabled()"
@@ -185,12 +186,13 @@ interface Fila<T> {
     <ng-template #panel>
       @if (desplegable.abierto()) {
         <div
-          class="desplegable"
+          class="desplegable ajustable"
           [class.arriba]="desplegable.posicion().arriba"
           [class]="dropDownOptions()?.wrapperAttr?.class ?? ''"
           [style.top.px]="desplegable.posicion().top"
           [style.left.px]="desplegable.posicion().left"
-          [style.width.px]="desplegable.posicion().width"
+          [style.min-width.px]="desplegable.posicion().width"
+          [style.max-width.px]="desplegable.posicion().anchoMaximo"
           [style.max-height.px]="desplegable.posicion().maxHeight"
           (pointerdown)="$event.preventDefault()"
         >
@@ -203,7 +205,7 @@ interface Fila<T> {
                   class="item"
                   role="option"
                   [id]="idLista + '-' + f.indice"
-                  [class.envolver]="wrapItemText()"
+                  [attr.title]="fuente.textoDe(f.item) || null"
                   [class.resaltado]="f.indice === resaltado()"
                   [class.elegido]="esElegido(f.item)"
                   [attr.aria-selected]="esElegido(f.item)"
@@ -226,6 +228,7 @@ interface Fila<T> {
               <div class="mas"><jic-icono nombre="spinner" /></div>
             }
           </div>
+          <span class="asa" (pointerdown)="desplegable.redimensionar($event)"></span>
         </div>
       }
     </ng-template>
@@ -253,6 +256,7 @@ export class JicSelectBox<T = any> extends JicEditor<any> {
   readonly acceptCustomValue = input(false, { transform: booleanAttribute });
   readonly showDropDownButton = input(true);
   readonly grouped = input(false, { transform: booleanAttribute });
+  /** Aceptado por compatibilidad: la lista ya se ajusta a su contenido y lo largo sigue en otra línea. */
   readonly wrapItemText = input(false, { transform: booleanAttribute });
   readonly itemTemplate = input<string | TemplateRef<unknown> | undefined>('item');
   readonly fieldTemplate = input<string | TemplateRef<unknown> | undefined>();
