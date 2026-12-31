@@ -201,11 +201,12 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
     <ng-template #panel>
       @if (desplegable.abierto()) {
         <div
-          class="desplegable"
+          class="desplegable ajustable"
           [class.arriba]="desplegable.posicion().arriba"
           [style.top.px]="desplegable.posicion().top"
           [style.left.px]="desplegable.posicion().left"
-          [style.width.px]="desplegable.posicion().width"
+          [style.min-width.px]="desplegable.posicion().width"
+          [style.max-width.px]="desplegable.posicion().anchoMaximo"
           [style.max-height.px]="desplegable.posicion().maxHeight"
           (pointerdown)="$event.preventDefault()"
         >
@@ -217,6 +218,7 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
                 [class.resaltado]="$index === resaltado()"
                 [class.elegido]="estaElegido(item)"
                 [attr.aria-selected]="estaElegido(item)"
+                [attr.title]="fuente.textoDe(item) || null"
                 (pointerenter)="resaltado.set($index)"
                 (click)="alternarItem(item, $event)"
               >
@@ -255,6 +257,8 @@ import { CustomItemCreatingEvent, SelectionChangedEvent } from '../select-box/se
               <button type="button" class="accion" (click)="cancelar()">Cancelar</button>
               <button type="button" class="accion principal" (click)="aplicar($event)">Aceptar</button>
             </div>
+          } @else {
+            <span class="asa" (pointerdown)="desplegable.redimensionar($event)"></span>
           }
         </div>
       }
